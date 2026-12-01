@@ -71,7 +71,7 @@ pub fn OpenWorldInMemoryObserverSigningAnchorGapTransport::new(
 fn open_world_observer_signing_anchor_gap_cursor_key(
   log_session_id : String,
   publisher_key : @bft.PublicKey,
-  epoch : Int,
+  epoch : Int32,
   previous_checkpoint : @bft.Digest,
 ) -> String {
   let buffer = StringBuilder()
@@ -159,8 +159,8 @@ pub fn OpenWorldObserverSigningAnchorHeadTracker::recover_gap(
   hasher : &@bft.Hasher,
   verifier : &@bft.Verifier,
   transport : &OpenWorldObserverSigningAnchorGapTransport,
-  target_epoch~ : Int,
-  max_items~ : Int,
+  target_epoch~ : Int32,
+  max_items~ : Int32,
 ) -> OpenWorldObserverSigningAnchorGapRecoveryResult {
   let request = OpenWorldObserverSigningAnchorGapRequest::{
     log_session_id: self.log_session_id(),

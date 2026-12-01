@@ -4,7 +4,7 @@
 pub fn open_world_observer_manifest(
   hasher : &@bft.Hasher,
   observers~ : Array[@attestation.Participant],
-  max_faults~ : Int,
+  max_faults~ : Int32,
 ) -> @bft.Digest {
   let sorted = observers.copy()
   sorted.sort_by(fn(left, right) {
@@ -43,7 +43,7 @@ pub fn serialize_open_world_registration_observation(
 /// Canonical append-only signing-ledger key for one audit plan and slot.
 pub fn open_world_observer_signing_key(
   audit_checkpoint_digest : @bft.Digest,
-  registration_index : Int,
+  registration_index : Int32,
 ) -> String {
   let buffer = StringBuilder()
   append_field(buffer, "open-world-observer-signing-key-v1")
@@ -59,7 +59,7 @@ fn sign_open_world_registration_observation(
   signer : &@bft.Signer,
   audit_checkpoint_digest~ : @bft.Digest,
   observer_id~ : String,
-  registration_index~ : Int,
+  registration_index~ : Int32,
   encounter_digest~ : @bft.Digest,
 ) -> SignedOpenWorldRegistrationObservation {
   let observation = OpenWorldRegistrationObservation::{
@@ -174,7 +174,7 @@ pub fn OpenWorldObserverSigningLedger::root(
 ///|
 pub fn OpenWorldObserverSigningLedger::size(
   self : OpenWorldObserverSigningLedger,
-) -> Int {
+) -> Int32 {
   self.storage.size()
 }
 
@@ -182,7 +182,7 @@ pub fn OpenWorldObserverSigningLedger::size(
 pub fn OpenWorldObserverSigningLedger::proof(
   self : OpenWorldObserverSigningLedger,
   audit_checkpoint_digest~ : @bft.Digest,
-  registration_index~ : Int,
+  registration_index~ : Int32,
 ) -> @authmap.AuthMapProof? {
   self.storage.proof(
     open_world_observer_signing_key(audit_checkpoint_digest, registration_index),
@@ -209,7 +209,7 @@ pub fn OpenWorldObserverSigningLedger::anchor(
 pub fn OpenWorldObserverSigningLedger::sign_registration(
   self : OpenWorldObserverSigningLedger,
   audit_checkpoint_digest~ : @bft.Digest,
-  registration_index~ : Int,
+  registration_index~ : Int32,
   encounter_digest~ : @bft.Digest,
 ) -> OpenWorldObserverSigningResult {
   let target_valid = audit_checkpoint_digest.0 != "" &&
@@ -295,11 +295,11 @@ pub fn OpenWorldRegistrationObserverCollector::new(
   verifier : &@bft.Verifier,
   audit_plan : @checkpoint.VerifiedCheckpoint,
   game_manifest_digest~ : @bft.Digest,
-  sample_numerator~ : Int,
-  sample_denominator~ : Int,
+  sample_numerator~ : Int32,
+  sample_denominator~ : Int32,
   observers~ : Array[@attestation.Participant],
-  max_faults~ : Int,
-  registration_index~ : Int,
+  max_faults~ : Int32,
+  registration_index~ : Int32,
   encounter_digest~ : @bft.Digest,
 ) -> OpenWorldRegistrationObserverCollectorBuildResult {
   if !audit_policy_valid(sample_numerator, sample_denominator) {
@@ -315,7 +315,7 @@ pub fn OpenWorldRegistrationObserverCollector::new(
     return InvalidRegistrationObserverPolicy
   }
   let observer_keys : Map[String, @bft.PublicKey] = Map([])
-  let observer_indices : Map[String, Int] = Map([])
+  let observer_indices : Map[String, Int32] = Map([])
   let used_keys : Map[String, Bool] = Map([])
   let mut roster_valid = true
   for index, observer in observers {
@@ -451,7 +451,7 @@ pub fn OpenWorldRegistrationObserverCollector::deliver(
 ///|
 pub fn OpenWorldRegistrationObserverCollector::required_approvals(
   self : OpenWorldRegistrationObserverCollector,
-) -> Int {
+) -> Int32 {
   @audit.open_world_observer_quorum_size(self.observer_count, self.max_faults)
 }
 
@@ -502,7 +502,7 @@ pub fn OpenWorldRegistrationCertificate::observer_manifest_digest(
 ///|
 pub fn OpenWorldRegistrationCertificate::registration_index(
   self : OpenWorldRegistrationCertificate,
-) -> Int {
+) -> Int32 {
   self.registration_index
 }
 
@@ -516,27 +516,27 @@ pub fn OpenWorldRegistrationCertificate::encounter_digest(
 ///|
 pub fn OpenWorldRegistrationCertificate::observer_count(
   self : OpenWorldRegistrationCertificate,
-) -> Int {
+) -> Int32 {
   self.observer_count
 }
 
 ///|
 pub fn OpenWorldRegistrationCertificate::max_faults(
   self : OpenWorldRegistrationCertificate,
-) -> Int {
+) -> Int32 {
   self.max_faults
 }
 
 ///|
 pub fn OpenWorldRegistrationCertificate::approval_count(
   self : OpenWorldRegistrationCertificate,
-) -> Int {
+) -> Int32 {
   self.approval_count
 }
 
 ///|
 pub fn OpenWorldRegistrationCertificate::required_approvals(
   self : OpenWorldRegistrationCertificate,
-) -> Int {
+) -> Int32 {
   @audit.open_world_observer_quorum_size(self.observer_count, self.max_faults)
 }

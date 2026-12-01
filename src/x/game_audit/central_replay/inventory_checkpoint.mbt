@@ -2,65 +2,69 @@
 /// Server-owned expectation for one member of an atomic inventory checkpoint.
 /// These values come from durable state and are rechecked again inside the
 /// storage transaction after cryptographic verification succeeds.
+#derive(Eq, Debug)
 pub(all) struct ExpectedInventoryCheckpointAsset {
   origin : @market.ItemReceipt
   current_owner_id : String
-  current_version : Int
+  current_version : Int32
   current_checkpoint_digest : @bft.Digest
-  current_epoch : Int
+  current_epoch : Int32
   creation_eligible : Bool
   lineage_clean : Bool
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum InventoryCheckpointCentralRefusal {
   InventoryCheckpointWireRefused(@wire.InventoryCheckpointWireError)
   InventoryCheckpointExpectedSessionMismatch
   InventoryCheckpointExpectedAuthorityMismatch
   InventoryCheckpointExpectedCheckpointMismatch
   InventoryCheckpointExpectedGameManifestMismatch
-  InventoryCheckpointExpectedAssetCountMismatch(Int, Int)
-  InventoryCheckpointExpectedAssetMismatch(Int)
-  InventoryCheckpointExpectedHeadsNotShared(Int)
-  InventoryCheckpointAssetCreationRevoked(Int)
-  InventoryCheckpointAssetLineageRevoked(Int)
-  InventoryCheckpointAssetParentMismatch(Int)
-  InventoryCheckpointAssetEpochMismatch(Int)
-  InventoryCheckpointAssetOriginMismatch(Int)
-  InventoryCheckpointAssetProofRefused(Int)
-  InventoryCheckpointAssetHeadVersionMismatch(Int)
+  InventoryCheckpointExpectedAssetCountMismatch(Int32, Int32)
+  InventoryCheckpointExpectedAssetMismatch(Int32)
+  InventoryCheckpointExpectedHeadsNotShared(Int32)
+  InventoryCheckpointAssetCreationRevoked(Int32)
+  InventoryCheckpointAssetLineageRevoked(Int32)
+  InventoryCheckpointAssetParentMismatch(Int32)
+  InventoryCheckpointAssetEpochMismatch(Int32)
+  InventoryCheckpointAssetOriginMismatch(Int32)
+  InventoryCheckpointAssetProofRefused(Int32)
+  InventoryCheckpointAssetHeadVersionMismatch(Int32)
   InventoryCheckpointAuthenticationRefused(@checkpoint.CheckpointVerification)
   InventoryCheckpointWitnessSessionRefused(String)
   InventoryCheckpointWitnessEvidenceRefused(@attestation.EvidenceAlertKind)
   InventoryCheckpointWitnessCheckpointMismatch
   InventoryCheckpointWitnessAuthorityMismatch
-  InventoryCheckpointWitnessQuorumPending(Int, Int)
+  InventoryCheckpointWitnessQuorumPending(Int32, Int32)
   InventoryCheckpointWitnessFinalizationMismatch
   InventoryCheckpointAggregatePolicyRefused
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum InventoryCheckpointCentralResult {
   InventoryCheckpointCentralVerified(VerifiedInventoryCheckpoint)
   InventoryCheckpointCentralRefused(InventoryCheckpointCentralRefusal)
-} derive(Eq, Debug)
+}
 
 ///|
 /// Capability minted only after the shared checkpoint certificate and every
 /// per-asset membership/head expectation agree.
+#derive(Eq, Debug)
 pub struct VerifiedInventoryCheckpoint {
   session_id : String
   authority_key : @bft.PublicKey
   checkpoint_digest : @bft.Digest
   previous_checkpoint : @bft.Digest
-  epoch : Int
+  epoch : Int32
   game_manifest_digest : @bft.Digest
   public_state_root : @bft.Digest
   records : Array[@inventory.AssetRecord]
   write_set_digest : @bft.Digest
-  approval_count : Int
-  required_approvals : Int
-} derive(Eq, Debug)
+  approval_count : Int32
+  required_approvals : Int32
+}
 
 ///|
 pub fn VerifiedInventoryCheckpoint::session_id(
@@ -93,7 +97,7 @@ pub fn VerifiedInventoryCheckpoint::previous_checkpoint(
 ///|
 pub fn VerifiedInventoryCheckpoint::epoch(
   self : VerifiedInventoryCheckpoint,
-) -> Int {
+) -> Int32 {
   self.epoch
 }
 
@@ -114,7 +118,7 @@ pub fn VerifiedInventoryCheckpoint::public_state_root(
 ///|
 pub fn VerifiedInventoryCheckpoint::asset_count(
   self : VerifiedInventoryCheckpoint,
-) -> Int {
+) -> Int32 {
   self.records.length()
 }
 
@@ -135,14 +139,14 @@ pub fn VerifiedInventoryCheckpoint::write_set_digest(
 ///|
 pub fn VerifiedInventoryCheckpoint::approval_count(
   self : VerifiedInventoryCheckpoint,
-) -> Int {
+) -> Int32 {
   self.approval_count
 }
 
 ///|
 pub fn VerifiedInventoryCheckpoint::required_approvals(
   self : VerifiedInventoryCheckpoint,
-) -> Int {
+) -> Int32 {
   self.required_approvals
 }
 
@@ -162,7 +166,7 @@ fn inventory_checkpoint_write_set_digest(
   session_id : String,
   checkpoint_digest : @bft.Digest,
   previous_checkpoint : @bft.Digest,
-  epoch : Int,
+  epoch : Int32,
   game_manifest_digest : @bft.Digest,
   expected_assets : Array[ExpectedInventoryCheckpointAsset],
   records : Array[@inventory.AssetRecord],

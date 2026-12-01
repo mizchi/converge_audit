@@ -4,8 +4,8 @@
 /// of registered scopes and registers the new scope in the same transaction.
 /// Comparing counts directly avoids an overflowing speculative increment.
 pub fn player_local_payload_scope_registration_allowed(
-  current_scopes : Int,
-  max_scopes : Int,
+  current_scopes : Int32,
+  max_scopes : Int32,
 ) -> Bool where {
   proof_ensure: result => {
     player_local_payload_scope_registration_post(

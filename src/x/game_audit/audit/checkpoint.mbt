@@ -3,28 +3,30 @@
 ///
 /// `Accept` is not sufficient by itself: either the participant fast path or a
 /// matching authority replay must also be present.
+#derive(Eq, Debug)
 pub(all) enum AuthorityVerdict {
   NoVerdict
   Accept
   Reject
-} derive(Eq, Debug)
+}
 
 ///|
 /// Durable lifecycle of a checkpoint in a player's local-first database.
+#derive(Eq, Debug)
 pub(all) enum CheckpointDecision {
   Pending
   Attested
   Challenged
   Finalized
   Rejected
-} derive(Eq, Debug)
+}
 
 ///|
 /// Count participant approvals. A `false` entry represents a missing approval;
 /// signed objections are represented separately by `challenged`.
 pub fn count_approvals(
   approvals : FixedArray[Bool],
-) -> Int where {
+) -> Int32 where {
   proof_ensure: result => count_approvals_post(approvals, result),
 } {
   for i = 0, count = 0; i < approvals.length(); {
@@ -53,7 +55,7 @@ pub fn count_approvals(
 /// - an authority rejection is terminal
 pub fn decide_checkpoint(
   approvals : FixedArray[Bool],
-  required_approvals : Int,
+  required_approvals : Int32,
   challenged~ : Bool,
   authority~ : AuthorityVerdict,
   replay_matches~ : Bool,

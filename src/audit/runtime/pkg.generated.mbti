@@ -9,84 +9,89 @@ import {
 // Values
 pub fn acknowledge_checkpoint_outbox(CheckpointOutboxEntry, AuthenticatedCheckpointAck) -> CheckpointOutboxAckResult
 
-pub fn claim_checkpoint_outbox(CheckpointOutboxEntry, now_ms~ : Int, lease_duration_ms~ : Int) -> CheckpointOutboxClaimResult
+pub fn claim_checkpoint_outbox(CheckpointOutboxEntry, now_ms~ : Int32, lease_duration_ms~ : Int32) -> CheckpointOutboxClaimResult
 
 pub fn open_authenticated_checkpoint_ack(CheckpointAckEvidence, authentication_succeeded~ : Bool) -> CheckpointAckOpenResult
 
-pub fn open_checkpoint_outbox_entry(boundary~ : AuditBoundary, destination_id~ : String, epoch~ : Int, checkpoint_digest~ : @commitment.AuditDigest, canonical_envelope~ : String, created_order~ : Int) -> CheckpointOutboxOpenResult
+pub fn open_checkpoint_outbox_entry(boundary~ : AuditBoundary, destination_id~ : String, epoch~ : Int32, checkpoint_digest~ : @commitment.AuditDigest, canonical_envelope~ : String, created_order~ : Int32) -> CheckpointOutboxOpenResult
 
-pub fn open_player_local_audit_store(boundary~ : AuditBoundary, genesis_digest~ : @commitment.AuditDigest, outbox_capacity~ : Int) -> PlayerLocalAuditStoreOpenResult
+pub fn open_player_local_audit_store(boundary~ : AuditBoundary, genesis_digest~ : @commitment.AuditDigest, outbox_capacity~ : Int32) -> PlayerLocalAuditStoreOpenResult
 
 pub fn open_trusted_epoch_closure(EpochClosureEvidence, frontier_complete~ : Bool, conflict_free~ : Bool, quorum_satisfied~ : Bool) -> EpochClosureOpenResult
 
 pub fn prepare_atomic_checkpoint_seal(CheckpointSealStorageSnapshot, CheckpointSealDraft, TrustedEpochClosure, Array[String]) -> AtomicCheckpointSealResult
 
-pub fn record_peer_delivery_failure(PeerRouteState, now_ms~ : Int, attempt_order~ : Int, base_backoff_ms~ : Int, max_backoff_ms~ : Int) -> PeerRouteUpdateResult
+pub fn record_peer_delivery_failure(PeerRouteState, now_ms~ : Int32, attempt_order~ : Int32, base_backoff_ms~ : Int32, max_backoff_ms~ : Int32) -> PeerRouteUpdateResult
 
-pub fn record_peer_delivery_success(PeerRouteState, attempt_order~ : Int) -> PeerRouteUpdateResult
+pub fn record_peer_delivery_success(PeerRouteState, attempt_order~ : Int32) -> PeerRouteUpdateResult
 
 pub fn release_checkpoint_outbox(CheckpointOutboxEntry) -> CheckpointOutboxReleaseResult
 
 pub fn restore_player_local_audit_store(PlayerLocalAuditImage) -> PlayerLocalAuditStoreOpenResult
 
-pub fn select_oldest_retryable_checkpoint(Array[CheckpointOutboxEntry], boundary~ : AuditBoundary, destination_id~ : String, now_ms~ : Int) -> RetrySelectionResult
+pub fn select_oldest_retryable_checkpoint(Array[CheckpointOutboxEntry], boundary~ : AuditBoundary, destination_id~ : String, now_ms~ : Int32) -> RetrySelectionResult
 
 pub fn select_peer_checkpoint_response(Array[PeerCheckpointResponse], expected_digest~ : @commitment.AuditDigest) -> PeerCheckpointResponseSelection
 
-pub fn select_peer_delivery_batch(Array[PeerRouteState], now_ms~ : Int, in_flight_count~ : Int, max_in_flight~ : Int, max_parallel~ : Int) -> PeerDeliverySelectionResult
+pub fn select_peer_delivery_batch(Array[PeerRouteState], now_ms~ : Int32, in_flight_count~ : Int32, max_in_flight~ : Int32, max_parallel~ : Int32) -> PeerDeliverySelectionResult
 
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub struct AtomicCheckpointSealPlan {
   expected_snapshot_value : CheckpointSealStorageSnapshot
   checkpoint_value : CheckpointSealDraft
   next_head_value : CheckpointSealHead
   outbox_entries_value : Array[CheckpointOutboxEntry]
-  consumed_closure_epoch_value : Int
-  next_outbox_entry_count_value : Int
-  next_created_order_value : Int
-} derive(Eq, @debug.Debug)
+  consumed_closure_epoch_value : Int32
+  next_outbox_entry_count_value : Int32
+  next_created_order_value : Int32
+}
 pub fn AtomicCheckpointSealPlan::checkpoint(Self) -> CheckpointSealDraft
-pub fn AtomicCheckpointSealPlan::consumed_closure_epoch(Self) -> Int
+pub fn AtomicCheckpointSealPlan::consumed_closure_epoch(Self) -> Int32
 pub fn AtomicCheckpointSealPlan::equal(Self, Self) -> Bool
 pub fn AtomicCheckpointSealPlan::expected_snapshot(Self) -> CheckpointSealStorageSnapshot
-pub fn AtomicCheckpointSealPlan::next_created_order(Self) -> Int
+pub fn AtomicCheckpointSealPlan::next_created_order(Self) -> Int32
 pub fn AtomicCheckpointSealPlan::next_head(Self) -> CheckpointSealHead
-pub fn AtomicCheckpointSealPlan::next_outbox_entry_count(Self) -> Int
+pub fn AtomicCheckpointSealPlan::next_outbox_entry_count(Self) -> Int32
 pub fn AtomicCheckpointSealPlan::not_equal(Self, Self) -> Bool
 pub fn AtomicCheckpointSealPlan::outbox_entries(Self) -> Array[CheckpointOutboxEntry]
 pub fn AtomicCheckpointSealPlan::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum AtomicCheckpointSealResult {
   AtomicCheckpointSealPrepared(AtomicCheckpointSealPlan)
   CheckpointSealAlreadyCommitted
   CheckpointSealConflict(CheckpointSealConflictReason)
   CheckpointSealRefused(CheckpointSealRefusal)
-} derive(Eq, @debug.Debug)
+}
 pub fn AtomicCheckpointSealResult::equal(Self, Self) -> Bool
 pub fn AtomicCheckpointSealResult::not_equal(Self, Self) -> Bool
 pub fn AtomicCheckpointSealResult::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct AuditBoundary {
-  protocol_version : Int
+  protocol_version : Int32
   purpose : String
   manifest_digest : @commitment.AuditDigest
   scope_id : String
   unit_id : String
-} derive(Eq, @debug.Debug)
+}
 pub fn AuditBoundary::equal(Self, Self) -> Bool
 pub fn AuditBoundary::not_equal(Self, Self) -> Bool
 pub fn AuditBoundary::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct AuthenticatedCheckpointAck {
   evidence_value : CheckpointAckEvidence
-} derive(Eq, @debug.Debug)
+}
 pub fn AuthenticatedCheckpointAck::equal(Self, Self) -> Bool
 pub fn AuthenticatedCheckpointAck::evidence(Self) -> CheckpointAckEvidence
 pub fn AuthenticatedCheckpointAck::not_equal(Self, Self) -> Bool
 pub fn AuthenticatedCheckpointAck::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum CheckpointAckDecision {
   CheckpointAccepted
   CheckpointDuplicate
@@ -96,133 +101,146 @@ pub(all) enum CheckpointAckDecision {
   CheckpointStaleUnknown
   CheckpointBoundaryMismatch
   CheckpointRefused
-} derive(Eq, @debug.Debug)
+}
 pub fn CheckpointAckDecision::equal(Self, Self) -> Bool
 pub fn CheckpointAckDecision::not_equal(Self, Self) -> Bool
 pub fn CheckpointAckDecision::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct CheckpointAckEvidence {
   boundary : AuditBoundary
   authority_id : String
-  epoch : Int
+  epoch : Int32
   checkpoint_digest : @commitment.AuditDigest
   decision : CheckpointAckDecision
-} derive(Eq, @debug.Debug)
+}
 pub fn CheckpointAckEvidence::equal(Self, Self) -> Bool
 pub fn CheckpointAckEvidence::not_equal(Self, Self) -> Bool
 pub fn CheckpointAckEvidence::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum CheckpointAckOpenResult {
   CheckpointAckReady(AuthenticatedCheckpointAck)
   CheckpointAckRefused(CheckpointAckRefusal)
-} derive(Eq, @debug.Debug)
+}
 pub fn CheckpointAckOpenResult::equal(Self, Self) -> Bool
 pub fn CheckpointAckOpenResult::not_equal(Self, Self) -> Bool
 pub fn CheckpointAckOpenResult::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum CheckpointAckRefusal {
   InvalidAckBoundary
   EmptyAckAuthorityId
   NegativeAckEpoch
   EmptyAckDigest
   AckAuthenticationFailed
-} derive(Eq, @debug.Debug)
+}
 pub fn CheckpointAckRefusal::equal(Self, Self) -> Bool
 pub fn CheckpointAckRefusal::not_equal(Self, Self) -> Bool
 pub fn CheckpointAckRefusal::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum CheckpointOutboxAckResult {
   OutboxAcknowledged(CheckpointOutboxEntry)
   OutboxAlreadyAcknowledged
   OutboxAckRefused(OutboxAckRefusal)
-} derive(Eq, @debug.Debug)
+}
 pub fn CheckpointOutboxAckResult::equal(Self, Self) -> Bool
 pub fn CheckpointOutboxAckResult::not_equal(Self, Self) -> Bool
 pub fn CheckpointOutboxAckResult::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum CheckpointOutboxClaimResult {
   OutboxClaimed(CheckpointOutboxEntry)
   OutboxNotRetryable
   OutboxClaimRefused(OutboxClaimRefusal)
-} derive(Eq, @debug.Debug)
+}
 pub fn CheckpointOutboxClaimResult::equal(Self, Self) -> Bool
 pub fn CheckpointOutboxClaimResult::not_equal(Self, Self) -> Bool
 pub fn CheckpointOutboxClaimResult::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct CheckpointOutboxEntry {
   boundary_value : AuditBoundary
   destination_id_value : String
-  epoch_value : Int
+  epoch_value : Int32
   checkpoint_digest_value : @commitment.AuditDigest
   canonical_envelope_value : String
-  created_order_value : Int
+  created_order_value : Int32
   state_value : CheckpointOutboxState
-} derive(Eq, @debug.Debug)
+}
 pub fn CheckpointOutboxEntry::boundary(Self) -> AuditBoundary
 pub fn CheckpointOutboxEntry::canonical_envelope(Self) -> String
 pub fn CheckpointOutboxEntry::checkpoint_digest(Self) -> @commitment.AuditDigest
-pub fn CheckpointOutboxEntry::created_order(Self) -> Int
+pub fn CheckpointOutboxEntry::created_order(Self) -> Int32
 pub fn CheckpointOutboxEntry::destination_id(Self) -> String
-pub fn CheckpointOutboxEntry::epoch(Self) -> Int
+pub fn CheckpointOutboxEntry::epoch(Self) -> Int32
 pub fn CheckpointOutboxEntry::equal(Self, Self) -> Bool
 pub fn CheckpointOutboxEntry::not_equal(Self, Self) -> Bool
 pub fn CheckpointOutboxEntry::state(Self) -> CheckpointOutboxState
 pub fn CheckpointOutboxEntry::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum CheckpointOutboxOpenResult {
   OutboxEntryReady(CheckpointOutboxEntry)
   OutboxEntryRefused(OutboxEntryRefusal)
-} derive(Eq, @debug.Debug)
+}
 pub fn CheckpointOutboxOpenResult::equal(Self, Self) -> Bool
 pub fn CheckpointOutboxOpenResult::not_equal(Self, Self) -> Bool
 pub fn CheckpointOutboxOpenResult::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum CheckpointOutboxReleaseResult {
   OutboxReleased(CheckpointOutboxEntry)
   OutboxReleaseNoop
-} derive(Eq, @debug.Debug)
+}
 pub fn CheckpointOutboxReleaseResult::equal(Self, Self) -> Bool
 pub fn CheckpointOutboxReleaseResult::not_equal(Self, Self) -> Bool
 pub fn CheckpointOutboxReleaseResult::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum CheckpointOutboxState {
   OutboxPending
-  OutboxInFlight(Int)
+  OutboxInFlight(Int32)
   OutboxAcknowledgedState
-} derive(Eq, @debug.Debug)
+}
 pub fn CheckpointOutboxState::equal(Self, Self) -> Bool
 pub fn CheckpointOutboxState::not_equal(Self, Self) -> Bool
 pub fn CheckpointOutboxState::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum CheckpointSealConflictReason {
   SealSameEpochFork
   SealParentFork
   SealIncompleteKnownCommit
-} derive(Eq, @debug.Debug)
+}
 pub fn CheckpointSealConflictReason::equal(Self, Self) -> Bool
 pub fn CheckpointSealConflictReason::not_equal(Self, Self) -> Bool
 pub fn CheckpointSealConflictReason::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct CheckpointSealDraft {
   boundary : AuditBoundary
-  epoch : Int
+  epoch : Int32
   previous_checkpoint : @commitment.AuditDigest
   checkpoint_digest : @commitment.AuditDigest
   canonical_envelope : String
-} derive(Eq, @debug.Debug)
+}
 pub fn CheckpointSealDraft::equal(Self, Self) -> Bool
 pub fn CheckpointSealDraft::not_equal(Self, Self) -> Bool
 pub fn CheckpointSealDraft::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct CheckpointSealHead {
   boundary : AuditBoundary
-  epoch : Int
+  epoch : Int32
   checkpoint_digest : @commitment.AuditDigest
-} derive(Eq, @debug.Debug)
+}
 pub fn CheckpointSealHead::equal(Self, Self) -> Bool
 pub fn CheckpointSealHead::not_equal(Self, Self) -> Bool
 pub fn CheckpointSealHead::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum CheckpointSealRefusal {
   SealInvalidStorageSnapshot
   SealInvalidCheckpointDraft
@@ -236,63 +254,69 @@ pub(all) enum CheckpointSealRefusal {
   SealDestinationDuplicate
   SealOutboxCapacityExceeded
   SealCreatedOrderOverflow
-} derive(Eq, @debug.Debug)
+}
 pub fn CheckpointSealRefusal::equal(Self, Self) -> Bool
 pub fn CheckpointSealRefusal::not_equal(Self, Self) -> Bool
 pub fn CheckpointSealRefusal::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct CheckpointSealStorageSnapshot {
   boundary : AuditBoundary
-  current_epoch : Int
+  current_epoch : Int32
   current_digest : @commitment.AuditDigest
   incoming_epoch_known : Bool
   known_digest_matches : Bool
   known_seal_complete : Bool
   closure_consumed : Bool
-  outbox_entry_count : Int
-  outbox_capacity : Int
-  next_created_order : Int
-} derive(Eq, @debug.Debug)
+  outbox_entry_count : Int32
+  outbox_capacity : Int32
+  next_created_order : Int32
+}
 pub fn CheckpointSealStorageSnapshot::equal(Self, Self) -> Bool
 pub fn CheckpointSealStorageSnapshot::not_equal(Self, Self) -> Bool
 pub fn CheckpointSealStorageSnapshot::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum EpochClosureConflictReason {
   EquivocationDetected
-} derive(Eq, @debug.Debug)
+}
 pub fn EpochClosureConflictReason::equal(Self, Self) -> Bool
 pub fn EpochClosureConflictReason::not_equal(Self, Self) -> Bool
 pub fn EpochClosureConflictReason::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct EpochClosureEvidence {
   boundary : AuditBoundary
-  epoch : Int
+  epoch : Int32
   roster_digest : @commitment.AuditDigest
   frontier_digest : @commitment.AuditDigest
   certificate_digest : @commitment.AuditDigest
-} derive(Eq, @debug.Debug)
+}
 pub fn EpochClosureEvidence::equal(Self, Self) -> Bool
 pub fn EpochClosureEvidence::not_equal(Self, Self) -> Bool
 pub fn EpochClosureEvidence::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum EpochClosureOpenResult {
   EpochClosureReady(TrustedEpochClosure)
   EpochClosurePending(EpochClosurePendingReason)
   EpochClosureConflict(EpochClosureConflictReason)
   EpochClosureRefused(EpochClosureRefusal)
-} derive(Eq, @debug.Debug)
+}
 pub fn EpochClosureOpenResult::equal(Self, Self) -> Bool
 pub fn EpochClosureOpenResult::not_equal(Self, Self) -> Bool
 pub fn EpochClosureOpenResult::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum EpochClosurePendingReason {
   MissingFrontierEvents
   UnderQuorum
-} derive(Eq, @debug.Debug)
+}
 pub fn EpochClosurePendingReason::equal(Self, Self) -> Bool
 pub fn EpochClosurePendingReason::not_equal(Self, Self) -> Bool
 pub fn EpochClosurePendingReason::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum EpochClosureRefusal {
   NonPositiveProtocolVersion
   EmptyPurpose
@@ -303,31 +327,34 @@ pub(all) enum EpochClosureRefusal {
   EmptyRosterDigest
   EmptyFrontierDigest
   EmptyCertificateDigest
-} derive(Eq, @debug.Debug)
+}
 pub fn EpochClosureRefusal::equal(Self, Self) -> Bool
 pub fn EpochClosureRefusal::not_equal(Self, Self) -> Bool
 pub fn EpochClosureRefusal::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum OutboxAckRefusal {
   AckAuthorityMismatch
   AckBoundaryMismatch
   AckEpochMismatch
   AckDigestMismatch
   AckDecisionNotSuccessful
-} derive(Eq, @debug.Debug)
+}
 pub fn OutboxAckRefusal::equal(Self, Self) -> Bool
 pub fn OutboxAckRefusal::not_equal(Self, Self) -> Bool
 pub fn OutboxAckRefusal::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum OutboxClaimRefusal {
   NegativeClaimTime
   NonPositiveLeaseDuration
   LeaseDeadlineOverflow
-} derive(Eq, @debug.Debug)
+}
 pub fn OutboxClaimRefusal::equal(Self, Self) -> Bool
 pub fn OutboxClaimRefusal::not_equal(Self, Self) -> Bool
 pub fn OutboxClaimRefusal::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum OutboxEntryRefusal {
   InvalidOutboxBoundary
   EmptyDestinationId
@@ -335,86 +362,94 @@ pub(all) enum OutboxEntryRefusal {
   EmptyCheckpointDigest
   EmptyCanonicalEnvelope
   NegativeCreatedOrder
-} derive(Eq, @debug.Debug)
+}
 pub fn OutboxEntryRefusal::equal(Self, Self) -> Bool
 pub fn OutboxEntryRefusal::not_equal(Self, Self) -> Bool
 pub fn OutboxEntryRefusal::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct PeerCheckpointResponse {
   peer_id : String
   checkpoint_digest : @commitment.AuditDigest
   authenticated : Bool
-  received_at_ms : Int
-} derive(Eq, @debug.Debug)
+  received_at_ms : Int32
+}
 pub fn PeerCheckpointResponse::equal(Self, Self) -> Bool
 pub fn PeerCheckpointResponse::not_equal(Self, Self) -> Bool
 pub fn PeerCheckpointResponse::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum PeerCheckpointResponseSelection {
-  PeerCheckpointResponseAccepted(Int)
+  PeerCheckpointResponseAccepted(Int32)
   PeerCheckpointResponseUnavailable
-  PeerCheckpointForkDetected(Int)
+  PeerCheckpointForkDetected(Int32)
   PeerCheckpointResponseRefused
-} derive(Eq, @debug.Debug)
+}
 pub fn PeerCheckpointResponseSelection::equal(Self, Self) -> Bool
 pub fn PeerCheckpointResponseSelection::not_equal(Self, Self) -> Bool
 pub fn PeerCheckpointResponseSelection::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum PeerDeliveryRefusal {
   InvalidPeerDeliveryWindow
-  InvalidPeerRoute(Int)
+  InvalidPeerRoute(Int32)
   DuplicatePeerRoute
-} derive(Eq, @debug.Debug)
+}
 pub fn PeerDeliveryRefusal::equal(Self, Self) -> Bool
 pub fn PeerDeliveryRefusal::not_equal(Self, Self) -> Bool
 pub fn PeerDeliveryRefusal::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum PeerDeliverySelectionResult {
-  PeerDeliverySelected(Array[Int])
+  PeerDeliverySelected(Array[Int32])
   PeerDeliveryUnavailable
   PeerDeliveryBackpressured
   PeerDeliveryRefused(PeerDeliveryRefusal)
-} derive(Eq, @debug.Debug)
+}
 pub fn PeerDeliverySelectionResult::equal(Self, Self) -> Bool
 pub fn PeerDeliverySelectionResult::not_equal(Self, Self) -> Bool
 pub fn PeerDeliverySelectionResult::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct PeerRouteState {
   peer_id : String
   available : Bool
   quarantined : Bool
-  failures : Int
-  next_retry_at_ms : Int
-  last_attempt_order : Int
-} derive(Eq, @debug.Debug)
+  failures : Int32
+  next_retry_at_ms : Int32
+  last_attempt_order : Int32
+}
 pub fn PeerRouteState::equal(Self, Self) -> Bool
 pub fn PeerRouteState::not_equal(Self, Self) -> Bool
 pub fn PeerRouteState::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum PeerRouteUpdateResult {
   PeerRouteUpdated(PeerRouteState)
   PeerRouteUpdateRefused
-} derive(Eq, @debug.Debug)
+}
 pub fn PeerRouteUpdateResult::equal(Self, Self) -> Bool
 pub fn PeerRouteUpdateResult::not_equal(Self, Self) -> Bool
 pub fn PeerRouteUpdateResult::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct PlayerLocalAuditEvent {
   boundary : AuditBoundary
   author_id : String
-  counter : Int
-  epoch : Int
+  counter : Int32
+  epoch : Int32
   event_digest : @commitment.AuditDigest
   canonical_event : String
-} derive(Eq, @debug.Debug)
+}
 pub fn PlayerLocalAuditEvent::equal(Self, Self) -> Bool
 pub fn PlayerLocalAuditEvent::not_equal(Self, Self) -> Bool
 pub fn PlayerLocalAuditEvent::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct PlayerLocalAuditImage {
   boundary : AuditBoundary
   genesis_digest : @commitment.AuditDigest
-  outbox_capacity : Int
+  outbox_capacity : Int32
   events : Array[PlayerLocalAuditEvent]
   equivocations : Array[PlayerLocalEventEquivocation]
   checkpoints : Array[CheckpointSealDraft]
@@ -423,12 +458,12 @@ pub(all) struct PlayerLocalAuditImage {
   evidence_holds : Array[PlayerLocalEvidenceHold]
   evidence_inbox_cursors : Array[PlayerLocalEvidenceInboxCursor]
   evidence_poll_jobs : Array[PlayerLocalEvidencePollJob]
-  consumed_closure_epochs : Array[Int]
+  consumed_closure_epochs : Array[Int32]
   outbox : Array[PlayerLocalCheckpointOutboxRecord]
   ack_history : Array[CheckpointAckEvidence]
-  next_created_order : Int
-  storage_revision : Int
-} derive(Eq, @debug.Debug)
+  next_created_order : Int32
+  storage_revision : Int32
+}
 pub fn PlayerLocalAuditImage::equal(Self, Self) -> Bool
 pub fn PlayerLocalAuditImage::not_equal(Self, Self) -> Bool
 pub fn PlayerLocalAuditImage::to_repr(Self) -> @debug.Repr
@@ -436,7 +471,7 @@ pub fn PlayerLocalAuditImage::to_repr(Self) -> @debug.Repr
 pub struct PlayerLocalAuditStore {
   boundary_value : AuditBoundary
   genesis_digest_value : @commitment.AuditDigest
-  outbox_capacity_value : Int
+  outbox_capacity_value : Int32
   events_value : Array[PlayerLocalAuditEvent]
   equivocations_value : Array[PlayerLocalEventEquivocation]
   checkpoints_value : Array[CheckpointSealDraft]
@@ -445,25 +480,25 @@ pub struct PlayerLocalAuditStore {
   evidence_holds_value : Array[PlayerLocalEvidenceHold]
   evidence_inbox_cursors_value : Array[PlayerLocalEvidenceInboxCursor]
   evidence_poll_jobs_value : Array[PlayerLocalEvidencePollJob]
-  consumed_closure_epochs_value : Array[Int]
+  consumed_closure_epochs_value : Array[Int32]
   outbox_value : Array[CheckpointOutboxEntry]
   ack_history_value : Array[CheckpointAckEvidence]
-  mut next_created_order_value : Int
-  mut storage_revision_value : Int
+  mut next_created_order_value : Int32
+  mut storage_revision_value : Int32
 }
-pub fn PlayerLocalAuditStore::acknowledge_outbox_at(Self, Int, AuthenticatedCheckpointAck) -> PlayerLocalOutboxUpdateResult
+pub fn PlayerLocalAuditStore::acknowledge_outbox_at(Self, Int32, AuthenticatedCheckpointAck) -> PlayerLocalOutboxUpdateResult
 pub fn PlayerLocalAuditStore::admit_event(Self, PlayerLocalAuditEvent) -> PlayerLocalEventAdmission
-pub fn PlayerLocalAuditStore::checkpoint_count(Self) -> Int
-pub fn PlayerLocalAuditStore::claim_outbox_at(Self, Int, now_ms~ : Int, lease_duration_ms~ : Int) -> PlayerLocalOutboxUpdateResult
-pub fn PlayerLocalAuditStore::closure_consumed(Self, Int) -> Bool
+pub fn PlayerLocalAuditStore::checkpoint_count(Self) -> Int32
+pub fn PlayerLocalAuditStore::claim_outbox_at(Self, Int32, now_ms~ : Int32, lease_duration_ms~ : Int32) -> PlayerLocalOutboxUpdateResult
+pub fn PlayerLocalAuditStore::closure_consumed(Self, Int32) -> Bool
 pub fn PlayerLocalAuditStore::commit_seal(Self, PlayerLocalSealPlan) -> PlayerLocalSealCommitResult
 pub fn PlayerLocalAuditStore::durable_image(Self) -> PlayerLocalAuditImage
-pub fn PlayerLocalAuditStore::equivocation_count(Self) -> Int
-pub fn PlayerLocalAuditStore::event_count(Self) -> Int
+pub fn PlayerLocalAuditStore::equivocation_count(Self) -> Int32
+pub fn PlayerLocalAuditStore::event_count(Self) -> Int32
 pub fn PlayerLocalAuditStore::head(Self) -> CheckpointSealHead
 pub fn PlayerLocalAuditStore::outbox_entries(Self) -> Array[CheckpointOutboxEntry]
 pub fn PlayerLocalAuditStore::prepare_seal(Self, CheckpointSealDraft, TrustedEpochClosure, Array[String]) -> PlayerLocalSealPrepareResult
-pub fn PlayerLocalAuditStore::release_outbox_at(Self, Int) -> PlayerLocalOutboxUpdateResult
+pub fn PlayerLocalAuditStore::release_outbox_at(Self, Int32) -> PlayerLocalOutboxUpdateResult
 pub fn PlayerLocalAuditStore::seal_snapshot(Self, CheckpointSealDraft, Array[String]) -> CheckpointSealStorageSnapshot
 
 pub(all) enum PlayerLocalAuditStoreOpenResult {
@@ -471,47 +506,52 @@ pub(all) enum PlayerLocalAuditStoreOpenResult {
   PlayerLocalAuditStoreRefused(PlayerLocalAuditStoreRefusal)
 }
 
+#derive(Eq, @debug.Debug)
 pub(all) enum PlayerLocalAuditStoreRefusal {
   LocalStoreInvalidBoundary
   LocalStoreMissingGenesis
   LocalStoreInvalidOutboxCapacity
   LocalStoreInvalidImage
-} derive(Eq, @debug.Debug)
+}
 pub fn PlayerLocalAuditStoreRefusal::equal(Self, Self) -> Bool
 pub fn PlayerLocalAuditStoreRefusal::not_equal(Self, Self) -> Bool
 pub fn PlayerLocalAuditStoreRefusal::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct PlayerLocalCheckpointOutboxRecord {
   boundary : AuditBoundary
   destination_id : String
-  epoch : Int
+  epoch : Int32
   checkpoint_digest : @commitment.AuditDigest
   canonical_envelope : String
-  created_order : Int
+  created_order : Int32
   state : CheckpointOutboxState
-} derive(Eq, @debug.Debug)
+}
 pub fn PlayerLocalCheckpointOutboxRecord::equal(Self, Self) -> Bool
 pub fn PlayerLocalCheckpointOutboxRecord::not_equal(Self, Self) -> Bool
 pub fn PlayerLocalCheckpointOutboxRecord::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum PlayerLocalEventAdmission {
   LocalEventStored
   LocalEventDuplicate
   LocalEventEquivocation
   LocalEventRefused(PlayerLocalEventRefusal)
-} derive(Eq, @debug.Debug)
+}
 pub fn PlayerLocalEventAdmission::equal(Self, Self) -> Bool
 pub fn PlayerLocalEventAdmission::not_equal(Self, Self) -> Bool
 pub fn PlayerLocalEventAdmission::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct PlayerLocalEventEquivocation {
   accepted : PlayerLocalAuditEvent
   conflicting : PlayerLocalAuditEvent
-} derive(Eq, @debug.Debug)
+}
 pub fn PlayerLocalEventEquivocation::equal(Self, Self) -> Bool
 pub fn PlayerLocalEventEquivocation::not_equal(Self, Self) -> Bool
 pub fn PlayerLocalEventEquivocation::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum PlayerLocalEventRefusal {
   LocalEventInvalidBoundary
   LocalEventBoundaryMismatch
@@ -522,167 +562,183 @@ pub(all) enum PlayerLocalEventRefusal {
   LocalEventMissingCanonicalBytes
   LocalEventDigestCollision
   LocalEventPrunedEpoch
-} derive(Eq, @debug.Debug)
+}
 pub fn PlayerLocalEventRefusal::equal(Self, Self) -> Bool
 pub fn PlayerLocalEventRefusal::not_equal(Self, Self) -> Bool
 pub fn PlayerLocalEventRefusal::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct PlayerLocalEvidenceHold {
   boundary : AuditBoundary
   hold_id : String
-  epoch : Int
+  epoch : Int32
   checkpoint_digest : @commitment.AuditDigest
   kind : PlayerLocalEvidenceHoldKind
   reference_digest : @commitment.AuditDigest
   state : PlayerLocalEvidenceHoldState
-} derive(Eq, @debug.Debug)
+}
 pub fn PlayerLocalEvidenceHold::equal(Self, Self) -> Bool
 pub fn PlayerLocalEvidenceHold::not_equal(Self, Self) -> Bool
 pub fn PlayerLocalEvidenceHold::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum PlayerLocalEvidenceHoldKind {
   EvidenceHoldFork
   EvidenceHoldChallenge
   EvidenceHoldAppeal
-} derive(Eq, @debug.Debug)
+}
 pub fn PlayerLocalEvidenceHoldKind::equal(Self, Self) -> Bool
 pub fn PlayerLocalEvidenceHoldKind::not_equal(Self, Self) -> Bool
 pub fn PlayerLocalEvidenceHoldKind::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum PlayerLocalEvidenceHoldResolutionDecision {
   EvidenceHoldUpheld
   EvidenceHoldDismissed
-} derive(Eq, @debug.Debug)
+}
 pub fn PlayerLocalEvidenceHoldResolutionDecision::equal(Self, Self) -> Bool
 pub fn PlayerLocalEvidenceHoldResolutionDecision::not_equal(Self, Self) -> Bool
 pub fn PlayerLocalEvidenceHoldResolutionDecision::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum PlayerLocalEvidenceHoldState {
   EvidenceHoldActive
   EvidenceHoldResolved(PlayerLocalEvidenceHoldResolutionDecision, @commitment.AuditDigest)
-} derive(Eq, @debug.Debug)
+}
 pub fn PlayerLocalEvidenceHoldState::equal(Self, Self) -> Bool
 pub fn PlayerLocalEvidenceHoldState::not_equal(Self, Self) -> Bool
 pub fn PlayerLocalEvidenceHoldState::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct PlayerLocalEvidenceInboxCursor {
   boundary : AuditBoundary
   source_id : String
-  sequence : Int
+  sequence : Int32
   message_digest : @commitment.AuditDigest
-} derive(Eq, @debug.Debug)
+}
 pub fn PlayerLocalEvidenceInboxCursor::equal(Self, Self) -> Bool
 pub fn PlayerLocalEvidenceInboxCursor::not_equal(Self, Self) -> Bool
 pub fn PlayerLocalEvidenceInboxCursor::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct PlayerLocalEvidencePollJob {
   boundary : AuditBoundary
   source_id : String
   endpoint : String
   initial_message_digest : @commitment.AuditDigest
-  deadline_at_ms : Int
-  next_poll_at_ms : Int
-  failures : Int
-  attempt_count : Int
+  deadline_at_ms : Int32
+  next_poll_at_ms : Int32
+  failures : Int32
+  attempt_count : Int32
   state : PlayerLocalEvidencePollJobState
-} derive(Eq, @debug.Debug)
+}
 pub fn PlayerLocalEvidencePollJob::equal(Self, Self) -> Bool
 pub fn PlayerLocalEvidencePollJob::not_equal(Self, Self) -> Bool
 pub fn PlayerLocalEvidencePollJob::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum PlayerLocalEvidencePollJobState {
   EvidencePollScheduled
-  EvidencePollInFlight(Int)
-  EvidencePollExpired(Int)
-  EvidencePollEscalated(Int, @commitment.AuditDigest)
-} derive(Eq, @debug.Debug)
+  EvidencePollInFlight(Int32)
+  EvidencePollExpired(Int32)
+  EvidencePollEscalated(Int32, @commitment.AuditDigest)
+}
 pub fn PlayerLocalEvidencePollJobState::equal(Self, Self) -> Bool
 pub fn PlayerLocalEvidencePollJobState::not_equal(Self, Self) -> Bool
 pub fn PlayerLocalEvidencePollJobState::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum PlayerLocalOutboxUpdateResult {
   PlayerLocalOutboxUpdated(CheckpointOutboxEntry)
   PlayerLocalOutboxNoChange
   PlayerLocalOutboxRefused
-} derive(Eq, @debug.Debug)
+}
 pub fn PlayerLocalOutboxUpdateResult::equal(Self, Self) -> Bool
 pub fn PlayerLocalOutboxUpdateResult::not_equal(Self, Self) -> Bool
 pub fn PlayerLocalOutboxUpdateResult::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct PlayerLocalRetentionAnchor {
   boundary : AuditBoundary
-  epoch : Int
+  epoch : Int32
   checkpoint_digest : @commitment.AuditDigest
-} derive(Eq, @debug.Debug)
+}
 pub fn PlayerLocalRetentionAnchor::equal(Self, Self) -> Bool
 pub fn PlayerLocalRetentionAnchor::not_equal(Self, Self) -> Bool
 pub fn PlayerLocalRetentionAnchor::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum PlayerLocalSealCommitResult {
   PlayerLocalSealCommitted
   PlayerLocalSealConcurrentWrite
-} derive(Eq, @debug.Debug)
+}
 pub fn PlayerLocalSealCommitResult::equal(Self, Self) -> Bool
 pub fn PlayerLocalSealCommitResult::not_equal(Self, Self) -> Bool
 pub fn PlayerLocalSealCommitResult::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct PlayerLocalSealPlan {
   runtime_plan : AtomicCheckpointSealPlan
-  expected_revision : Int
+  expected_revision : Int32
   required_destinations : Array[String]
   consumed_closure : EpochClosureEvidence
-} derive(Eq, @debug.Debug)
+}
 pub fn PlayerLocalSealPlan::equal(Self, Self) -> Bool
 pub fn PlayerLocalSealPlan::not_equal(Self, Self) -> Bool
 pub fn PlayerLocalSealPlan::to_repr(Self) -> @debug.Repr
 pub fn PlayerLocalSealPlan::write_set(Self) -> PlayerLocalSealWriteSet
 
+#derive(Eq, @debug.Debug)
 pub(all) enum PlayerLocalSealPrepareResult {
   PlayerLocalSealPrepared(PlayerLocalSealPlan)
   PlayerLocalSealAlreadyCommitted
   PlayerLocalSealConflict(CheckpointSealConflictReason)
   PlayerLocalSealRefused(CheckpointSealRefusal)
-} derive(Eq, @debug.Debug)
+}
 pub fn PlayerLocalSealPrepareResult::equal(Self, Self) -> Bool
 pub fn PlayerLocalSealPrepareResult::not_equal(Self, Self) -> Bool
 pub fn PlayerLocalSealPrepareResult::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct PlayerLocalSealWriteSet {
-  expected_revision : Int
+  expected_revision : Int32
   expected_snapshot : CheckpointSealStorageSnapshot
   checkpoint : CheckpointSealDraft
   next_head : CheckpointSealHead
   outbox_entries : Array[PlayerLocalCheckpointOutboxRecord]
   consumed_closure : EpochClosureEvidence
-  next_outbox_entry_count : Int
-  next_created_order : Int
-} derive(Eq, @debug.Debug)
+  next_outbox_entry_count : Int32
+  next_created_order : Int32
+}
 pub fn PlayerLocalSealWriteSet::equal(Self, Self) -> Bool
 pub fn PlayerLocalSealWriteSet::not_equal(Self, Self) -> Bool
 pub fn PlayerLocalSealWriteSet::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum RetrySelectionRefusal {
   NegativeSelectionTime
   InvalidSelectionBoundary
   EmptySelectionDestination
-} derive(Eq, @debug.Debug)
+}
 pub fn RetrySelectionRefusal::equal(Self, Self) -> Bool
 pub fn RetrySelectionRefusal::not_equal(Self, Self) -> Bool
 pub fn RetrySelectionRefusal::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum RetrySelectionResult {
-  RetrySelected(Int)
+  RetrySelected(Int32)
   NoRetryableCheckpoint
   RetrySelectionRefused(RetrySelectionRefusal)
-} derive(Eq, @debug.Debug)
+}
 pub fn RetrySelectionResult::equal(Self, Self) -> Bool
 pub fn RetrySelectionResult::not_equal(Self, Self) -> Bool
 pub fn RetrySelectionResult::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct TrustedEpochClosure {
   evidence_value : EpochClosureEvidence
-} derive(Eq, @debug.Debug)
-pub fn TrustedEpochClosure::epoch(Self) -> Int
+}
+pub fn TrustedEpochClosure::epoch(Self) -> Int32
 pub fn TrustedEpochClosure::equal(Self, Self) -> Bool
 pub fn TrustedEpochClosure::evidence(Self) -> EpochClosureEvidence
 pub fn TrustedEpochClosure::not_equal(Self, Self) -> Bool

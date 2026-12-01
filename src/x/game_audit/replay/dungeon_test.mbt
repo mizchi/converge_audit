@@ -52,11 +52,11 @@ struct DungeonSources {
 fn dungeon_sources(
   intent~ : @replay.DodgeIntent,
   signed_intent? : @replay.DodgeIntent,
-  received_tick~ : Int,
-  input_counter? : Int = 0,
-  receipt_counter? : Int = 1,
-  input_signer? : String = "alice",
-  depend_on_telegraph? : Bool = true,
+  received_tick~ : Int32,
+  input_counter~ : Int32 = 0,
+  receipt_counter~ : Int32 = 1,
+  input_signer~ : String = "alice",
+  depend_on_telegraph~ : Bool = true,
 ) -> DungeonSources raise Error {
   let adapter = @bft.AuditAdapter::new(
     @bft.FnvHasher::new(),
@@ -119,7 +119,10 @@ fn dungeon_sources(
 }
 
 ///|
-fn alice_dodge(client_tick? : Int = 13, to_x? : Int = 5) -> @replay.DodgeIntent {
+fn alice_dodge(
+  client_tick~ : Int32 = 13,
+  to_x~ : Int32 = 5,
+) -> @replay.DodgeIntent {
   {
     attack_id: "boss-cleave-1",
     player_id: "alice",
@@ -171,8 +174,8 @@ fn replay_dungeon(
 fn verified_dungeon_checkpoint(
   manifest : @bft.Digest,
   event_root : @bft.Digest,
-  session_id? : String = "dungeon-42",
-  signer_name? : String = "game-server",
+  session_id~ : String = "dungeon-42",
+  signer_name~ : String = "game-server",
 ) -> @checkpoint.VerifiedCheckpoint raise Error {
   let hasher = @bft.FnvHasher::new()
   let authority = @bft.MockSigner::new(signer_name)

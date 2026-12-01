@@ -80,8 +80,8 @@ pub fn validate_asset_effect(effect : AssetEffect) -> AssetEffectValidation {
 /// Encode an asset-effect declaration in the generic durable Event envelope.
 pub fn make_asset_effect_event(
   peer~ : @types.PeerId,
-  counter~ : Int,
-  lamport~ : Int,
+  counter~ : Int32,
+  lamport~ : Int32,
   deps~ : Array[@types.EventId],
   effect~ : AssetEffect,
 ) -> @types.Event {

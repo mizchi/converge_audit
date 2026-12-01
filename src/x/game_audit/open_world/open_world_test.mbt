@@ -23,9 +23,9 @@ fn open_world_epoch_plan(
   hasher : &@bft.Hasher,
   verifier : &@bft.Verifier,
   authority : &@bft.Signer,
-  sample_numerator : Int,
-  sample_denominator : Int,
-  seed? : String = "epoch-secret-seed",
+  sample_numerator : Int32,
+  sample_denominator : Int32,
+  seed~ : String = "epoch-secret-seed",
 ) -> @checkpoint.VerifiedCheckpoint raise Error {
   let prepared = @checkpoint.prepare_checkpoint(hasher, {
     session_id: "world-1",
@@ -64,8 +64,8 @@ fn open_world_encounter(
   audit_checkpoint_digest : @bft.Digest,
   authority : &@bft.Signer,
   manifest : @bft.Digest,
-  registration_index? : Int = 0,
-  event_root? : String = "encounter-events",
+  registration_index~ : Int32 = 0,
+  event_root~ : String = "encounter-events",
 ) -> @checkpoint.VerifiedCheckpoint raise Error {
   let prepared = @checkpoint.prepare_checkpoint(hasher, {
     session_id: "world-1:encounter-42",
@@ -88,8 +88,8 @@ fn sealed_open_world_epoch(
   plan : @checkpoint.VerifiedCheckpoint,
   eligible_anchor_root : @bft.Digest,
   eligible_registry_root : @bft.Digest,
-  registered_count~ : Int,
-  previous_override? : @bft.Digest? = None,
+  registered_count~ : Int32,
+  previous_override~ : @bft.Digest? = None,
 ) -> @checkpoint.VerifiedCheckpoint raise Error {
   let plan_checkpoint = plan.checkpoint()
   let previous = match previous_override {
@@ -118,10 +118,10 @@ fn reveal_epoch_with_root(
   hasher : &@bft.Hasher,
   plan : @checkpoint.VerifiedCheckpoint,
   seal : @checkpoint.VerifiedCheckpoint,
-  registered_count : Int,
-  sample_numerator : Int,
-  sample_denominator : Int,
-  seed? : String = "epoch-secret-seed",
+  registered_count : Int32,
+  sample_numerator : Int32,
+  sample_denominator : Int32,
+  seed~ : String = "epoch-secret-seed",
 ) -> @open_world.RevealedOpenWorldAuditEpoch raise Error {
   match
     @open_world.reveal_open_world_audit_epoch(
@@ -146,8 +146,8 @@ fn reveal_epoch_with_root(
 
 ///|
 fn revealed_open_world_epoch(
-  sample_numerator : Int,
-  sample_denominator : Int,
+  sample_numerator : Int32,
+  sample_denominator : Int32,
 ) -> @open_world.RevealedOpenWorldAuditEpoch raise Error {
   let hasher = @bft.FnvHasher::new()
   let verifier = @bft.MockVerifier::new()
@@ -174,7 +174,7 @@ fn revealed_open_world_epoch(
 ///|
 fn proof_or_fail(
   tree : @merkle.MerkleTree,
-  index : Int,
+  index : Int32,
 ) -> @merkle.MerkleProof raise Error {
   match tree.proof(index) {
     Some(proof) => proof
@@ -185,7 +185,7 @@ fn proof_or_fail(
 ///|
 fn open_world_registry(
   hasher : &@bft.Hasher,
-  entries : Array[(Int, @bft.Digest)],
+  entries : Array[(Int32, @bft.Digest)],
 ) -> @authmap.AuthenticatedMap {
   let registry = @authmap.AuthenticatedMap::new(hasher)
   for entry in entries {
@@ -201,8 +201,8 @@ fn open_world_registry(
 
 ///|
 fn sparse_encounter_fixture(
-  sample_numerator : Int,
-  sample_denominator : Int,
+  sample_numerator : Int32,
+  sample_denominator : Int32,
 ) -> (
   @open_world.RevealedOpenWorldAuditEpoch,
   @checkpoint.VerifiedCheckpoint,

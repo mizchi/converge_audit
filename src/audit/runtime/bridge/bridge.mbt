@@ -1,6 +1,6 @@
 ///|
 fn bridge_boundary(
-  protocol_version : Int,
+  protocol_version : Int32,
   purpose : String,
   manifest_digest : String,
   scope_id : String,
@@ -21,8 +21,8 @@ pub fn audit_classify_checkpoint_head(
   boundary_matches : Bool,
   epoch_known : Bool,
   known_digest_matches : Bool,
-  current_epoch : Int,
-  incoming_epoch : Int,
+  current_epoch : Int32,
+  incoming_epoch : Int32,
   parent_matches : Bool,
 ) -> String {
   match
@@ -48,9 +48,9 @@ pub fn audit_classify_checkpoint_head(
 ///|
 /// Primitive bridge for the proof-checked one-step pruning guard.
 pub fn audit_player_local_checkpoint_prunable(
-  candidate_epoch : Int,
-  retention_anchor_epoch : Int,
-  retain_from_epoch : Int,
+  candidate_epoch : Int32,
+  retention_anchor_epoch : Int32,
+  retain_from_epoch : Int32,
   all_outbox_acknowledged : Bool,
   unresolved_reference : Bool,
 ) -> Bool {
@@ -64,8 +64,8 @@ pub fn audit_player_local_checkpoint_prunable(
 /// Primitive bridge for registering one bounded payload scope, even when its
 /// queue is empty. Registration and its count must use one storage transaction.
 pub fn audit_player_local_payload_scope_registration_allowed(
-  current_scopes : Int,
-  max_scopes : Int,
+  current_scopes : Int32,
+  max_scopes : Int32,
 ) -> Bool {
   @checkpoint_audit.player_local_payload_scope_registration_allowed(
     current_scopes, max_scopes,
@@ -76,13 +76,13 @@ pub fn audit_player_local_payload_scope_registration_allowed(
 /// Primitive bridge for the payload budget guard. Counters must come from the
 /// same storage transaction as the prospective write.
 pub fn audit_player_local_payload_admission_allowed(
-  current_bytes : Int,
-  current_items : Int,
-  incoming_bytes : Int,
-  max_bytes : Int,
-  max_items : Int,
-  max_item_bytes : Int,
-  reserved_bytes : Int,
+  current_bytes : Int32,
+  current_items : Int32,
+  incoming_bytes : Int32,
+  max_bytes : Int32,
+  max_items : Int32,
+  max_item_bytes : Int32,
+  reserved_bytes : Int32,
 ) -> Bool {
   @checkpoint_audit.player_local_payload_admission_allowed(
     current_bytes, current_items, incoming_bytes, max_bytes, max_items, max_item_bytes,
@@ -94,15 +94,15 @@ pub fn audit_player_local_payload_admission_allowed(
 /// Primitive bridge for bulk payload capacity reservations. Outstanding
 /// reservations and protected headroom are separate byte budgets.
 pub fn audit_player_local_payload_reservation_allowed(
-  used_bytes : Int,
-  used_items : Int,
-  reserved_bytes : Int,
-  reserved_items : Int,
-  incoming_bytes : Int,
-  incoming_items : Int,
-  max_bytes : Int,
-  max_items : Int,
-  headroom_bytes : Int,
+  used_bytes : Int32,
+  used_items : Int32,
+  reserved_bytes : Int32,
+  reserved_items : Int32,
+  incoming_bytes : Int32,
+  incoming_items : Int32,
+  max_bytes : Int32,
+  max_items : Int32,
+  headroom_bytes : Int32,
 ) -> Bool {
   @checkpoint_audit.player_local_payload_reservation_allowed(
     used_bytes, used_items, reserved_bytes, reserved_items, incoming_bytes, incoming_items,
@@ -155,8 +155,8 @@ pub fn audit_player_local_evidence_hold_resolution_allowed(
 ///|
 /// Primitive bridge for one proof-checked evidence inbox hash-chain step.
 pub fn audit_player_local_evidence_inbox_advance_allowed(
-  current_sequence : Int,
-  next_sequence : Int,
+  current_sequence : Int32,
+  next_sequence : Int32,
   previous_digest_matches : Bool,
   message_digest_advances : Bool,
   authentication_succeeded : Bool,
@@ -171,12 +171,12 @@ pub fn audit_player_local_evidence_inbox_advance_allowed(
 ///|
 /// Primitive bridge for one proof-checked bounded evidence inbox page.
 pub fn audit_player_local_evidence_inbox_page_allowed(
-  received_at_ms : Int,
-  deadline_at_ms : Int,
-  message_count : Int,
-  max_messages : Int,
-  response_bytes : Int,
-  max_response_bytes : Int,
+  received_at_ms : Int32,
+  deadline_at_ms : Int32,
+  message_count : Int32,
+  max_messages : Int32,
+  response_bytes : Int32,
+  max_response_bytes : Int32,
   source_matches : Bool,
   cursor_matches : Bool,
 ) -> Bool {
@@ -189,9 +189,9 @@ pub fn audit_player_local_evidence_inbox_page_allowed(
 ///|
 /// Primitive bridge for durable evidence poll claim admission.
 pub fn audit_player_local_evidence_poll_claim_allowed(
-  now_ms : Int,
-  deadline_at_ms : Int,
-  next_poll_at_ms : Int,
+  now_ms : Int32,
+  deadline_at_ms : Int32,
+  next_poll_at_ms : Int32,
   lease_available : Bool,
 ) -> Bool {
   @checkpoint_audit.player_local_evidence_poll_claim_allowed(
@@ -202,10 +202,10 @@ pub fn audit_player_local_evidence_poll_claim_allowed(
 ///|
 /// Primitive bridge for a deadline-capped evidence poll lease.
 pub fn audit_player_local_evidence_poll_lease_expiry(
-  now_ms : Int,
-  deadline_at_ms : Int,
-  lease_duration_ms : Int,
-) -> Int {
+  now_ms : Int32,
+  deadline_at_ms : Int32,
+  lease_duration_ms : Int32,
+) -> Int32 {
   @checkpoint_audit.player_local_evidence_poll_lease_expiry(
     now_ms, deadline_at_ms, lease_duration_ms,
   )
@@ -214,12 +214,12 @@ pub fn audit_player_local_evidence_poll_lease_expiry(
 ///|
 /// Primitive bridge for deadline-capped exponential retry scheduling.
 pub fn audit_player_local_evidence_poll_next_retry_at(
-  now_ms : Int,
-  deadline_at_ms : Int,
-  failures : Int,
-  base_backoff_ms : Int,
-  max_backoff_ms : Int,
-) -> Int {
+  now_ms : Int32,
+  deadline_at_ms : Int32,
+  failures : Int32,
+  base_backoff_ms : Int32,
+  max_backoff_ms : Int32,
+) -> Int32 {
   @checkpoint_audit.player_local_evidence_poll_next_retry_at(
     now_ms, deadline_at_ms, failures, base_backoff_ms, max_backoff_ms,
   )
@@ -229,12 +229,12 @@ pub fn audit_player_local_evidence_poll_next_retry_at(
 /// Stable bridge for persisting only closure evidence that can mint the
 /// runtime's opaque `TrustedEpochClosure` capability.
 pub fn audit_open_checkpoint_closure(
-  protocol_version : Int,
+  protocol_version : Int32,
   purpose : String,
   manifest_digest : String,
   scope_id : String,
   unit_id : String,
-  epoch : Int,
+  epoch : Int32,
   roster_digest : String,
   frontier_digest : String,
   certificate_digest : String,
@@ -321,25 +321,25 @@ fn bridge_checkpoint_seal_refusal_code(
 /// Recreate an admitted closure capability and expose a prepared opaque write
 /// set as JSON. Transaction/CAS and durable mutation remain adapter concerns.
 pub fn audit_prepare_atomic_checkpoint_seal(
-  protocol_version : Int,
+  protocol_version : Int32,
   purpose : String,
   manifest_digest : String,
   scope_id : String,
   unit_id : String,
-  closure_epoch : Int,
+  closure_epoch : Int32,
   roster_digest : String,
   frontier_digest : String,
   certificate_digest : String,
-  current_epoch : Int,
+  current_epoch : Int32,
   current_digest : String,
   incoming_epoch_known : Bool,
   known_digest_matches : Bool,
   known_seal_complete : Bool,
   closure_consumed : Bool,
-  outbox_entry_count : Int,
-  outbox_capacity : Int,
-  next_created_order : Int,
-  checkpoint_epoch : Int,
+  outbox_entry_count : Int32,
+  outbox_capacity : Int32,
+  next_created_order : Int32,
+  checkpoint_epoch : Int32,
   previous_checkpoint : String,
   checkpoint_digest : String,
   canonical_envelope : String,
@@ -393,7 +393,7 @@ pub fn audit_prepare_atomic_checkpoint_seal(
       snapshot, draft, closure, destinations,
     ) {
     @audit_runtime.AtomicCheckpointSealResult::AtomicCheckpointSealPrepared(
-      plan
+      plan,
     ) => {
       let outbox = Json::array(
         plan
@@ -454,9 +454,9 @@ fn bridge_peer_route(
   peer_id : String,
   available : Bool,
   quarantined : Bool,
-  failures : Int,
-  next_retry_at_ms : Int,
-  last_attempt_order : Int,
+  failures : Int32,
+  next_retry_at_ms : Int32,
+  last_attempt_order : Int32,
 ) -> @audit_runtime.PeerRouteState {
   {
     peer_id,
@@ -475,13 +475,13 @@ pub fn audit_select_peer_delivery_batch(
   peer_ids : Array[String],
   available : Array[Bool],
   quarantined : Array[Bool],
-  failures : Array[Int],
-  next_retry_at_ms : Array[Int],
-  last_attempt_order : Array[Int],
-  now_ms : Int,
-  in_flight_count : Int,
-  max_in_flight : Int,
-  max_parallel : Int,
+  failures : Array[Int32],
+  next_retry_at_ms : Array[Int32],
+  last_attempt_order : Array[Int32],
+  now_ms : Int32,
+  in_flight_count : Int32,
+  max_in_flight : Int32,
+  max_parallel : Int32,
 ) -> String {
   let count = peer_ids.length()
   if available.length() != count ||
@@ -539,13 +539,13 @@ pub fn audit_record_peer_delivery_failure(
   peer_id : String,
   available : Bool,
   quarantined : Bool,
-  failures : Int,
-  next_retry_at_ms : Int,
-  last_attempt_order : Int,
-  now_ms : Int,
-  attempt_order : Int,
-  base_backoff_ms : Int,
-  max_backoff_ms : Int,
+  failures : Int32,
+  next_retry_at_ms : Int32,
+  last_attempt_order : Int32,
+  now_ms : Int32,
+  attempt_order : Int32,
+  base_backoff_ms : Int32,
+  max_backoff_ms : Int32,
 ) -> String {
   match
     @audit_runtime.record_peer_delivery_failure(
@@ -572,10 +572,10 @@ pub fn audit_record_peer_delivery_success(
   peer_id : String,
   available : Bool,
   quarantined : Bool,
-  failures : Int,
-  next_retry_at_ms : Int,
-  last_attempt_order : Int,
-  attempt_order : Int,
+  failures : Int32,
+  next_retry_at_ms : Int32,
+  last_attempt_order : Int32,
+  attempt_order : Int32,
 ) -> String {
   match
     @audit_runtime.record_peer_delivery_success(
@@ -599,7 +599,7 @@ pub fn audit_select_peer_checkpoint_response(
   peer_ids : Array[String],
   checkpoint_digests : Array[String],
   authenticated : Array[Bool],
-  received_at_ms : Array[Int],
+  received_at_ms : Array[Int32],
   expected_digest : String,
 ) -> String {
   let count = peer_ids.length()
@@ -623,14 +623,14 @@ pub fn audit_select_peer_checkpoint_response(
       expected_digest=@commitment.AuditDigest(expected_digest),
     ) {
     @audit_runtime.PeerCheckpointResponseSelection::PeerCheckpointResponseAccepted(
-      index
+      index,
     ) =>
       Json::object({
         "decision": Json::string("accepted"),
         "index": Json::number(index.to_double()),
       }).stringify()
     @audit_runtime.PeerCheckpointResponseSelection::PeerCheckpointForkDetected(
-      count
+      count,
     ) =>
       Json::object({
         "decision": Json::string("fork_detected"),
@@ -701,23 +701,23 @@ fn bridge_outbox_ack_refusal_code(
 /// Enforce exact authority/boundary/epoch/digest binding and the successful
 /// ACK decision set after the adapter authenticates its ACK channel.
 pub fn audit_acknowledge_checkpoint_outbox(
-  protocol_version : Int,
+  protocol_version : Int32,
   purpose : String,
   manifest_digest : String,
   scope_id : String,
   unit_id : String,
   destination_id : String,
-  epoch : Int,
+  epoch : Int32,
   checkpoint_digest : String,
   canonical_envelope : String,
-  created_order : Int,
-  ack_protocol_version : Int,
+  created_order : Int32,
+  ack_protocol_version : Int32,
   ack_purpose : String,
   ack_manifest_digest : String,
   ack_scope_id : String,
   ack_unit_id : String,
   ack_authority_id : String,
-  ack_epoch : Int,
+  ack_epoch : Int32,
   ack_checkpoint_digest : String,
   ack_decision : String,
   authentication_succeeded : Bool,

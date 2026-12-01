@@ -5,53 +5,59 @@ pub enum AuthNode {
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum AuthMapMutation {
   Inserted
   Updated
   Unchanged
-} derive(Eq, Debug)
+}
 
 ///|
 /// A parent encountered while descending toward a membership proof target.
+#derive(Eq, Debug)
 pub(all) enum AuthMapStep {
   DescendedLeft(String, String, @bft.Digest)
   DescendedRight(String, String, @bft.Digest)
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct AuthMapProof {
   key : String
   value : String
   left_digest : @bft.Digest
   right_digest : @bft.Digest
-  entry_count : Int
+  entry_count : Int32
   path : Array[AuthMapStep]
-} derive(Eq, Debug)
+}
 
 ///|
 /// One host-executable hash check. `statement_segments` contains one more
 /// element than `dependency_check_indices`; actual dependency digests are
 /// inserted between adjacent segments in index order.
+#derive(Eq, Debug)
 pub(all) struct AuthMapHashCheck {
   statement_segments : Array[String]
-  dependency_check_indices : Array[Int]
+  dependency_check_indices : Array[Int32]
   expected_digest : @bft.Digest
-} derive(Eq, Debug)
+}
 
 ///|
 /// A leaf-to-root bounded hash plan for one membership proof.
+#derive(Eq, Debug)
 pub(all) struct AuthMapHashVerificationPlan {
   checks : Array[AuthMapHashCheck]
-  root_check_index : Int
-} derive(Eq, Debug)
+  root_check_index : Int32
+}
 
 ///|
 /// Search path ending at an authenticated empty child for a missing key.
+#derive(Eq, Debug)
 pub(all) struct AuthMapAbsenceProof {
   key : String
-  entry_count : Int
+  entry_count : Int32
   path : Array[AuthMapStep]
-} derive(Eq, Debug)
+}
 
 ///|
 /// Deterministic authenticated treap. Key-derived priorities make the root
@@ -60,7 +66,7 @@ pub struct AuthenticatedMap {
   hasher : &@bft.Hasher
   empty_digest : @bft.Digest
   mut root_node : AuthNode
-  mut entry_count : Int
+  mut entry_count : Int32
 }
 
 ///|
@@ -106,7 +112,7 @@ pub fn serialize_authmap_node(
 
 ///|
 pub fn serialize_authmap_root(
-  entry_count : Int,
+  entry_count : Int32,
   node_digest : @bft.Digest,
 ) -> String {
   tagged_preimage("authmap-root-v1", [entry_count.to_string(), node_digest.0])
@@ -170,7 +176,7 @@ fn rotate_right(
       priority,
       _,
       Branch(left_key, left_value, left_priority, _, left_left, left_right),
-      right
+      right,
     ) => {
       let moved = make_branch(
         hasher, empty_digest, key, value, priority, left_right, right,
@@ -196,7 +202,7 @@ fn rotate_left(
       priority,
       _,
       left,
-      Branch(right_key, right_value, right_priority, _, right_left, right_right)
+      Branch(right_key, right_value, right_priority, _, right_left, right_right),
     ) => {
       let moved = make_branch(
         hasher, empty_digest, key, value, priority, left, right_left,
@@ -458,7 +464,7 @@ pub fn AuthenticatedMap::get(self : AuthenticatedMap, key : String) -> String? {
 ///|
 fn map_root(
   hasher : &@bft.Hasher,
-  entry_count : Int,
+  entry_count : Int32,
   node_digest : @bft.Digest,
 ) -> @bft.Digest {
   hasher.hash_string(serialize_authmap_root(entry_count, node_digest))
@@ -474,7 +480,7 @@ pub fn AuthenticatedMap::root(self : AuthenticatedMap) -> @bft.Digest {
 }
 
 ///|
-pub fn AuthenticatedMap::size(self : AuthenticatedMap) -> Int {
+pub fn AuthenticatedMap::size(self : AuthenticatedMap) -> Int32 {
   self.entry_count
 }
 
@@ -483,7 +489,7 @@ fn collect_proof(
   node : AuthNode,
   empty_digest : @bft.Digest,
   key : String,
-  entry_count : Int,
+  entry_count : Int32,
   path : Array[AuthMapStep],
 ) -> AuthMapProof? {
   match node {
@@ -523,7 +529,7 @@ fn collect_absence_proof(
   node : AuthNode,
   empty_digest : @bft.Digest,
   key : String,
-  entry_count : Int,
+  entry_count : Int32,
   path : Array[AuthMapStep],
 ) -> AuthMapAbsenceProof? {
   match node {
@@ -640,7 +646,7 @@ fn hash_dependent_statement(
 /// exposing only generic string segments and backward dependency indices.
 fn authmap_hash_verification_plan(
   hasher : &@bft.Hasher,
-  entry_count : Int,
+  entry_count : Int32,
   path : Array[AuthMapStep],
   initial_statement : String,
 ) -> AuthMapHashVerificationPlan {

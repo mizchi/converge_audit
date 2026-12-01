@@ -1,28 +1,30 @@
 ///|
-const INVENTORY_CHECKPOINT_WIRE_VERSION : Int = 1
+const INVENTORY_CHECKPOINT_WIRE_VERSION : Int32 = 1
 
 ///|
 /// One authority checkpoint and replay-witness certificate authenticating a
 /// canonical set of inventory records. The signed checkpoint is shared rather
 /// than repeated once per asset.
+#derive(Eq, Debug)
 pub(all) struct InventoryCheckpointProofBundle {
   signed_checkpoint : @checkpoint.SignedCheckpoint
   game_manifest_digest : @bft.Digest
   witnesses : Array[@witness_manifest.ReplayWitnessIdentity]
-  max_faults : Int
+  max_faults : Int32
   attestations : Array[@attestation.SignedAttestation]
   proofs : Array[@inventory.InventoryProof]
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct InventoryCheckpointWireLimits {
-  max_bundle_bytes : Int
-  max_text_bytes : Int
-  max_witnesses : Int
-  max_attestations : Int
-  max_proofs : Int
-  max_proof_steps : Int
-} derive(Eq, Debug)
+  max_bundle_bytes : Int32
+  max_text_bytes : Int32
+  max_witnesses : Int32
+  max_attestations : Int32
+  max_proofs : Int32
+  max_proof_steps : Int32
+}
 
 ///|
 pub fn InventoryCheckpointWireLimits::default() -> InventoryCheckpointWireLimits {
@@ -37,18 +39,19 @@ pub fn InventoryCheckpointWireLimits::default() -> InventoryCheckpointWireLimits
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum InventoryCheckpointWireError {
-  InventoryCheckpointWireInputTooLarge(Int, Int)
-  InventoryCheckpointWireWitnessesTooMany(Int, Int)
-  InventoryCheckpointWireAttestationsTooMany(Int, Int)
+  InventoryCheckpointWireInputTooLarge(Int32, Int32)
+  InventoryCheckpointWireWitnessesTooMany(Int32, Int32)
+  InventoryCheckpointWireAttestationsTooMany(Int32, Int32)
   InventoryCheckpointWireMissingProofs
-  InventoryCheckpointWireProofsTooMany(Int, Int)
-  InventoryCheckpointWireNonCanonicalAssets(Int)
-  InventoryCheckpointWireUnsupportedVersion(Int)
+  InventoryCheckpointWireProofsTooMany(Int32, Int32)
+  InventoryCheckpointWireNonCanonicalAssets(Int32)
+  InventoryCheckpointWireUnsupportedVersion(Int32)
   InventoryCheckpointWireNonCanonicalEncoding
   InventoryCheckpointWireMalformedCbor
   InventoryCheckpointWireCodecRefused(OpenWorldAuditWireError)
-} derive(Eq, Debug)
+}
 
 ///|
 fn inventory_checkpoint_codec_limits(

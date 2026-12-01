@@ -4,8 +4,8 @@
 /// authenticate a commitment or atomically reserve the slot.
 pub fn encounter_commit_allowed(
   fresh : Bool,
-  now : Int,
-  release_at : Int,
+  now : Int32,
+  release_at : Int32,
 ) -> Bool where {
   proof_ensure: result => {
     encounter_commit_allowed_post(fresh, now, release_at, result)
@@ -19,9 +19,9 @@ pub fn encounter_commit_allowed(
 /// may occur at release or later. Times must name the same authenticated
 /// encounter; checking the opening against its commitment remains separate.
 pub fn encounter_reveal_allowed(
-  committed_at : Int,
-  release_at : Int,
-  now : Int,
+  committed_at : Int32,
+  release_at : Int32,
+  now : Int32,
 ) -> Bool where {
   proof_ensure: result => {
     encounter_reveal_allowed_post(committed_at, release_at, now, result)
@@ -55,8 +55,8 @@ pub fn encounter_consume_allowed(
 /// elapsed time alone does not authorize evidence deletion.
 pub fn encounter_retention_release_allowed(
   settled : Bool,
-  retention_until : Int,
-  now : Int,
+  retention_until : Int32,
+  now : Int32,
   unresolved : Bool,
 ) -> Bool where {
   proof_ensure: result => {

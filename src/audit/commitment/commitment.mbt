@@ -1,7 +1,8 @@
 ///|
 /// Opaque content digest at the generic audit boundary. Crypto adapters own
 /// the conversion to and from their concrete digest representation.
-pub(all) struct AuditDigest(String) derive(Eq, Compare, Hash, Debug)
+#derive(Eq, Compare, Hash, Debug)
+pub(all) struct AuditDigest(String)
 
 ///|
 /// Game-neutral view of a checkpoint commitment.
@@ -9,16 +10,17 @@ pub(all) struct AuditDigest(String) derive(Eq, Compare, Hash, Debug)
 /// The application owns event decoding and replay semantics. Converge only
 /// needs this stable projection to bind a scope and epoch to deterministic
 /// manifest, event, state, and effect roots.
+#derive(Eq, Debug)
 pub(all) struct CheckpointCommitment {
   scope_id : String
-  epoch : Int
+  epoch : Int32
   previous_checkpoint : AuditDigest
   manifest_digest : AuditDigest
   event_root : AuditDigest
   state_root : AuditDigest
   effect_root : AuditDigest
   sealed_state_commitment : AuditDigest?
-} derive(Eq, Debug)
+}
 
 ///|
 /// Adapter implemented by an application-specific checkpoint type.

@@ -1,50 +1,56 @@
 ///|
 /// Exact destination-specific checkpoint bytes authenticated before an
 /// authority receiver may classify or persist them.
+#derive(Eq, Debug)
 pub(all) struct CheckpointDeliveryStatement {
   boundary : @audit_runtime.AuditBoundary
   destination_id : String
-  epoch : Int
+  epoch : Int32
   previous_checkpoint : @bft.Digest
   checkpoint_digest : @bft.Digest
   canonical_envelope : String
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct DeliveryWitness {
   witness_id : String
   witness_key : @bft.PublicKey
-} derive(Eq, Debug)
+}
 
 ///|
 /// Provisioned policy. The producer is deliberately excluded from the witness
 /// roster so its own signature cannot also satisfy an independent approval.
+#derive(Eq, Debug)
 pub(all) struct DeliveryAuthenticationPolicy {
   producer_id : String
   producer_key : @bft.PublicKey
   witnesses : Array[DeliveryWitness]
-  required_approvals : Int
-} derive(Eq, Debug)
+  required_approvals : Int32
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct SignedCheckpointDelivery {
   statement : CheckpointDeliveryStatement
   digest : @bft.Digest
   signature : @bft.Signature
   producer_id : String
   producer_key : @bft.PublicKey
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct SignedCheckpointDeliveryApproval {
   statement_digest : @bft.Digest
   witness_id : String
   digest : @bft.Digest
   signature : @bft.Signature
   witness_key : @bft.PublicKey
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum DeliveryAuthenticationRefusal {
   DeliveryInvalidStatement
   DeliveryInvalidPolicy
@@ -57,23 +63,25 @@ pub(all) enum DeliveryAuthenticationRefusal {
   DeliveryApprovalDigestMismatch
   DeliveryInvalidWitnessSignature
   DeliveryDuplicateWitness
-  DeliveryUnderQuorum(Int, Int)
-} derive(Eq, Debug)
+  DeliveryUnderQuorum(Int32, Int32)
+}
 
 ///|
 /// Opaque capability: only complete producer authentication plus a provisioned
 /// witness quorum can construct this value.
+#derive(Eq, Debug)
 pub struct AuthenticatedCheckpointDelivery {
   statement_value : CheckpointDeliveryStatement
   producer_id_value : String
-  approval_count_value : Int
-} derive(Eq, Debug)
+  approval_count_value : Int32
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum DeliveryAuthenticationResult {
   DeliveryAuthenticated(AuthenticatedCheckpointDelivery)
   DeliveryAuthenticationRefused(DeliveryAuthenticationRefusal)
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn AuthenticatedCheckpointDelivery::statement(
@@ -92,7 +100,7 @@ pub fn AuthenticatedCheckpointDelivery::producer_id(
 ///|
 pub fn AuthenticatedCheckpointDelivery::approval_count(
   self : AuthenticatedCheckpointDelivery,
-) -> Int {
+) -> Int32 {
   self.approval_count_value
 }
 

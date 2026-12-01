@@ -3,8 +3,8 @@
 /// source. The host computes the binding facts from durable state and the
 /// decoded canonical envelope; concrete crypto remains replaceable.
 pub fn player_local_evidence_inbox_advance_allowed(
-  current_sequence : Int,
-  next_sequence : Int,
+  current_sequence : Int32,
+  next_sequence : Int32,
   previous_digest_matches : Bool,
   message_digest_advances : Bool,
   authentication_succeeded : Bool,

@@ -21,26 +21,29 @@ pub fn validate_item_receipt(ItemReceipt) -> ItemReceiptValidation
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub(all) struct ItemReceipt {
   asset_id : String
   recipient_id : String
   item_type : String
-  quantity : Int
+  quantity : Int32
   source_event : @converge_audit.Digest
-  output_index : Int
-} derive(Eq, @debug.Debug)
+  output_index : Int32
+}
 pub fn ItemReceipt::equal(Self, Self) -> Bool
 pub fn ItemReceipt::not_equal(Self, Self) -> Bool
 pub fn ItemReceipt::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct ItemReceiptProof {
   receipt : ItemReceipt
   merkle_proof : @merkle.MerkleProof
-} derive(Eq, @debug.Debug)
+}
 pub fn ItemReceiptProof::equal(Self, Self) -> Bool
 pub fn ItemReceiptProof::not_equal(Self, Self) -> Bool
 pub fn ItemReceiptProof::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum ItemReceiptValidation {
   ReceiptValid
   MissingAssetId
@@ -48,17 +51,17 @@ pub(all) enum ItemReceiptValidation {
   MissingItemType
   InvalidQuantity
   InvalidOutputIndex
-} derive(Eq, @debug.Debug)
+}
 pub fn ItemReceiptValidation::equal(Self, Self) -> Bool
 pub fn ItemReceiptValidation::not_equal(Self, Self) -> Bool
 pub fn ItemReceiptValidation::to_repr(Self) -> @debug.Repr
 
 pub struct ReceiptBatch {
   receipts : Array[ItemReceipt]
-  asset_indices : Map[String, Int]
+  asset_indices : Map[String, Int32]
   tree : @merkle.MerkleTree
 }
-pub fn ReceiptBatch::length(Self) -> Int
+pub fn ReceiptBatch::length(Self) -> Int32
 pub fn ReceiptBatch::proof_for(Self, String) -> ItemReceiptProof?
 pub fn ReceiptBatch::receipts(Self) -> Array[ItemReceipt]
 pub fn ReceiptBatch::root(Self) -> @converge_audit.Digest
@@ -68,11 +71,12 @@ pub(all) enum ReceiptBatchBuildResult {
   BatchRejected(ReceiptBatchError)
 }
 
+#derive(Eq, @debug.Debug)
 pub(all) enum ReceiptBatchError {
-  InvalidReceipt(Int, ItemReceiptValidation)
+  InvalidReceipt(Int32, ItemReceiptValidation)
   DuplicateAssetId(String)
-  DuplicateSourceOutput(Int)
-} derive(Eq, @debug.Debug)
+  DuplicateSourceOutput(Int32)
+}
 pub fn ReceiptBatchError::equal(Self, Self) -> Bool
 pub fn ReceiptBatchError::not_equal(Self, Self) -> Bool
 pub fn ReceiptBatchError::to_repr(Self) -> @debug.Repr

@@ -5,25 +5,25 @@ let pvp_command_table : String = "converge.pvp.command.v1"
 let pvp_receipt_table : String = "converge.pvp.command-receipt.v1"
 
 ///|
-let max_pvp_players : Int = 64
+let max_pvp_players : Int32 = 64
 
 ///|
-let max_pvp_ticks : Int = 256
+let max_pvp_ticks : Int32 = 256
 
 ///|
-let max_pvp_commands : Int = 4096
+let max_pvp_commands : Int32 = 4096
 
 ///|
-let max_pvp_coordinate : Int = 1000000
+let max_pvp_coordinate : Int32 = 1000000
 
 ///|
-let max_pvp_score : Int = 1000000
+let max_pvp_score : Int32 = 1000000
 
 ///|
-let max_pvp_text_length : Int = 256
+let max_pvp_text_length : Int32 = 256
 
 ///|
-fn pvp_abs(value : Int) -> Int {
+fn pvp_abs(value : Int32) -> Int32 {
   if value >= 0 {
     value
   } else {
@@ -68,8 +68,8 @@ pub fn serialize_pvp_command_receipt(receipt : PvpCommandReceipt) -> String {
 ///|
 pub fn make_pvp_command_event(
   peer~ : @types.PeerId,
-  counter~ : Int,
-  lamport~ : Int,
+  counter~ : Int32,
+  lamport~ : Int32,
   deps~ : Array[@types.EventId],
   intent~ : PvpCommandIntent,
 ) -> @types.Event {
@@ -94,8 +94,8 @@ pub fn make_pvp_command_event(
 ///|
 pub fn make_pvp_command_receipt_event(
   peer~ : @types.PeerId,
-  counter~ : Int,
-  lamport~ : Int,
+  counter~ : Int32,
+  lamport~ : Int32,
   deps~ : Array[@types.EventId],
   receipt~ : PvpCommandReceipt,
 ) -> @types.Event {
@@ -197,7 +197,7 @@ fn pvp_player_map(
 fn pvp_witness_roster_valid(
   referee_key : @bft.PublicKey,
   witnesses : Array[@witness_manifest.ReplayWitnessIdentity],
-  max_faults : Int,
+  max_faults : Int32,
 ) -> Bool {
   if witnesses.length() > max_pvp_players ||
     !@audit.replay_witness_policy_valid(witnesses.length(), max_faults) {
@@ -229,8 +229,8 @@ pub fn pvp_epoch_game_manifest(
   config : PvpEpochConfig,
   teams : Array[PvpTeam],
   players : Array[PvpPlayer],
-  attack_cooldown_ticks? : Int = 0,
-  objective_rule? : PvpObjectiveRule? = None,
+  attack_cooldown_ticks~ : Int32 = 0,
+  objective_rule~ : PvpObjectiveRule? = None,
 ) -> @bft.Digest {
   let buffer = StringBuilder()
   let extended_rules = attack_cooldown_ticks > 0 || objective_rule is Some(_)
@@ -382,8 +382,8 @@ fn pvp_public_state_root(
   team_states : Array[PvpTeamState],
   equivocators : Array[String],
   cooldown_violators : Array[String],
-  accepted_commands : Int,
-  attack_cooldown_ticks : Int,
+  accepted_commands : Int32,
+  attack_cooldown_ticks : Int32,
   objective_rule : PvpObjectiveRule?,
 ) -> @bft.Digest {
   let buffer = StringBuilder()
@@ -448,7 +448,7 @@ fn pvp_public_state_root(
 ///|
 fn pvp_extended_rules_valid(
   config : PvpEpochConfig,
-  attack_cooldown_ticks : Int,
+  attack_cooldown_ticks : Int32,
   objective_rule : PvpObjectiveRule?,
 ) -> Bool {
   if attack_cooldown_ticks < 0 || attack_cooldown_ticks > config.ticks_per_epoch {
@@ -499,9 +499,9 @@ pub fn prepare_pvp_epoch(
   players~ : Array[PvpPlayer],
   transcript~ : Array[PvpCommandEvidence],
   witnesses~ : Array[@witness_manifest.ReplayWitnessIdentity],
-  max_faults~ : Int,
-  attack_cooldown_ticks? : Int = 0,
-  objective_rule? : PvpObjectiveRule? = None,
+  max_faults~ : Int32,
+  attack_cooldown_ticks~ : Int32 = 0,
+  objective_rule~ : PvpObjectiveRule? = None,
 ) -> PvpEpochCandidateResult {
   if session_id == "" ||
     session_id.length() > max_pvp_text_length ||
@@ -590,10 +590,10 @@ pub fn prepare_pvp_epoch(
   })
   let sorted_teams = teams.copy()
   sorted_teams.sort_by(fn(left, right) { right.team_id.compare(left.team_id) })
-  let positions : Map[String, Int] = Map([])
-  let hit_points : Map[String, Int] = Map([])
-  let scores : Map[String, Int] = Map([])
-  let last_attack_ticks : Map[String, Int] = Map([])
+  let positions : Map[String, Int32] = Map([])
+  let hit_points : Map[String, Int32] = Map([])
+  let scores : Map[String, Int32] = Map([])
+  let last_attack_ticks : Map[String, Int32] = Map([])
   let cooldown_violators : Map[String, Bool] = Map([])
   for player in sorted_players {
     positions[player.player_id] = player.initial_x
@@ -656,7 +656,7 @@ pub fn prepare_pvp_epoch(
         None => ()
       }
     }
-    let damage_by_target : Map[String, Int] = Map([])
+    let damage_by_target : Map[String, Int32] = Map([])
     let enemy_damage : Map[String, Bool] = Map([])
     for player in sorted_players {
       match accepted.get(player.player_id) {
@@ -914,7 +914,7 @@ pub fn PvpEpochResolution::cooldown_violator_ids(
 ///|
 pub fn PvpEpochResolution::accepted_command_count(
   self : PvpEpochResolution,
-) -> Int {
+) -> Int32 {
   self.candidate.accepted_commands
 }
 

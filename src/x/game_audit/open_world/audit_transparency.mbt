@@ -13,7 +13,7 @@ pub fn open_world_audit_transparency_log_manifest(
 ///|
 pub fn open_world_audit_transparency_plan_key(
   world_id~ : String,
-  audit_epoch~ : Int,
+  audit_epoch~ : Int32,
 ) -> String {
   let buffer = StringBuilder()
   append_field(buffer, "open-world-audit-transparency-plan-key-v1")
@@ -25,7 +25,7 @@ pub fn open_world_audit_transparency_plan_key(
 ///|
 pub fn open_world_audit_transparency_seal_key(
   world_id~ : String,
-  audit_epoch~ : Int,
+  audit_epoch~ : Int32,
 ) -> String {
   let buffer = StringBuilder()
   append_field(buffer, "open-world-audit-transparency-seal-key-v1")
@@ -193,7 +193,7 @@ pub fn PublishedOpenWorldAuditTransparency::log_session_id(
 ///|
 pub fn PublishedOpenWorldAuditTransparency::log_epoch(
   self : PublishedOpenWorldAuditTransparency,
-) -> Int {
+) -> Int32 {
   self.log_epoch
 }
 

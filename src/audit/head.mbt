@@ -1,5 +1,6 @@
 ///|
 /// Storage-independent classification of an authenticated checkpoint head.
+#derive(Eq, Debug)
 pub(all) enum CheckpointHeadDecision {
   Advance
   Duplicate
@@ -8,7 +9,7 @@ pub(all) enum CheckpointHeadDecision {
   Gap
   Stale
   BoundaryMismatch
-} derive(Eq, Debug)
+}
 
 ///|
 /// Classify one authenticated checkpoint after the storage adapter has looked
@@ -19,8 +20,8 @@ pub fn classify_checkpoint_head(
   boundary_matches~ : Bool,
   epoch_known~ : Bool,
   known_digest_matches~ : Bool,
-  current_epoch~ : Int,
-  incoming_epoch~ : Int,
+  current_epoch~ : Int32,
+  incoming_epoch~ : Int32,
   parent_matches~ : Bool,
 ) -> CheckpointHeadDecision where {
   proof_ensure: decision => {

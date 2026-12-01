@@ -2,7 +2,7 @@
 fn pvp_wire_signed_event(
   session_id : String,
   peer_id : String,
-  counter : Int,
+  counter : Int32,
   digest : String,
   dependencies : Array[(@types.EventId, @bft.Digest)],
 ) -> @bft.SignedEvent {
@@ -214,8 +214,8 @@ test "PvP replay decoder enforces byte and collection budgets" {
     }) {
     Err(
       @wire.PvpReplayWireError::PvpWireCodecRefused(
-        @wire.PveReplayWireError::PveWireDependenciesTooMany(1, 0)
-      )
+        @wire.PveReplayWireError::PveWireDependenciesTooMany(1, 0),
+      ),
     ) => ()
     _ => fail("expected PvP dependency-budget refusal")
   }

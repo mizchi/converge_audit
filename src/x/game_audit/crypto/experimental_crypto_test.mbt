@@ -1,5 +1,5 @@
 ///|
-fn hex_nibble_for_test(char : UInt16) -> Int {
+fn hex_nibble_for_test(char : UInt16) -> Int32 {
   let code = char.to_int()
   if code >= '0'.to_int() && code <= '9'.to_int() {
     code - '0'.to_int()

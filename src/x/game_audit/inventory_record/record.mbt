@@ -1,18 +1,19 @@
 ///|
 /// Lightweight canonical inventory record shared by stateful inventory code
 /// and browser/server verification bridges.
+#derive(Eq, Debug)
 pub(all) struct InventoryRecord {
   asset_id : String
   owner_id : String
   item_type : String
-  quantity : Int
+  quantity : Int32
   origin_source_event : @bft.Digest
-  origin_output_index : Int
+  origin_output_index : Int32
   origin_receipt_digest : @bft.Digest
-  version : Int
+  version : Int32
   last_event : @bft.Digest
   lineage_root : @bft.Digest
-} derive(Eq, Debug)
+}
 
 ///|
 fn append_field(buffer : StringBuilder, value : String) -> Unit {

@@ -103,8 +103,8 @@ test "inventory listing wire rejects versions and resource excess" {
     Err(
       @wire.InventoryListingWireError::InventoryWireInputTooLarge(
         actual,
-        maximum
-      )
+        maximum,
+      ),
     ) => {
       assert_eq(actual, encoded.length())
       assert_eq(maximum, encoded.length() - 1)
@@ -136,8 +136,8 @@ test "inventory listing wire rejects versions and resource excess" {
     }) {
     Err(
       @wire.InventoryListingWireError::InventoryWireCodecRefused(
-        @wire.OpenWorldAuditWireError::WireProofTooLong(0, -1)
-      )
+        @wire.OpenWorldAuditWireError::WireProofTooLong(0, -1),
+      ),
     ) => ()
     _ => fail("expected inventory listing proof-budget refusal")
   }

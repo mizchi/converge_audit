@@ -6,7 +6,7 @@ pub fn replay_witness_session_manifest(
   game_manifest_digest~ : @bft.Digest,
   referee_key~ : @bft.PublicKey,
   witnesses~ : Array[Participant],
-  max_faults~ : Int,
+  max_faults~ : Int32,
 ) -> @bft.Digest {
   let identities : Array[@witness_manifest.ReplayWitnessIdentity] = []
   for witness in witnesses {
@@ -29,7 +29,7 @@ pub fn ReplayWitnessCollector::new(
   game_manifest_digest~ : @bft.Digest,
   referee_key~ : @bft.PublicKey,
   witnesses~ : Array[Participant],
-  max_faults~ : Int,
+  max_faults~ : Int32,
 ) -> ReplayWitnessCollectorBuildResult {
   if game_manifest_digest.0 == "" {
     return InvalidGameManifest
@@ -84,7 +84,7 @@ pub fn ReplayWitnessCollector::deliver(
 ///|
 pub fn ReplayWitnessCollector::required_approvals(
   self : ReplayWitnessCollector,
-) -> Int {
+) -> Int32 {
   @audit.replay_witness_quorum_size(self.witness_count, self.max_faults)
 }
 
@@ -138,28 +138,28 @@ pub fn WitnessReplayCertificate::referee_key(
 ///|
 pub fn WitnessReplayCertificate::witness_count(
   self : WitnessReplayCertificate,
-) -> Int {
+) -> Int32 {
   self.witness_count
 }
 
 ///|
 pub fn WitnessReplayCertificate::max_faults(
   self : WitnessReplayCertificate,
-) -> Int {
+) -> Int32 {
   self.max_faults
 }
 
 ///|
 pub fn WitnessReplayCertificate::approval_count(
   self : WitnessReplayCertificate,
-) -> Int {
+) -> Int32 {
   self.approval_count
 }
 
 ///|
 pub fn WitnessReplayCertificate::required_approvals(
   self : WitnessReplayCertificate,
-) -> Int {
+) -> Int32 {
   @audit.replay_witness_quorum_size(self.witness_count, self.max_faults)
 }
 

@@ -3,12 +3,12 @@
 /// source. Transport parsing computes these primitive facts; storage mutation
 /// remains message-atomic through the evidence inbox contract.
 pub fn player_local_evidence_inbox_page_allowed(
-  received_at_ms : Int,
-  deadline_at_ms : Int,
-  message_count : Int,
-  max_messages : Int,
-  response_bytes : Int,
-  max_response_bytes : Int,
+  received_at_ms : Int32,
+  deadline_at_ms : Int32,
+  message_count : Int32,
+  max_messages : Int32,
+  response_bytes : Int32,
+  max_response_bytes : Int32,
   source_matches : Bool,
   cursor_matches : Bool,
 ) -> Bool {

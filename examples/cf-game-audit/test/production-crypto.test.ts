@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   audit_browser_ed25519_verify,
   audit_browser_sha256,
-} from "../../../_build/js/release/build/x/game_audit/browser_bridge/browser_bridge.js";
+} from "../../../_build/js/release/build/mizchi/converge_audit/x/game_audit/browser_bridge/browser_bridge.js";
 import {
   audit_benchmark_make_checkpoint_delivery_authentication,
-} from "../../../_build/js/release/build/x/game_audit/worker_fixture/worker_fixture.js";
+} from "../../../_build/js/release/build/mizchi/converge_audit/x/game_audit/worker_fixture/worker_fixture.js";
 import {
   STANDARD_WEBCRYPTO_BACKEND_ID,
   createStandardWebCryptoBackend,

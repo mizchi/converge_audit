@@ -1,7 +1,7 @@
 ///|
 struct ExampleGameCheckpoint {
   scope : String
-  epoch : Int
+  epoch : Int32
 }
 
 ///|

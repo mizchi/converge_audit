@@ -1,15 +1,16 @@
 ///|
 /// A compact, authenticated summary of a session epoch.
+#derive(Eq, Debug)
 pub(all) struct Checkpoint {
   session_id : String
-  epoch : Int
+  epoch : Int32
   previous_checkpoint : @bft.Digest
   manifest_digest : @bft.Digest
   event_root : @bft.Digest
   public_state_root : @bft.Digest
   asset_delta_root : @bft.Digest
   hidden_state_commitment : @bft.Digest?
-} derive(Eq, Debug)
+}
 
 ///|
 fn audit_digest(digest : @bft.Digest) -> @commitment.AuditDigest {
@@ -73,12 +74,13 @@ pub fn Checkpoint::matches_layered_macro(
 
 ///|
 /// A checkpoint together with the authority signature over its digest.
+#derive(Eq, Debug)
 pub(all) struct SignedCheckpoint {
   checkpoint : Checkpoint
   digest : @bft.Digest
   signature : @bft.Signature
   authority_key : @bft.PublicKey
-} derive(Eq, Debug)
+}
 
 ///|
 /// Canonically hashed checkpoint candidate shared by participant attestations
@@ -90,12 +92,13 @@ pub struct PreparedCheckpoint {
 
 ///|
 /// The result of checking a signed checkpoint against the expected authority.
+#derive(Eq, Debug)
 pub(all) enum CheckpointVerification {
   Verified
   WrongAuthority
   HashMismatch
   InvalidSignature
-} derive(Eq, Debug)
+}
 
 ///|
 /// Capability produced only after all checkpoint verification checks pass.

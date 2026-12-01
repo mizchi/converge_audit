@@ -1,4 +1,4 @@
-type AuditModule = typeof import("../../_build/js/release/build/audit/runtime/bridge/bridge.js");
+type AuditModule = typeof import("../../_build/js/release/build/mizchi/converge_audit/audit/runtime/bridge/bridge.js");
 
 export interface PayloadQueueLimits {
   /** Logical payload bytes; browser database overhead is excluded. */
@@ -25,7 +25,7 @@ export class MoonBitPayloadBudgetPolicy {
 
   static async load(): Promise<MoonBitPayloadBudgetPolicy> {
     return new MoonBitPayloadBudgetPolicy(await import(
-      "../../_build/js/release/build/audit/runtime/bridge/bridge.js"
+      "../../_build/js/release/build/mizchi/converge_audit/audit/runtime/bridge/bridge.js"
     ));
   }
 

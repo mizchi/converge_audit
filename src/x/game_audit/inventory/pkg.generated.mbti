@@ -49,128 +49,139 @@ pub fn sign_asset_lineage_transfer(&@converge_audit.Hasher, &@converge_audit.Sig
 
 pub fn sign_asset_owner_key_binding(&@converge_audit.Hasher, &@converge_audit.Signer, AssetOwnerKeyBinding) -> SignedAssetOwnerKeyBinding
 
-pub fn verify_asset_lineage_slice(&@converge_audit.Hasher, &@converge_audit.Verifier, AssetLineageSlice, expected_session_id~ : String, expected_authority_key~ : @converge_audit.PublicKey, expected_origin_receipt_digest~ : @converge_audit.Digest, expected_anchor~ : AssetLineageAnchor, expected_current~ : AssetRecord, max_transfers~ : Int) -> AssetLineageVerificationResult
+pub fn verify_asset_lineage_slice(&@converge_audit.Hasher, &@converge_audit.Verifier, AssetLineageSlice, expected_session_id~ : String, expected_authority_key~ : @converge_audit.PublicKey, expected_origin_receipt_digest~ : @converge_audit.Digest, expected_anchor~ : AssetLineageAnchor, expected_current~ : AssetRecord, max_transfers~ : Int32) -> AssetLineageVerificationResult
 
 pub fn verify_inventory_proof(&@converge_audit.Hasher, @converge_audit.Digest, InventoryProof) -> Bool
 
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub(all) struct AssetLineageAnchor {
   asset_id : String
   owner_id : String
-  version : Int
+  version : Int32
   last_event : @converge_audit.Digest
   lineage_root : @converge_audit.Digest
   origin_receipt_digest : @converge_audit.Digest
-} derive(Eq, @debug.Debug)
+}
 pub fn AssetLineageAnchor::equal(Self, Self) -> Bool
 pub fn AssetLineageAnchor::not_equal(Self, Self) -> Bool
 pub fn AssetLineageAnchor::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum AssetLineageRefusal {
   InvalidAssetLineageLimit
   MissingAssetLineageTransfers
-  AssetLineageTransfersTooMany(Int, Int)
+  AssetLineageTransfersTooMany(Int32, Int32)
   AssetLineageOriginMismatch
   AssetLineageAnchorMismatch
-  AssetLineageAssetMismatch(Int)
-  AssetLineageParentMismatch(Int)
-  AssetLineageOwnerMismatch(Int)
-  AssetLineageVersionMismatch(Int)
-  AssetLineageInvalidRecipient(Int)
-  AssetLineageAuthenticationRefused(Int)
+  AssetLineageAssetMismatch(Int32)
+  AssetLineageParentMismatch(Int32)
+  AssetLineageOwnerMismatch(Int32)
+  AssetLineageVersionMismatch(Int32)
+  AssetLineageInvalidRecipient(Int32)
+  AssetLineageAuthenticationRefused(Int32)
   AssetLineageCurrentRecordMismatch
-} derive(Eq, @debug.Debug)
+}
 pub fn AssetLineageRefusal::equal(Self, Self) -> Bool
 pub fn AssetLineageRefusal::not_equal(Self, Self) -> Bool
 pub fn AssetLineageRefusal::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct AssetLineageSlice {
   anchor : AssetLineageAnchor
   transfers : Array[AuthenticatedAssetLineageTransfer]
-} derive(Eq, @debug.Debug)
+}
 pub fn AssetLineageSlice::equal(Self, Self) -> Bool
 pub fn AssetLineageSlice::not_equal(Self, Self) -> Bool
 pub fn AssetLineageSlice::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct AssetLineageTransferAuthorization {
   session_id : String
   transition : AssetLineageTransition
   sender_key : @converge_audit.PublicKey
   recipient_key : @converge_audit.PublicKey
-} derive(Eq, @debug.Debug)
+}
 pub fn AssetLineageTransferAuthorization::equal(Self, Self) -> Bool
 pub fn AssetLineageTransferAuthorization::not_equal(Self, Self) -> Bool
 pub fn AssetLineageTransferAuthorization::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct AssetLineageTransition {
   asset_id : String
   origin_receipt_digest : @converge_audit.Digest
   from_owner : String
   to_owner : String
-  expected_version : Int
+  expected_version : Int32
   previous_event : @converge_audit.Digest
   source_event : @converge_audit.Digest
   previous_lineage_root : @converge_audit.Digest
-} derive(Eq, @debug.Debug)
+}
 pub fn AssetLineageTransition::equal(Self, Self) -> Bool
 pub fn AssetLineageTransition::not_equal(Self, Self) -> Bool
 pub fn AssetLineageTransition::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum AssetLineageVerificationResult {
   AssetLineageVerified(VerifiedAssetLineageSlice)
   AssetLineageRefused(AssetLineageRefusal)
-} derive(Eq, @debug.Debug)
+}
 pub fn AssetLineageVerificationResult::equal(Self, Self) -> Bool
 pub fn AssetLineageVerificationResult::not_equal(Self, Self) -> Bool
 pub fn AssetLineageVerificationResult::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct AssetOwnerKeyBinding {
   session_id : String
   owner_id : String
   owner_key : @converge_audit.PublicKey
-} derive(Eq, @debug.Debug)
+}
 pub fn AssetOwnerKeyBinding::equal(Self, Self) -> Bool
 pub fn AssetOwnerKeyBinding::not_equal(Self, Self) -> Bool
 pub fn AssetOwnerKeyBinding::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct AssetRecord {
   asset_id : String
   owner_id : String
   item_type : String
-  quantity : Int
+  quantity : Int32
   origin_source_event : @converge_audit.Digest
-  origin_output_index : Int
+  origin_output_index : Int32
   origin_receipt_digest : @converge_audit.Digest
-  version : Int
+  version : Int32
   last_event : @converge_audit.Digest
   lineage_root : @converge_audit.Digest
-} derive(Eq, @debug.Debug)
+}
 pub fn AssetRecord::equal(Self, Self) -> Bool
 pub fn AssetRecord::not_equal(Self, Self) -> Bool
 pub fn AssetRecord::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct AssetTransfer {
   asset_id : String
   from_owner : String
   to_owner : String
-  expected_version : Int
+  expected_version : Int32
   source_event : @converge_audit.Digest
-} derive(Eq, @debug.Debug)
+}
 pub fn AssetTransfer::equal(Self, Self) -> Bool
 pub fn AssetTransfer::not_equal(Self, Self) -> Bool
 pub fn AssetTransfer::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct AuthenticatedAssetLineageTransfer {
   signed_transfer : SignedAssetLineageTransfer
   sender_binding : SignedAssetOwnerKeyBinding
   recipient_binding : SignedAssetOwnerKeyBinding
-} derive(Eq, @debug.Debug)
+}
 pub fn AuthenticatedAssetLineageTransfer::equal(Self, Self) -> Bool
 pub fn AuthenticatedAssetLineageTransfer::not_equal(Self, Self) -> Bool
 pub fn AuthenticatedAssetLineageTransfer::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum InventoryCommitResult {
   Committed
   AlreadyCommitted
@@ -181,7 +192,7 @@ pub(all) enum InventoryCommitResult {
   ReplayManifestMismatch
   AssetDeltaRootMismatch
   PublicStateRootMismatch
-} derive(Eq, @debug.Debug)
+}
 pub fn InventoryCommitResult::equal(Self, Self) -> Bool
 pub fn InventoryCommitResult::not_equal(Self, Self) -> Bool
 pub fn InventoryCommitResult::to_repr(Self) -> @debug.Repr
@@ -192,25 +203,26 @@ pub struct InventoryIndex {
   records : Map[String, AssetRecord]
   mut state_map : @authmap.AuthenticatedMap
   mut checkpoint_digest : @converge_audit.Digest
-  mut checkpoint_epoch : Int
+  mut checkpoint_epoch : Int32
 }
 pub fn InventoryIndex::commit(Self, @attestation.FinalizedCheckpoint, InventoryPlan) -> InventoryCommitResult
 pub fn InventoryIndex::get(Self, String) -> AssetRecord?
 pub fn InventoryIndex::last_checkpoint(Self) -> @converge_audit.Digest
-pub fn InventoryIndex::last_epoch(Self) -> Int
+pub fn InventoryIndex::last_epoch(Self) -> Int32
 pub fn InventoryIndex::new(&@converge_audit.Hasher, session_id~ : String, genesis_checkpoint~ : @converge_audit.Digest) -> Self
 pub fn InventoryIndex::plan(Self, @market.ReceiptBatch, Array[AssetTransfer], effects~ : Array[@replay.ReplayedAssetEffect]) -> InventoryPlanResult
 pub fn InventoryIndex::proof(Self, String) -> InventoryProof?
 pub fn InventoryIndex::root(Self) -> @converge_audit.Digest
 pub fn InventoryIndex::session_id(Self) -> String
-pub fn InventoryIndex::size(Self) -> Int
+pub fn InventoryIndex::size(Self) -> Int32
 
+#derive(Eq, @debug.Debug)
 pub(all) struct InventoryOriginVerificationPlan {
   receipt_statement : String
   receipt_digest : @converge_audit.Digest
   lineage_statement : String
   lineage_root : @converge_audit.Digest
-} derive(Eq, @debug.Debug)
+}
 pub fn InventoryOriginVerificationPlan::equal(Self, Self) -> Bool
 pub fn InventoryOriginVerificationPlan::not_equal(Self, Self) -> Bool
 pub fn InventoryOriginVerificationPlan::to_repr(Self) -> @debug.Repr
@@ -218,7 +230,7 @@ pub fn InventoryOriginVerificationPlan::to_repr(Self) -> @debug.Repr
 pub struct InventoryPlan {
   base_root : @converge_audit.Digest
   base_checkpoint : @converge_audit.Digest
-  base_epoch : Int
+  base_epoch : Int32
   record_updates : Map[String, AssetRecord]
   next_state_map : @authmap.AuthenticatedMap
   resulting_root : @converge_audit.Digest
@@ -229,12 +241,13 @@ pub fn InventoryPlan::asset_delta_root(Self) -> @converge_audit.Digest
 pub fn InventoryPlan::replay_manifest_digest(Self) -> @converge_audit.Digest?
 pub fn InventoryPlan::state_root(Self) -> @converge_audit.Digest
 
+#derive(Eq, @debug.Debug)
 pub(all) enum InventoryPlanError {
   DuplicateAsset(String)
-  UnreplayedCreation(Int)
+  UnreplayedCreation(Int32)
   ReplayManifestConflict
-  InvalidTransfer(Int, TransferValidation)
-} derive(Eq, @debug.Debug)
+  InvalidTransfer(Int32, TransferValidation)
+}
 pub fn InventoryPlanError::equal(Self, Self) -> Bool
 pub fn InventoryPlanError::not_equal(Self, Self) -> Bool
 pub fn InventoryPlanError::to_repr(Self) -> @debug.Repr
@@ -244,34 +257,38 @@ pub(all) enum InventoryPlanResult {
   PlanRejected(InventoryPlanError)
 }
 
+#derive(Eq, @debug.Debug)
 pub(all) struct InventoryProof {
   record : AssetRecord
   map_proof : @authmap.AuthMapProof
-} derive(Eq, @debug.Debug)
+}
 pub fn InventoryProof::equal(Self, Self) -> Bool
 pub fn InventoryProof::not_equal(Self, Self) -> Bool
 pub fn InventoryProof::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct SignedAssetLineageTransfer {
   authorization : AssetLineageTransferAuthorization
   digest : @converge_audit.Digest
   sender_signature : @converge_audit.Signature
   recipient_signature : @converge_audit.Signature
-} derive(Eq, @debug.Debug)
+}
 pub fn SignedAssetLineageTransfer::equal(Self, Self) -> Bool
 pub fn SignedAssetLineageTransfer::not_equal(Self, Self) -> Bool
 pub fn SignedAssetLineageTransfer::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct SignedAssetOwnerKeyBinding {
   binding : AssetOwnerKeyBinding
   digest : @converge_audit.Digest
   signature : @converge_audit.Signature
   authority_key : @converge_audit.PublicKey
-} derive(Eq, @debug.Debug)
+}
 pub fn SignedAssetOwnerKeyBinding::equal(Self, Self) -> Bool
 pub fn SignedAssetOwnerKeyBinding::not_equal(Self, Self) -> Bool
 pub fn SignedAssetOwnerKeyBinding::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum TransferValidation {
   UnknownAsset
   OwnerMismatch
@@ -279,23 +296,24 @@ pub(all) enum TransferValidation {
   InvalidRecipient
   SameOwner
   UnreplayedSourceEvent
-} derive(Eq, @debug.Debug)
+}
 pub fn TransferValidation::equal(Self, Self) -> Bool
 pub fn TransferValidation::not_equal(Self, Self) -> Bool
 pub fn TransferValidation::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct VerifiedAssetLineageSlice {
   initial_anchor : AssetLineageAnchor
   final_anchor : AssetLineageAnchor
   transitions : Array[AssetLineageTransition]
-} derive(Eq, @debug.Debug)
+}
 pub fn VerifiedAssetLineageSlice::contains_event(Self, @converge_audit.Digest) -> Bool
 pub fn VerifiedAssetLineageSlice::equal(Self, Self) -> Bool
 pub fn VerifiedAssetLineageSlice::final_anchor(Self) -> AssetLineageAnchor
 pub fn VerifiedAssetLineageSlice::initial_anchor(Self) -> AssetLineageAnchor
 pub fn VerifiedAssetLineageSlice::not_equal(Self, Self) -> Bool
 pub fn VerifiedAssetLineageSlice::to_repr(Self) -> @debug.Repr
-pub fn VerifiedAssetLineageSlice::transfer_count(Self) -> Int
+pub fn VerifiedAssetLineageSlice::transfer_count(Self) -> Int32
 pub fn VerifiedAssetLineageSlice::transfer_events(Self) -> Array[@converge_audit.Digest]
 pub fn VerifiedAssetLineageSlice::transitions(Self) -> Array[AssetLineageTransition]
 

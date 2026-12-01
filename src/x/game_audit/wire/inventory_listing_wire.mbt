@@ -1,26 +1,28 @@
 ///|
-const INVENTORY_LISTING_WIRE_VERSION : Int = 2
+const INVENTORY_LISTING_WIRE_VERSION : Int32 = 2
 
 ///|
 /// Compact current-owner evidence. The checkpoint authenticates the inventory
 /// root while replay witnesses attest the deterministic transition kernel.
+#derive(Eq, Debug)
 pub(all) struct InventoryListingProofBundle {
   signed_checkpoint : @checkpoint.SignedCheckpoint
   game_manifest_digest : @bft.Digest
   witnesses : Array[@witness_manifest.ReplayWitnessIdentity]
-  max_faults : Int
+  max_faults : Int32
   attestations : Array[@attestation.SignedAttestation]
   proof : @inventory.InventoryProof
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct InventoryListingWireLimits {
-  max_bundle_bytes : Int
-  max_text_bytes : Int
-  max_witnesses : Int
-  max_attestations : Int
-  max_proof_steps : Int
-} derive(Eq, Debug)
+  max_bundle_bytes : Int32
+  max_text_bytes : Int32
+  max_witnesses : Int32
+  max_attestations : Int32
+  max_proof_steps : Int32
+}
 
 ///|
 pub fn InventoryListingWireLimits::default() -> InventoryListingWireLimits {
@@ -34,15 +36,16 @@ pub fn InventoryListingWireLimits::default() -> InventoryListingWireLimits {
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum InventoryListingWireError {
-  InventoryWireInputTooLarge(Int, Int)
-  InventoryWireWitnessesTooMany(Int, Int)
-  InventoryWireAttestationsTooMany(Int, Int)
-  InventoryWireUnsupportedVersion(Int)
+  InventoryWireInputTooLarge(Int32, Int32)
+  InventoryWireWitnessesTooMany(Int32, Int32)
+  InventoryWireAttestationsTooMany(Int32, Int32)
+  InventoryWireUnsupportedVersion(Int32)
   InventoryWireNonCanonicalEncoding
   InventoryWireMalformedCbor
   InventoryWireCodecRefused(OpenWorldAuditWireError)
-} derive(Eq, Debug)
+}
 
 ///|
 fn inventory_open_world_limits(

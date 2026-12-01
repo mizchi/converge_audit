@@ -1,6 +1,6 @@
 ///|
 fn benchmark_wire_envelope(
-  proof_steps : Int,
+  proof_steps : Int32,
 ) -> @open_world.OpenWorldObserverSigningAnchorEnvelope {
   let path : Array[@authmap.AuthMapStep] = []
   for index in 0..<proof_steps {

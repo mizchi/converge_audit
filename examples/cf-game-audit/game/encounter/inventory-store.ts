@@ -126,7 +126,7 @@ export class SqliteEncounterInventory {
     // remains possible after the original empty receipts have been deleted.
     if (isRetry(old)) return old!;
     if (!old || old.checkpointId !== command.expectedCheckpointId) throw new Error("inventory head changed");
-    const guard = (await import("../../../../_build/js/release/build/x/game_audit/worker/worker.js")).audit_encounter_empty_receipt_retire_allowed;
+    const guard = (await import("../../../../_build/js/release/build/mizchi/converge_audit/x/game_audit/worker/worker.js")).audit_encounter_empty_receipt_retire_allowed;
     const sources = () => command.ticketIds.map((id) => {
       const record = this.record(unit, owner, id); const row = this.o.ledger.byId(id)!;
       const member = this.o.sql.exec("SELECT ordinal, receipt_id FROM encounter_inventory_members_v1 WHERE unit = ? AND owner = ? AND ticket_id = ?", unit, owner, id).toArray()[0];

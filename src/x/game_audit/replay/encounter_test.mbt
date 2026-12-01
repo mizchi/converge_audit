@@ -25,10 +25,10 @@ fn encounter_players() -> Array[@replay.DungeonPlayer] {
 ///|
 fn encounter_attack(
   attack_id : String,
-  visible_tick : Int,
-  resolve_tick : Int,
-  center_x : Int,
-  damage? : Int = 6,
+  visible_tick : Int32,
+  resolve_tick : Int32,
+  center_x : Int32,
+  damage~ : Int32 = 6,
 ) -> @replay.DungeonEncounterAttack {
   {
     attack: { attack_id, visible_tick, resolve_tick, center_x, radius: 2, },
@@ -52,9 +52,9 @@ fn accept_encounter_event(
 ///|
 fn encounter_transcript(
   spec : @replay.DungeonEncounterAttack,
-  counter_base : Int,
-  dodge_player? : String = "",
-  dodge_to_x? : Int = 0,
+  counter_base : Int32,
+  dodge_player~ : String = "",
+  dodge_to_x~ : Int32 = 0,
 ) -> @replay.DungeonAttackTranscript raise Error {
   let adapter = @bft.AuditAdapter::new(
     @bft.FnvHasher::new(),
@@ -171,7 +171,7 @@ fn encounter_checkpoint(
 ///|
 fn encounter_asset_source(
   effect : @replay.AssetEffect,
-  counter? : Int = 100,
+  counter~ : Int32 = 100,
 ) -> @bft.AuthenticatedEvent raise Error {
   let adapter = @bft.AuditAdapter::new(
     @bft.FnvHasher::new(),

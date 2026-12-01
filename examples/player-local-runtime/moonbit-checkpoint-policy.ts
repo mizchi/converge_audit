@@ -13,7 +13,7 @@ import {
 } from "./contracts.ts";
 
 type AuditModule = typeof import(
-  "../../_build/js/release/build/audit/runtime/bridge/bridge.js"
+  "../../_build/js/release/build/mizchi/converge_audit/audit/runtime/bridge/bridge.js"
 );
 
 let loadedModule: Promise<AuditModule> | undefined;
@@ -44,7 +44,7 @@ function moonBitDuration(value: number): number | undefined {
 
 function loadAuditModule(): Promise<AuditModule> {
   loadedModule ??= import(
-    "../../_build/js/release/build/audit/runtime/bridge/bridge.js"
+    "../../_build/js/release/build/mizchi/converge_audit/audit/runtime/bridge/bridge.js"
   );
   return loadedModule;
 }

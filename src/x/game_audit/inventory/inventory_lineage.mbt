@@ -1,89 +1,99 @@
 ///|
 /// A server-trusted retention boundary. It can be the origin state or the final
 /// state of a previously verified bounded slice.
+#derive(Eq, Debug)
 pub(all) struct AssetLineageAnchor {
   asset_id : String
   owner_id : String
-  version : Int
+  version : Int32
   last_event : @bft.Digest
   lineage_root : @bft.Digest
   origin_receipt_digest : @bft.Digest
-} derive(Eq, Debug)
+}
 
 ///|
 /// Authority-certified mapping from a game owner identifier to a signing key.
+#derive(Eq, Debug)
 pub(all) struct AssetOwnerKeyBinding {
   session_id : String
   owner_id : String
   owner_key : @bft.PublicKey
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct SignedAssetOwnerKeyBinding {
   binding : AssetOwnerKeyBinding
   digest : @bft.Digest
   signature : @bft.Signature
   authority_key : @bft.PublicKey
-} derive(Eq, Debug)
+}
 
 ///|
 /// Both participants sign the same parent-bound transition statement.
+#derive(Eq, Debug)
 pub(all) struct AssetLineageTransferAuthorization {
   session_id : String
   transition : AssetLineageTransition
   sender_key : @bft.PublicKey
   recipient_key : @bft.PublicKey
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct SignedAssetLineageTransfer {
   authorization : AssetLineageTransferAuthorization
   digest : @bft.Digest
   sender_signature : @bft.Signature
   recipient_signature : @bft.Signature
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct AuthenticatedAssetLineageTransfer {
   signed_transfer : SignedAssetLineageTransfer
   sender_binding : SignedAssetOwnerKeyBinding
   recipient_binding : SignedAssetOwnerKeyBinding
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct AssetLineageSlice {
   anchor : AssetLineageAnchor
   transfers : Array[AuthenticatedAssetLineageTransfer]
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum AssetLineageRefusal {
   InvalidAssetLineageLimit
   MissingAssetLineageTransfers
-  AssetLineageTransfersTooMany(Int, Int)
+  AssetLineageTransfersTooMany(Int32, Int32)
   AssetLineageOriginMismatch
   AssetLineageAnchorMismatch
-  AssetLineageAssetMismatch(Int)
-  AssetLineageParentMismatch(Int)
-  AssetLineageOwnerMismatch(Int)
-  AssetLineageVersionMismatch(Int)
-  AssetLineageInvalidRecipient(Int)
-  AssetLineageAuthenticationRefused(Int)
+  AssetLineageAssetMismatch(Int32)
+  AssetLineageParentMismatch(Int32)
+  AssetLineageOwnerMismatch(Int32)
+  AssetLineageVersionMismatch(Int32)
+  AssetLineageInvalidRecipient(Int32)
+  AssetLineageAuthenticationRefused(Int32)
   AssetLineageCurrentRecordMismatch
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub struct VerifiedAssetLineageSlice {
   initial_anchor : AssetLineageAnchor
   final_anchor : AssetLineageAnchor
   transitions : Array[AssetLineageTransition]
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum AssetLineageVerificationResult {
   AssetLineageVerified(VerifiedAssetLineageSlice)
   AssetLineageRefused(AssetLineageRefusal)
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn origin_asset_lineage_anchor(
@@ -323,7 +333,7 @@ pub fn verify_asset_lineage_slice(
   expected_origin_receipt_digest~ : @bft.Digest,
   expected_anchor~ : AssetLineageAnchor,
   expected_current~ : AssetRecord,
-  max_transfers~ : Int,
+  max_transfers~ : Int32,
 ) -> AssetLineageVerificationResult {
   if max_transfers < 0 {
     return AssetLineageRefused(InvalidAssetLineageLimit)
@@ -421,7 +431,7 @@ pub fn VerifiedAssetLineageSlice::final_anchor(
 ///|
 pub fn VerifiedAssetLineageSlice::transfer_count(
   self : VerifiedAssetLineageSlice,
-) -> Int {
+) -> Int32 {
   self.transitions.length()
 }
 

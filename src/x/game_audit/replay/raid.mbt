@@ -30,8 +30,8 @@ pub fn serialize_dungeon_player_attack_receipt(
 ///|
 pub fn make_dungeon_player_attack_event(
   peer~ : @types.PeerId,
-  counter~ : Int,
-  lamport~ : Int,
+  counter~ : Int32,
+  lamport~ : Int32,
   deps~ : Array[@types.EventId],
   intent~ : DungeonPlayerAttackIntent,
 ) -> @types.Event {
@@ -56,8 +56,8 @@ pub fn make_dungeon_player_attack_event(
 ///|
 pub fn make_dungeon_player_attack_receipt_event(
   peer~ : @types.PeerId,
-  counter~ : Int,
-  lamport~ : Int,
+  counter~ : Int32,
+  lamport~ : Int32,
   deps~ : Array[@types.EventId],
   receipt~ : DungeonPlayerAttackReceipt,
 ) -> @types.Event {
@@ -108,7 +108,7 @@ fn dungeon_player_attack_evidence_valid(
   encounter_id : String,
   player : DungeonPlayer,
   rules : DungeonRaidRules,
-  max_late_ticks : Int,
+  max_late_ticks : Int32,
   evidence : DungeonPlayerAttackEvidence,
 ) -> Bool {
   let intent = evidence.intent
@@ -190,8 +190,8 @@ fn dungeon_raid_event_root(
 fn dungeon_raid_public_state_root(
   hasher : &@bft.Hasher,
   defense_root : @bft.Digest,
-  boss_hp : Int,
-  accepted_player_attacks : Int,
+  boss_hp : Int32,
+  accepted_player_attacks : Int32,
   cooldown_violators : Array[String],
   cleared : Bool,
 ) -> @bft.Digest {
@@ -290,7 +290,7 @@ pub fn prepare_dungeon_raid(
   sorted_players.sort_by(fn(left, right) {
     right.player_id.compare(left.player_id)
   })
-  let last_attack_tick : Map[String, Int] = Map([])
+  let last_attack_tick : Map[String, Int32] = Map([])
   let cooldown_violators : Map[String, Bool] = Map([])
   let mut boss_hp = raid_rules.boss_max_hp
   let mut accepted_player_attacks = 0
@@ -392,7 +392,7 @@ pub fn DungeonRaidCandidate::public_state_root(
 }
 
 ///|
-pub fn DungeonRaidCandidate::boss_hp(self : DungeonRaidCandidate) -> Int {
+pub fn DungeonRaidCandidate::boss_hp(self : DungeonRaidCandidate) -> Int32 {
   self.boss_hp_value
 }
 
@@ -404,7 +404,7 @@ pub fn DungeonRaidCandidate::cleared(self : DungeonRaidCandidate) -> Bool {
 ///|
 pub fn DungeonRaidCandidate::accepted_player_attack_count(
   self : DungeonRaidCandidate,
-) -> Int {
+) -> Int32 {
   self.accepted_player_attacks_value
 }
 
@@ -446,7 +446,7 @@ pub fn finalize_dungeon_raid(
 }
 
 ///|
-pub fn DungeonRaidResolution::boss_hp(self : DungeonRaidResolution) -> Int {
+pub fn DungeonRaidResolution::boss_hp(self : DungeonRaidResolution) -> Int32 {
   self.candidate.boss_hp_value
 }
 

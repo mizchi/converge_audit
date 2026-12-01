@@ -31,10 +31,10 @@ pub fn telegraph_dodge_allowed(
 ///|
 /// Verified integer-tick reaction window used by the executable replay kernel.
 pub fn dodge_reaction_window_allowed(
-  visible_tick : Int,
-  resolve_tick : Int,
-  min_reaction_ticks : Int,
-  client_tick : Int,
+  visible_tick : Int32,
+  resolve_tick : Int32,
+  min_reaction_ticks : Int32,
+  client_tick : Int32,
 ) -> Bool where {
   proof_ensure: result => {
     dodge_reaction_window_post(
@@ -55,9 +55,9 @@ pub fn dodge_reaction_window_allowed(
 /// Verified bound between a player-signed client tick and an authority-signed
 /// receipt tick. The player cannot claim a future tick or backdate unboundedly.
 pub fn dodge_receipt_bound_allowed(
-  client_tick : Int,
-  received_tick : Int,
-  max_backdate_ticks : Int,
+  client_tick : Int32,
+  received_tick : Int32,
+  max_backdate_ticks : Int32,
 ) -> Bool where {
   proof_ensure: result => {
     dodge_receipt_bound_post(

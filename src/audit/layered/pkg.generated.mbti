@@ -22,12 +22,13 @@ pub fn verify_micro_checkpoint_event(&@converge_audit.Hasher, MicroCheckpoint, S
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub(all) enum AdvanceWatermarkError {
   WatermarkBeforeOrigin
   WatermarkMovedBackward
   NegativeCheckpointWindowBudget
-  CheckpointWindowBudgetExceeded(Int, Int)
-} derive(Eq, @debug.Debug)
+  CheckpointWindowBudgetExceeded(Int32, Int32)
+}
 pub fn AdvanceWatermarkError::equal(Self, Self) -> Bool
 pub fn AdvanceWatermarkError::not_equal(Self, Self) -> Bool
 pub fn AdvanceWatermarkError::to_repr(Self) -> @debug.Repr
@@ -37,30 +38,33 @@ pub enum AdvanceWatermarkResult {
   WatermarkRefused(AdvanceWatermarkError)
 }
 
+#derive(Eq, @debug.Debug)
 pub(all) enum AppendAuditEventResult {
   AuditEventAppended
   AuditEventDuplicate
   AuditEventRefused(AuditEventAdmissionError)
-} derive(Eq, @debug.Debug)
+}
 pub fn AppendAuditEventResult::equal(Self, Self) -> Bool
 pub fn AppendAuditEventResult::not_equal(Self, Self) -> Bool
 pub fn AppendAuditEventResult::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum AuditEventAdmissionError {
   EventBeforeOrigin
   EventBehindWatermark
   InvalidBuilderWatermark
   EmptyCanonicalEvent
   PendingEventLimitReached
-} derive(Eq, @debug.Debug)
+}
 pub fn AuditEventAdmissionError::equal(Self, Self) -> Bool
 pub fn AuditEventAdmissionError::not_equal(Self, Self) -> Bool
 pub fn AuditEventAdmissionError::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum LayeredBuilderOpenError {
   EmptyScopeId
   NonPositivePendingEventLimit
-} derive(Eq, @debug.Debug)
+}
 pub fn LayeredBuilderOpenError::equal(Self, Self) -> Bool
 pub fn LayeredBuilderOpenError::not_equal(Self, Self) -> Bool
 pub fn LayeredBuilderOpenError::to_repr(Self) -> @debug.Repr
@@ -74,22 +78,22 @@ pub struct LayeredCheckpointBuilder {
   hasher : &@converge_audit.Hasher
   policy : @audit.VerifiedCheckpointPolicy
   scope_id : String
-  origin_ms : Int
-  max_pending_events : Int
-  mut watermark_ms : Int
-  mut macro_epoch : Int
-  mut micro_index : Int
-  mut window_start_ms : Int
+  origin_ms : Int32
+  max_pending_events : Int32
+  mut watermark_ms : Int32
+  mut macro_epoch : Int32
+  mut micro_index : Int32
+  mut window_start_ms : Int32
   mut previous_macro_digest : @converge_audit.Digest
   mut pending_events : Array[PendingAuditEvent]
   pending_payloads : Map[String, Bool]
   mut current_macro_micros : Array[SealedMicroCheckpoint]
 }
-pub fn LayeredCheckpointBuilder::advance_watermark(Self, Int, max_windows~ : Int) -> AdvanceWatermarkResult
-pub fn LayeredCheckpointBuilder::append_event(Self, Int, String) -> AppendAuditEventResult
-pub fn LayeredCheckpointBuilder::open(&@converge_audit.Hasher, @audit.VerifiedCheckpointPolicy, scope_id~ : String, origin_ms~ : Int, previous_macro_digest~ : @converge_audit.Digest, max_pending_events~ : Int) -> LayeredBuilderOpenResult
-pub fn LayeredCheckpointBuilder::pending_event_count(Self) -> Int
-pub fn LayeredCheckpointBuilder::watermark_ms(Self) -> Int
+pub fn LayeredCheckpointBuilder::advance_watermark(Self, Int32, max_windows~ : Int32) -> AdvanceWatermarkResult
+pub fn LayeredCheckpointBuilder::append_event(Self, Int32, String) -> AppendAuditEventResult
+pub fn LayeredCheckpointBuilder::open(&@converge_audit.Hasher, @audit.VerifiedCheckpointPolicy, scope_id~ : String, origin_ms~ : Int32, previous_macro_digest~ : @converge_audit.Digest, max_pending_events~ : Int32) -> LayeredBuilderOpenResult
+pub fn LayeredCheckpointBuilder::pending_event_count(Self) -> Int32
+pub fn LayeredCheckpointBuilder::watermark_ms(Self) -> Int32
 
 pub struct LayeredCheckpointEmission {
   micro_values : Array[SealedMicroCheckpoint]
@@ -99,40 +103,43 @@ pub fn LayeredCheckpointEmission::empty() -> Self
 pub fn LayeredCheckpointEmission::macro_checkpoints(Self) -> Array[SealedMacroCheckpoint]
 pub fn LayeredCheckpointEmission::micro_checkpoints(Self) -> Array[SealedMicroCheckpoint]
 
+#derive(Eq, @debug.Debug)
 pub(all) struct LayeredEventProof {
   micro_checkpoint : MicroCheckpoint
   event_proof : @merkle.MerkleProof
   micro_proof : @merkle.MerkleProof
-} derive(Eq, @debug.Debug)
+}
 pub fn LayeredEventProof::equal(Self, Self) -> Bool
 pub fn LayeredEventProof::not_equal(Self, Self) -> Bool
 pub fn LayeredEventProof::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct MacroCheckpoint {
   scope_id : String
-  epoch : Int
-  starts_at_ms : Int
-  ends_at_ms : Int
-  micro_checkpoint_count : Int
-  event_count : Int
+  epoch : Int32
+  starts_at_ms : Int32
+  ends_at_ms : Int32
+  micro_checkpoint_count : Int32
+  event_count : Int32
   previous_macro_digest : @converge_audit.Digest
   micro_root : @converge_audit.Digest
   digest : @converge_audit.Digest
-} derive(Eq, @debug.Debug)
+}
 pub fn MacroCheckpoint::equal(Self, Self) -> Bool
 pub fn MacroCheckpoint::not_equal(Self, Self) -> Bool
 pub fn MacroCheckpoint::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct MicroCheckpoint {
   scope_id : String
-  macro_epoch : Int
-  micro_index : Int
-  starts_at_ms : Int
-  ends_at_ms : Int
-  event_count : Int
+  macro_epoch : Int32
+  micro_index : Int32
+  starts_at_ms : Int32
+  ends_at_ms : Int32
+  event_count : Int32
   event_root : @converge_audit.Digest
   digest : @converge_audit.Digest
-} derive(Eq, @debug.Debug)
+}
 pub fn MicroCheckpoint::equal(Self, Self) -> Bool
 pub fn MicroCheckpoint::not_equal(Self, Self) -> Bool
 pub fn MicroCheckpoint::to_repr(Self) -> @debug.Repr
@@ -146,8 +153,8 @@ pub struct SealedMacroCheckpoint {
 }
 pub fn SealedMacroCheckpoint::checkpoint(Self) -> MacroCheckpoint
 pub fn SealedMacroCheckpoint::event_proof(Self, String) -> LayeredEventProof?
-pub fn SealedMacroCheckpoint::micro_checkpoint(Self, Int) -> MicroCheckpoint?
-pub fn SealedMacroCheckpoint::micro_proof(Self, Int) -> @merkle.MerkleProof?
+pub fn SealedMacroCheckpoint::micro_checkpoint(Self, Int32) -> MicroCheckpoint?
+pub fn SealedMacroCheckpoint::micro_proof(Self, Int32) -> @merkle.MerkleProof?
 
 pub struct SealedMicroCheckpoint {
   checkpoint_value : MicroCheckpoint

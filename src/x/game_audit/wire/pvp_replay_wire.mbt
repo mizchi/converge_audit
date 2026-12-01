@@ -1,5 +1,5 @@
 ///|
-const PVP_REPLAY_WIRE_VERSION : Int = 1
+const PVP_REPLAY_WIRE_VERSION : Int32 = 1
 
 ///|
 /// Signed command/receipt pair transported to an adversarial replay worker.
@@ -20,23 +20,24 @@ pub(all) struct PvpReplayBundle {
   teams : Array[@replay.PvpTeam]
   players : Array[@replay.PvpPlayer]
   witnesses : Array[@witness_manifest.ReplayWitnessIdentity]
-  max_faults : Int
+  max_faults : Int32
   commands : Array[PvpReplayCommandEvidence]
   attestations : Array[@attestation.SignedAttestation]
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct PvpReplayWireLimits {
-  max_bundle_bytes : Int
-  max_text_bytes : Int
-  max_teams : Int
-  max_players : Int
-  max_witnesses : Int
-  max_commands : Int
-  max_attestations : Int
-  max_dependencies_per_event : Int
-  max_values_per_operation : Int
-} derive(Eq, Debug)
+  max_bundle_bytes : Int32
+  max_text_bytes : Int32
+  max_teams : Int32
+  max_players : Int32
+  max_witnesses : Int32
+  max_commands : Int32
+  max_attestations : Int32
+  max_dependencies_per_event : Int32
+  max_values_per_operation : Int32
+}
 
 ///|
 pub fn PvpReplayWireLimits::default() -> PvpReplayWireLimits {
@@ -54,18 +55,19 @@ pub fn PvpReplayWireLimits::default() -> PvpReplayWireLimits {
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum PvpReplayWireError {
-  PvpWireInputTooLarge(Int, Int)
-  PvpWireTeamsTooMany(Int, Int)
-  PvpWirePlayersTooMany(Int, Int)
-  PvpWireWitnessesTooMany(Int, Int)
-  PvpWireCommandsTooMany(Int, Int)
-  PvpWireAttestationsTooMany(Int, Int)
-  PvpWireUnsupportedVersion(Int)
+  PvpWireInputTooLarge(Int32, Int32)
+  PvpWireTeamsTooMany(Int32, Int32)
+  PvpWirePlayersTooMany(Int32, Int32)
+  PvpWireWitnessesTooMany(Int32, Int32)
+  PvpWireCommandsTooMany(Int32, Int32)
+  PvpWireAttestationsTooMany(Int32, Int32)
+  PvpWireUnsupportedVersion(Int32)
   PvpWireNonCanonicalEncoding
   PvpWireMalformedCbor
   PvpWireCodecRefused(PveReplayWireError)
-} derive(Eq, Debug)
+}
 
 ///|
 fn pvp_codec_limits(limits : PvpReplayWireLimits) -> PveReplayWireLimits {

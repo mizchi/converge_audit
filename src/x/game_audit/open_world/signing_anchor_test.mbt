@@ -6,8 +6,8 @@ fn signing_anchor_checkpoint(
   log_session_id : String,
   manifest_digest : @bft.Digest,
   anchor_state_root : @bft.Digest,
-  epoch? : Int = 41,
-  previous_checkpoint? : @bft.Digest = @bft.Digest("observer-anchor-batch-40"),
+  epoch~ : Int32 = 41,
+  previous_checkpoint~ : @bft.Digest = @bft.Digest("observer-anchor-batch-40"),
 ) -> @checkpoint.VerifiedCheckpoint raise Error {
   let prepared = @checkpoint.prepare_checkpoint(hasher, {
     session_id: log_session_id,
@@ -38,7 +38,7 @@ fn published_anchor_for_head_test(
   verifier : &@bft.Verifier,
   authority : &@bft.Signer,
   log_session_id : String,
-  epoch : Int,
+  epoch : Int32,
   previous_checkpoint : @bft.Digest,
   anchor : @open_world.OpenWorldObserverSigningAnchor,
 ) -> @open_world.PublishedOpenWorldObserverSigningAnchor raise Error {

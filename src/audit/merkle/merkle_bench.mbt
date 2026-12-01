@@ -1,5 +1,5 @@
 ///|
-fn benchmark_payloads(size : Int) -> Array[String] {
+fn benchmark_payloads(size : Int32) -> Array[String] {
   let payloads : Array[String] = []
   for index in 0..<size {
     payloads.push("receipt-payload-" + index.to_string())

@@ -1,5 +1,5 @@
 ///|
-fn full_approvals(size : Int) -> FixedArray[Bool] {
+fn full_approvals(size : Int32) -> FixedArray[Bool] {
   FixedArray::from_array(Array::make(size, true)[:])
 }
 

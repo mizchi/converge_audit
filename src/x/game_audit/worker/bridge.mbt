@@ -1,5 +1,5 @@
 ///|
-fn worker_hex_nibble(code : UInt16) -> Int? {
+fn worker_hex_nibble(code : UInt16) -> Int32? {
   let value = code.to_int()
   if value >= '0'.to_int() && value <= '9'.to_int() {
     Some(value - '0'.to_int())
@@ -63,13 +63,13 @@ fn worker_sha256_digest_valid(value : String) -> Bool {
 
 ///|
 fn worker_checkpoint_delivery_statement(
-  protocol_version : Int,
+  protocol_version : Int32,
   purpose : String,
   manifest_digest : String,
   scope_id : String,
   unit_id : String,
   destination_id : String,
-  epoch : Int,
+  epoch : Int32,
   previous_checkpoint : String,
   checkpoint_digest : String,
   canonical_envelope : String,
@@ -95,13 +95,13 @@ fn worker_checkpoint_delivery_statement(
 /// MoonBit delivery-authentication contract. WebCrypto callers hash these
 /// bytes instead of maintaining an independent TypeScript encoding.
 pub fn audit_serialize_checkpoint_delivery_statement(
-  protocol_version : Int,
+  protocol_version : Int32,
   purpose : String,
   manifest_digest : String,
   scope_id : String,
   unit_id : String,
   destination_id : String,
-  epoch : Int,
+  epoch : Int32,
   previous_checkpoint : String,
   checkpoint_digest : String,
   canonical_envelope : String,
@@ -197,15 +197,15 @@ pub fn audit_benchmark_make_checkpoint_delivery_authentication(
   producer_id : String,
   witness_seed_hexes : Array[String],
   witness_ids : Array[String],
-  required_approvals : Int,
-  approval_count : Int,
-  protocol_version : Int,
+  required_approvals : Int32,
+  approval_count : Int32,
+  protocol_version : Int32,
   purpose : String,
   manifest_digest : String,
   scope_id : String,
   unit_id : String,
   destination_id : String,
-  epoch : Int,
+  epoch : Int32,
   previous_checkpoint : String,
   checkpoint_digest : String,
   canonical_envelope : String,
@@ -306,13 +306,13 @@ pub fn audit_benchmark_make_checkpoint_delivery_authentication(
 /// Verify the exact checkpoint statement against a provisioned producer and
 /// witness roster. Only an opaque authenticated capability reaches success.
 pub fn audit_verify_checkpoint_delivery_authentication(
-  protocol_version : Int,
+  protocol_version : Int32,
   purpose : String,
   manifest_digest : String,
   scope_id : String,
   unit_id : String,
   destination_id : String,
-  epoch : Int,
+  epoch : Int32,
   previous_checkpoint : String,
   checkpoint_digest : String,
   canonical_envelope : String,
@@ -320,7 +320,7 @@ pub fn audit_verify_checkpoint_delivery_authentication(
   policy_producer_key : String,
   policy_witness_ids : Array[String],
   policy_witness_keys : Array[String],
-  required_approvals : Int,
+  required_approvals : Int32,
   producer_id : String,
   producer_key : String,
   statement_digest : String,
@@ -395,7 +395,7 @@ pub fn audit_verify_checkpoint_delivery_authentication(
 ///|
 fn worker_verified_anchor_json(
   published : @open_world.PublishedOpenWorldObserverSigningAnchor,
-  envelope_bytes : Int,
+  envelope_bytes : Int32,
 ) -> String {
   let anchor = published.anchor()
   Json::object({
@@ -420,7 +420,7 @@ pub fn audit_benchmark_make_anchor_envelope(
   authority_seed_hex : String,
   log_session_id : String,
   observer_id : String,
-  epoch : Int,
+  epoch : Int32,
   previous_digest : String,
 ) -> String {
   let seed = match worker_bytes_from_hex(authority_seed_hex) {
@@ -529,8 +529,8 @@ pub fn audit_classify_anchor_head(
   boundary_matches : Bool,
   epoch_known : Bool,
   known_digest_matches : Bool,
-  current_epoch : Int,
-  incoming_epoch : Int,
+  current_epoch : Int32,
+  incoming_epoch : Int32,
   parent_matches : Bool,
 ) -> String {
   match
@@ -557,12 +557,12 @@ pub fn audit_classify_anchor_head(
 /// Stable bridge for persisting only closure evidence that can mint the
 /// generic runtime's opaque `TrustedEpochClosure` capability.
 pub fn audit_open_checkpoint_closure(
-  protocol_version : Int,
+  protocol_version : Int32,
   purpose : String,
   manifest_digest : String,
   scope_id : String,
   unit_id : String,
-  epoch : Int,
+  epoch : Int32,
   roster_digest : String,
   frontier_digest : String,
   certificate_digest : String,
@@ -654,25 +654,25 @@ fn worker_checkpoint_seal_refusal_code(
 /// getters of a successfully prepared opaque write set as JSON for a storage
 /// adapter. The adapter still owns transaction/CAS and durable mutation.
 pub fn audit_prepare_atomic_checkpoint_seal(
-  protocol_version : Int,
+  protocol_version : Int32,
   purpose : String,
   manifest_digest : String,
   scope_id : String,
   unit_id : String,
-  closure_epoch : Int,
+  closure_epoch : Int32,
   roster_digest : String,
   frontier_digest : String,
   certificate_digest : String,
-  current_epoch : Int,
+  current_epoch : Int32,
   current_digest : String,
   incoming_epoch_known : Bool,
   known_digest_matches : Bool,
   known_seal_complete : Bool,
   closure_consumed : Bool,
-  outbox_entry_count : Int,
-  outbox_capacity : Int,
-  next_created_order : Int,
-  checkpoint_epoch : Int,
+  outbox_entry_count : Int32,
+  outbox_capacity : Int32,
+  next_created_order : Int32,
+  checkpoint_epoch : Int32,
   previous_checkpoint : String,
   checkpoint_digest : String,
   canonical_envelope : String,
@@ -730,7 +730,7 @@ pub fn audit_prepare_atomic_checkpoint_seal(
       snapshot, draft, closure, destinations,
     ) {
     @audit_runtime.AtomicCheckpointSealResult::AtomicCheckpointSealPrepared(
-      plan
+      plan,
     ) => {
       let outbox = Json::array(
         plan
@@ -791,9 +791,9 @@ fn worker_peer_route(
   peer_id : String,
   available : Bool,
   quarantined : Bool,
-  failures : Int,
-  next_retry_at_ms : Int,
-  last_attempt_order : Int,
+  failures : Int32,
+  next_retry_at_ms : Int32,
+  last_attempt_order : Int32,
 ) -> @audit_runtime.PeerRouteState {
   {
     peer_id,
@@ -812,13 +812,13 @@ pub fn audit_select_peer_delivery_batch(
   peer_ids : Array[String],
   available : Array[Bool],
   quarantined : Array[Bool],
-  failures : Array[Int],
-  next_retry_at_ms : Array[Int],
-  last_attempt_order : Array[Int],
-  now_ms : Int,
-  in_flight_count : Int,
-  max_in_flight : Int,
-  max_parallel : Int,
+  failures : Array[Int32],
+  next_retry_at_ms : Array[Int32],
+  last_attempt_order : Array[Int32],
+  now_ms : Int32,
+  in_flight_count : Int32,
+  max_in_flight : Int32,
+  max_parallel : Int32,
 ) -> String {
   let count = peer_ids.length()
   if available.length() != count ||
@@ -876,13 +876,13 @@ pub fn audit_record_peer_delivery_failure(
   peer_id : String,
   available : Bool,
   quarantined : Bool,
-  failures : Int,
-  next_retry_at_ms : Int,
-  last_attempt_order : Int,
-  now_ms : Int,
-  attempt_order : Int,
-  base_backoff_ms : Int,
-  max_backoff_ms : Int,
+  failures : Int32,
+  next_retry_at_ms : Int32,
+  last_attempt_order : Int32,
+  now_ms : Int32,
+  attempt_order : Int32,
+  base_backoff_ms : Int32,
+  max_backoff_ms : Int32,
 ) -> String {
   match
     @audit_runtime.record_peer_delivery_failure(
@@ -909,10 +909,10 @@ pub fn audit_record_peer_delivery_success(
   peer_id : String,
   available : Bool,
   quarantined : Bool,
-  failures : Int,
-  next_retry_at_ms : Int,
-  last_attempt_order : Int,
-  attempt_order : Int,
+  failures : Int32,
+  next_retry_at_ms : Int32,
+  last_attempt_order : Int32,
+  attempt_order : Int32,
 ) -> String {
   match
     @audit_runtime.record_peer_delivery_success(
@@ -936,7 +936,7 @@ pub fn audit_select_peer_checkpoint_response(
   peer_ids : Array[String],
   checkpoint_digests : Array[String],
   authenticated : Array[Bool],
-  received_at_ms : Array[Int],
+  received_at_ms : Array[Int32],
   expected_digest : String,
 ) -> String {
   let count = peer_ids.length()
@@ -960,14 +960,14 @@ pub fn audit_select_peer_checkpoint_response(
       expected_digest=@commitment.AuditDigest(expected_digest),
     ) {
     @audit_runtime.PeerCheckpointResponseSelection::PeerCheckpointResponseAccepted(
-      index
+      index,
     ) =>
       Json::object({
         "decision": Json::string("accepted"),
         "index": Json::number(index.to_double()),
       }).stringify()
     @audit_runtime.PeerCheckpointResponseSelection::PeerCheckpointForkDetected(
-      count
+      count,
     ) =>
       Json::object({
         "decision": Json::string("fork_detected"),
@@ -1039,23 +1039,23 @@ fn worker_outbox_ack_refusal_code(
 /// adapter authenticates its internal ACK channel, while this function enforces
 /// exact authority/boundary/epoch/digest binding and the success-decision set.
 pub fn audit_acknowledge_checkpoint_outbox(
-  protocol_version : Int,
+  protocol_version : Int32,
   purpose : String,
   manifest_digest : String,
   scope_id : String,
   unit_id : String,
   destination_id : String,
-  epoch : Int,
+  epoch : Int32,
   checkpoint_digest : String,
   canonical_envelope : String,
-  created_order : Int,
-  ack_protocol_version : Int,
+  created_order : Int32,
+  ack_protocol_version : Int32,
   ack_purpose : String,
   ack_manifest_digest : String,
   ack_scope_id : String,
   ack_unit_id : String,
   ack_authority_id : String,
-  ack_epoch : Int,
+  ack_epoch : Int32,
   ack_checkpoint_digest : String,
   ack_decision : String,
   authentication_succeeded : Bool,
@@ -1206,8 +1206,8 @@ pub fn audit_encounter_termination_allowed(
   already_terminated : Bool,
   expire_requested : Bool,
   has_commitment : Bool,
-  now : Int,
-  commit_deadline : Int,
+  now : Int32,
+  commit_deadline : Int32,
 ) -> Bool {
   @audit.encounter_termination_allowed(
     settled, already_terminated, expire_requested, has_commitment, now, commit_deadline,
@@ -1218,8 +1218,8 @@ pub fn audit_encounter_termination_allowed(
 /// Primitive bridge to the game-layer terminal evidence cleanup guard.
 pub fn audit_encounter_terminal_cleanup_allowed(
   terminated : Bool,
-  now : Int,
-  retention_until : Int,
+  now : Int32,
+  retention_until : Int32,
   unresolved_reference : Bool,
 ) -> Bool {
   @audit.encounter_terminal_cleanup_allowed(
@@ -1282,7 +1282,7 @@ pub fn audit_inventory_head_advance_allowed(
 pub fn audit_asset_lineage_use_allowed(
   creation_verified : Bool,
   current_head_verified : Bool,
-  open_revocations : Int,
+  open_revocations : Int32,
 ) -> Bool {
   @audit.asset_lineage_use_allowed(
     creation_verified~,
@@ -1407,7 +1407,7 @@ pub fn audit_classify_open_world_observer_signing(
 /// Canonical durable-store key for one exact audit-plan registration slot.
 pub fn audit_open_world_observer_signing_key(
   audit_checkpoint_digest : String,
-  registration_index : Int,
+  registration_index : Int32,
 ) -> String {
   if !worker_sha256_digest_valid(audit_checkpoint_digest) ||
     registration_index < 0 ||
@@ -2097,7 +2097,7 @@ fn worker_benchmark_make_open_world_pve_replay_bundle(
   participant_seed_hex : String,
   world_id : String,
   encounter_session_id : String,
-  asset_count : Int,
+  asset_count : Int32,
   omit_registry_slot : Bool,
   missing_slot_source : String,
 ) -> String {
@@ -2573,7 +2573,7 @@ pub fn audit_benchmark_make_open_world_multi_asset_pve_replay_bundle(
   participant_seed_hex : String,
   world_id : String,
   encounter_session_id : String,
-  asset_count : Int,
+  asset_count : Int32,
 ) -> String {
   worker_benchmark_make_open_world_pve_replay_bundle(
     authority_seed_hex, participant_seed_hex, world_id, encounter_session_id, asset_count,
@@ -2600,16 +2600,16 @@ pub fn audit_benchmark_make_open_world_missing_slot_conflict_bundle(
 ///|
 priv struct WorkerOpenWorldMissingSlotFixture {
   expected_root : @bft.Digest
-  registered_count : Int
-  registration_index : Int
+  registered_count : Int32
+  registration_index : Int32
   proof : @authmap.AuthMapAbsenceProof
 }
 
 ///|
 fn worker_open_world_missing_slot_fixture(
   hasher : &@bft.Hasher,
-  registered_count : Int,
-  registration_index : Int,
+  registered_count : Int32,
+  registration_index : Int32,
 ) -> WorkerOpenWorldMissingSlotFixture? {
   if registered_count <= 0 ||
     registered_count > 16384 ||
@@ -2685,8 +2685,8 @@ fn worker_open_world_missing_slot_fixture_json(
 ///|
 /// Deterministic benchmark input for one in-range omitted registration slot.
 pub fn audit_benchmark_make_open_world_missing_slot_proof(
-  registered_count : Int,
-  registration_index : Int,
+  registered_count : Int32,
+  registration_index : Int32,
 ) -> String {
   match
     worker_open_world_missing_slot_fixture(
@@ -2703,7 +2703,7 @@ pub fn audit_benchmark_make_open_world_missing_slot_proof(
 ///|
 /// Return the MoonBit-owned canonical key for an in-range registration index.
 pub fn audit_open_world_encounter_registration_key(
-  registration_index : Int,
+  registration_index : Int32,
 ) -> String {
   if registration_index < 0 {
     return ""
@@ -2713,9 +2713,9 @@ pub fn audit_open_world_encounter_registration_key(
 
 ///|
 fn worker_open_world_missing_slot_proof(
-  registered_count : Int,
-  registration_index : Int,
-  proof_entry_count : Int,
+  registered_count : Int32,
+  registration_index : Int32,
+  proof_entry_count : Int32,
   directions : Array[String],
   parent_keys : Array[String],
   parent_values : Array[String],
@@ -2762,8 +2762,8 @@ fn worker_open_world_missing_slot_proof(
 ///|
 fn worker_open_world_missing_slot_transcript(
   expected_root : @bft.Digest,
-  registered_count : Int,
-  registration_index : Int,
+  registered_count : Int32,
+  registration_index : Int32,
   proof : @authmap.AuthMapAbsenceProof,
   plan : @authmap.AuthMapHashVerificationPlan,
 ) -> Json {
@@ -2821,9 +2821,9 @@ fn worker_open_world_missing_slot_hash_checks(
 /// observer-quorum evidence that establishes the slot should have existed.
 pub fn audit_verify_open_world_missing_slot_proof(
   expected_registry_root : String,
-  registered_count : Int,
-  registration_index : Int,
-  proof_entry_count : Int,
+  registered_count : Int32,
+  registration_index : Int32,
+  proof_entry_count : Int32,
   directions : Array[String],
   parent_keys : Array[String],
   parent_values : Array[String],
@@ -2937,7 +2937,7 @@ pub fn audit_verify_open_world_missing_slot_conflict(
   expected_audit_checkpoint_digest : String,
   expected_seal_checkpoint_digest : String,
   expected_encounter_checkpoint_digest : String,
-  expected_registration_index : Int,
+  expected_registration_index : Int32,
   source : String,
 ) -> String {
   let input = match worker_bytes_from_hex(bundle_hex) {
@@ -3046,7 +3046,7 @@ fn worker_open_world_refusal_complete(
     | OpenWorldObserverQuorumPending(_, _)
     | OpenWorldEncounterReplayRefused(IncompleteEventGraph)
     | OpenWorldEncounterReplayRefused(
-      EncounterReplayRefused(MissingAttackTranscript(_))
+      EncounterReplayRefused(MissingAttackTranscript(_)),
     ) => false
     _ => true
   }
@@ -3178,7 +3178,7 @@ fn worker_inventory_semantic_lineage(
   hasher : &@bft.Hasher,
   origin : @market.ItemReceipt,
   current_owner_id : String,
-  version : Int,
+  version : Int32,
 ) -> WorkerInventorySemanticLineage? {
   if version < 0 {
     return None
@@ -3251,15 +3251,15 @@ pub fn audit_benchmark_make_inventory_listing_proof_bundle(
   participant_seed_hex : String,
   session_id : String,
   previous_checkpoint_digest : String,
-  epoch : Int,
+  epoch : Int32,
   asset_id : String,
   initial_owner_id : String,
   current_owner_id : String,
   item_type : String,
-  quantity : Int,
+  quantity : Int32,
   source_event_digest : String,
-  output_index : Int,
-  version : Int,
+  output_index : Int32,
+  version : Int32,
 ) -> String {
   let authority_seed = match worker_bytes_from_hex(authority_seed_hex) {
     Some(value) => value
@@ -3408,7 +3408,7 @@ fn worker_inventory_listing_refusal_code(
 ///|
 fn worker_checkpoint_certificate_authentication_check(
   kind : String,
-  certificate_index : Int,
+  certificate_index : Int32,
   public_key : @bft.PublicKey,
   canonical_statement : String,
   digest : @bft.Digest,
@@ -3462,7 +3462,7 @@ fn worker_inventory_checkpoint_semantic_transcript(
   signed_checkpoint : @checkpoint.SignedCheckpoint,
   game_manifest_digest : @bft.Digest,
   witnesses : Array[@witness_manifest.ReplayWitnessIdentity],
-  max_faults : Int,
+  max_faults : Int32,
 ) -> Json {
   let roster = witnesses.map(fn(witness) {
     Json::object({
@@ -3576,7 +3576,7 @@ fn worker_authmap_step(step : @authmap.AuthMapStep) -> Json {
     @authmap.AuthMapStep::DescendedLeft(
       parent_key,
       parent_value,
-      sibling_digest
+      sibling_digest,
     ) =>
       Json::object({
         "direction": Json::string("left"),
@@ -3587,7 +3587,7 @@ fn worker_authmap_step(step : @authmap.AuthMapStep) -> Json {
     @authmap.AuthMapStep::DescendedRight(
       parent_key,
       parent_value,
-      sibling_digest
+      sibling_digest,
     ) =>
       Json::object({
         "direction": Json::string("right"),
@@ -3601,9 +3601,9 @@ fn worker_authmap_step(step : @authmap.AuthMapStep) -> Json {
 ///|
 fn worker_inventory_membership_proof(
   proof : @inventory.InventoryProof,
-  plan_check_start : Int,
-  plan_check_count : Int,
-  root_check_index : Int,
+  plan_check_start : Int32,
+  plan_check_count : Int32,
+  root_check_index : Int32,
 ) -> Json {
   Json::object({
     "record": worker_inventory_membership_record(proof.record),
@@ -3687,9 +3687,9 @@ pub fn audit_verify_inventory_listing_proof_bundle(
   expected_asset_id : String,
   expected_initial_owner_id : String,
   expected_item_type : String,
-  expected_quantity : Int,
+  expected_quantity : Int32,
   expected_source_event : String,
-  expected_output_index : Int,
+  expected_output_index : Int32,
   expected_seller_id : String,
   rejected_ancestor : Bool,
 ) -> String {
@@ -3788,15 +3788,15 @@ pub fn audit_benchmark_make_inventory_lineage_proof_bundle(
   participant_seed_hex : String,
   session_id : String,
   previous_checkpoint_digest : String,
-  epoch : Int,
+  epoch : Int32,
   asset_id : String,
   initial_owner_id : String,
   current_owner_id : String,
   item_type : String,
-  quantity : Int,
+  quantity : Int32,
   source_event_digest : String,
-  output_index : Int,
-  version : Int,
+  output_index : Int32,
+  version : Int32,
 ) -> String {
   if version <= 0 || version > 64 {
     return worker_error("invalid_inventory_lineage_length")
@@ -3937,7 +3937,7 @@ fn worker_inventory_lineage_refusal_code(
 ///|
 fn worker_inventory_lineage_authentication_check(
   kind : String,
-  transfer_index : Int,
+  transfer_index : Int32,
   public_key : @bft.PublicKey,
   canonical_statement : String,
   digest : @bft.Digest,
@@ -4023,12 +4023,12 @@ pub fn audit_verify_inventory_lineage_proof_bundle(
   expected_asset_id : String,
   expected_initial_owner_id : String,
   expected_item_type : String,
-  expected_quantity : Int,
+  expected_quantity : Int32,
   expected_source_event : String,
-  expected_output_index : Int,
+  expected_output_index : Int32,
   expected_seller_id : String,
   expected_anchor_owner_id : String,
-  expected_anchor_version : Int,
+  expected_anchor_version : Int32,
   expected_anchor_last_event : String,
   expected_anchor_lineage_root : String,
 ) -> String {
@@ -4193,11 +4193,11 @@ pub fn audit_benchmark_make_inventory_checkpoint_proof_bundle(
   participant_seed_hex : String,
   session_id : String,
   previous_checkpoint_digest : String,
-  epoch : Int,
+  epoch : Int32,
   asset_ids : Array[String],
-  quantities : Array[Int],
+  quantities : Array[Int32],
   source_event_digests : Array[String],
-  output_indices : Array[Int],
+  output_indices : Array[Int32],
   initial_owner_ids : Array[String],
   current_owner_ids : Array[String],
   item_type : String,
@@ -4416,13 +4416,13 @@ pub fn audit_verify_inventory_checkpoint_proof_bundle(
   expected_asset_ids : Array[String],
   expected_initial_owner_ids : Array[String],
   expected_item_types : Array[String],
-  expected_quantities : Array[Int],
+  expected_quantities : Array[Int32],
   expected_source_events : Array[String],
-  expected_output_indices : Array[Int],
+  expected_output_indices : Array[Int32],
   expected_current_owner_ids : Array[String],
-  expected_current_versions : Array[Int],
+  expected_current_versions : Array[Int32],
   expected_current_checkpoint_digests : Array[String],
-  expected_current_epochs : Array[Int],
+  expected_current_epochs : Array[Int32],
   expected_creation_eligible : Array[Bool],
   expected_lineage_clean : Array[Bool],
 ) -> String {

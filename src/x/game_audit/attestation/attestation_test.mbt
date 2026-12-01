@@ -1,5 +1,5 @@
 ///|
-fn prepared(event_root? : String = "events") -> @checkpoint.PreparedCheckpoint {
+fn prepared(event_root~ : String = "events") -> @checkpoint.PreparedCheckpoint {
   let hasher = @bft.FnvHasher::new()
   @checkpoint.prepare_checkpoint(hasher, @checkpoint.Checkpoint::{
     session_id: "dungeon-42",

@@ -17,15 +17,15 @@ pub fn audit_benchmark_make_checkpoint_delivery_authentication(
   producer_id : String,
   witness_seed_hexes : Array[String],
   witness_ids : Array[String],
-  required_approvals : Int,
-  approval_count : Int,
-  protocol_version : Int,
+  required_approvals : Int32,
+  approval_count : Int32,
+  protocol_version : Int32,
   purpose : String,
   manifest_digest : String,
   scope_id : String,
   unit_id : String,
   destination_id : String,
-  epoch : Int,
+  epoch : Int32,
   previous_checkpoint : String,
   checkpoint_digest : String,
   canonical_envelope : String,
@@ -42,7 +42,7 @@ pub fn audit_benchmark_make_anchor_envelope(
   authority_seed_hex : String,
   log_session_id : String,
   observer_id : String,
-  epoch : Int,
+  epoch : Int32,
   previous_digest : String,
 ) -> String {
   @worker.audit_benchmark_make_anchor_envelope(
@@ -90,7 +90,7 @@ pub fn audit_benchmark_make_open_world_multi_asset_pve_replay_bundle(
   participant_seed_hex : String,
   world_id : String,
   encounter_session_id : String,
-  asset_count : Int,
+  asset_count : Int32,
 ) -> String {
   @worker.audit_benchmark_make_open_world_multi_asset_pve_replay_bundle(
     authority_seed_hex, participant_seed_hex, world_id, encounter_session_id, asset_count,
@@ -112,8 +112,8 @@ pub fn audit_benchmark_make_open_world_missing_slot_conflict_bundle(
 
 ///|
 pub fn audit_benchmark_make_open_world_missing_slot_proof(
-  registered_count : Int,
-  registration_index : Int,
+  registered_count : Int32,
+  registration_index : Int32,
 ) -> String {
   @worker.audit_benchmark_make_open_world_missing_slot_proof(
     registered_count, registration_index,
@@ -126,15 +126,15 @@ pub fn audit_benchmark_make_inventory_listing_proof_bundle(
   participant_seed_hex : String,
   session_id : String,
   previous_checkpoint_digest : String,
-  epoch : Int,
+  epoch : Int32,
   asset_id : String,
   initial_owner_id : String,
   current_owner_id : String,
   item_type : String,
-  quantity : Int,
+  quantity : Int32,
   source_event_digest : String,
-  output_index : Int,
-  version : Int,
+  output_index : Int32,
+  version : Int32,
 ) -> String {
   @worker.audit_benchmark_make_inventory_listing_proof_bundle(
     authority_seed_hex, participant_seed_hex, session_id, previous_checkpoint_digest,
@@ -149,15 +149,15 @@ pub fn audit_benchmark_make_inventory_lineage_proof_bundle(
   participant_seed_hex : String,
   session_id : String,
   previous_checkpoint_digest : String,
-  epoch : Int,
+  epoch : Int32,
   asset_id : String,
   initial_owner_id : String,
   current_owner_id : String,
   item_type : String,
-  quantity : Int,
+  quantity : Int32,
   source_event_digest : String,
-  output_index : Int,
-  version : Int,
+  output_index : Int32,
+  version : Int32,
 ) -> String {
   @worker.audit_benchmark_make_inventory_lineage_proof_bundle(
     authority_seed_hex, participant_seed_hex, session_id, previous_checkpoint_digest,
@@ -172,11 +172,11 @@ pub fn audit_benchmark_make_inventory_checkpoint_proof_bundle(
   participant_seed_hex : String,
   session_id : String,
   previous_checkpoint_digest : String,
-  epoch : Int,
+  epoch : Int32,
   asset_ids : Array[String],
-  quantities : Array[Int],
+  quantities : Array[Int32],
   source_event_digests : Array[String],
-  output_indices : Array[Int],
+  output_indices : Array[Int32],
   initial_owner_ids : Array[String],
   current_owner_ids : Array[String],
   item_type : String,

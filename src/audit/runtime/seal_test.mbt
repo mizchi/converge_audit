@@ -1,5 +1,5 @@
 ///|
-fn trusted_closure_for_epoch(epoch : Int) -> @runtime.TrustedEpochClosure {
+fn trusted_closure_for_epoch(epoch : Int32) -> @runtime.TrustedEpochClosure {
   let evidence = { ..test_closure_evidence(), epoch, }
   match
     @runtime.open_trusted_epoch_closure(

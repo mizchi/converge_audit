@@ -1,110 +1,122 @@
 ///|
 /// Canonical authenticated event row owned by the player-local persistence
 /// boundary. Signature verification happens before this value is admitted.
+#derive(Eq, Debug)
 pub(all) struct PlayerLocalAuditEvent {
   boundary : AuditBoundary
   author_id : String
-  counter : Int
-  epoch : Int
+  counter : Int32
+  epoch : Int32
   event_digest : @commitment.AuditDigest
   canonical_event : String
-} derive(Eq, Debug)
+}
 
 ///|
 /// Absorbing evidence for two authenticated digests using one author counter.
+#derive(Eq, Debug)
 pub(all) struct PlayerLocalEventEquivocation {
   accepted : PlayerLocalAuditEvent
   conflicting : PlayerLocalAuditEvent
-} derive(Eq, Debug)
+}
 
 ///|
 /// Public logical row used by SQLite/IndexedDB adapters. Restore validates the
 /// row before recreating the opaque runtime entry.
+#derive(Eq, Debug)
 pub(all) struct PlayerLocalCheckpointOutboxRecord {
   boundary : AuditBoundary
   destination_id : String
-  epoch : Int
+  epoch : Int32
   checkpoint_digest : @commitment.AuditDigest
   canonical_envelope : String
-  created_order : Int
+  created_order : Int32
   state : CheckpointOutboxState
-} derive(Eq, Debug)
+}
 
 ///|
 /// Durable checkpoint-chain boundary after detailed prefix evidence is pruned.
+#derive(Eq, Debug)
 pub(all) struct PlayerLocalRetentionAnchor {
   boundary : AuditBoundary
-  epoch : Int
+  epoch : Int32
   checkpoint_digest : @commitment.AuditDigest
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum PlayerLocalEvidenceHoldKind {
   EvidenceHoldFork
   EvidenceHoldChallenge
   EvidenceHoldAppeal
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum PlayerLocalEvidenceHoldResolutionDecision {
   EvidenceHoldUpheld
   EvidenceHoldDismissed
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum PlayerLocalEvidenceHoldState {
   EvidenceHoldActive
   EvidenceHoldResolved(
     PlayerLocalEvidenceHoldResolutionDecision,
-    @commitment.AuditDigest
+    @commitment.AuditDigest,
   )
-} derive(Eq, Debug)
+}
 
 ///|
 /// Durable authenticated reference that prevents evidence prefix pruning.
+#derive(Eq, Debug)
 pub(all) struct PlayerLocalEvidenceHold {
   boundary : AuditBoundary
   hold_id : String
-  epoch : Int
+  epoch : Int32
   checkpoint_digest : @commitment.AuditDigest
   kind : PlayerLocalEvidenceHoldKind
   reference_digest : @commitment.AuditDigest
   state : PlayerLocalEvidenceHoldState
-} derive(Eq, Debug)
+}
 
 ///|
 /// Last atomically applied message from one authenticated evidence source.
+#derive(Eq, Debug)
 pub(all) struct PlayerLocalEvidenceInboxCursor {
   boundary : AuditBoundary
   source_id : String
-  sequence : Int
+  sequence : Int32
   message_digest : @commitment.AuditDigest
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum PlayerLocalEvidencePollJobState {
   EvidencePollScheduled
-  EvidencePollInFlight(Int)
-  EvidencePollExpired(Int)
-  EvidencePollEscalated(Int, @commitment.AuditDigest)
-} derive(Eq, Debug)
+  EvidencePollInFlight(Int32)
+  EvidencePollExpired(Int32)
+  EvidencePollEscalated(Int32, @commitment.AuditDigest)
+}
 
 ///|
 /// Logical durable scheduler row. `attempt_count` is the fencing token used
 /// by physical adapters when completing a claimed HTTP poll.
+#derive(Eq, Debug)
 pub(all) struct PlayerLocalEvidencePollJob {
   boundary : AuditBoundary
   source_id : String
   endpoint : String
   initial_message_digest : @commitment.AuditDigest
-  deadline_at_ms : Int
-  next_poll_at_ms : Int
-  failures : Int
-  attempt_count : Int
+  deadline_at_ms : Int32
+  next_poll_at_ms : Int32
+  failures : Int32
+  attempt_count : Int32
   state : PlayerLocalEvidencePollJobState
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum PlayerLocalEventRefusal {
   LocalEventInvalidBoundary
   LocalEventBoundaryMismatch
@@ -115,32 +127,35 @@ pub(all) enum PlayerLocalEventRefusal {
   LocalEventMissingCanonicalBytes
   LocalEventDigestCollision
   LocalEventPrunedEpoch
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum PlayerLocalEventAdmission {
   LocalEventStored
   LocalEventDuplicate
   LocalEventEquivocation
   LocalEventRefused(PlayerLocalEventRefusal)
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum PlayerLocalAuditStoreRefusal {
   LocalStoreInvalidBoundary
   LocalStoreMissingGenesis
   LocalStoreInvalidOutboxCapacity
   LocalStoreInvalidImage
-} derive(Eq, Debug)
+}
 
 ///|
 /// Complete logical DB image. Concrete SQLite/IndexedDB adapters may use a
 /// different physical schema, but restart must reconstruct an equivalent
 /// value and pass `restore_player_local_audit_store`.
+#derive(Eq, Debug)
 pub(all) struct PlayerLocalAuditImage {
   boundary : AuditBoundary
   genesis_digest : @commitment.AuditDigest
-  outbox_capacity : Int
+  outbox_capacity : Int32
   events : Array[PlayerLocalAuditEvent]
   equivocations : Array[PlayerLocalEventEquivocation]
   checkpoints : Array[CheckpointSealDraft]
@@ -149,12 +164,12 @@ pub(all) struct PlayerLocalAuditImage {
   evidence_holds : Array[PlayerLocalEvidenceHold]
   evidence_inbox_cursors : Array[PlayerLocalEvidenceInboxCursor]
   evidence_poll_jobs : Array[PlayerLocalEvidencePollJob]
-  consumed_closure_epochs : Array[Int]
+  consumed_closure_epochs : Array[Int32]
   outbox : Array[PlayerLocalCheckpointOutboxRecord]
   ack_history : Array[CheckpointAckEvidence]
-  next_created_order : Int
-  storage_revision : Int
-} derive(Eq, Debug)
+  next_created_order : Int32
+  storage_revision : Int32
+}
 
 ///|
 /// Reference transactional state for a single player/scope. The mutable value
@@ -162,7 +177,7 @@ pub(all) struct PlayerLocalAuditImage {
 pub struct PlayerLocalAuditStore {
   boundary_value : AuditBoundary
   genesis_digest_value : @commitment.AuditDigest
-  outbox_capacity_value : Int
+  outbox_capacity_value : Int32
   events_value : Array[PlayerLocalAuditEvent]
   equivocations_value : Array[PlayerLocalEventEquivocation]
   checkpoints_value : Array[CheckpointSealDraft]
@@ -171,11 +186,11 @@ pub struct PlayerLocalAuditStore {
   evidence_holds_value : Array[PlayerLocalEvidenceHold]
   evidence_inbox_cursors_value : Array[PlayerLocalEvidenceInboxCursor]
   evidence_poll_jobs_value : Array[PlayerLocalEvidencePollJob]
-  consumed_closure_epochs_value : Array[Int]
+  consumed_closure_epochs_value : Array[Int32]
   outbox_value : Array[CheckpointOutboxEntry]
   ack_history_value : Array[CheckpointAckEvidence]
-  mut next_created_order_value : Int
-  mut storage_revision_value : Int
+  mut next_created_order_value : Int32
+  mut storage_revision_value : Int32
 }
 
 ///|
@@ -186,51 +201,56 @@ pub(all) enum PlayerLocalAuditStoreOpenResult {
 
 ///|
 /// Local CAS wrapper around the generic opaque seal write set.
+#derive(Eq, Debug)
 pub struct PlayerLocalSealPlan {
   runtime_plan : AtomicCheckpointSealPlan
-  expected_revision : Int
+  expected_revision : Int32
   required_destinations : Array[String]
   consumed_closure : EpochClosureEvidence
-} derive(Eq, Debug)
+}
 
 ///|
 /// Storage-neutral DTO for concrete SQLite/IndexedDB adapters. It is derived
 /// from the opaque validated plan; adapters must still compare-and-swap the
 /// expected revision/snapshot and apply every field in one transaction.
+#derive(Eq, Debug)
 pub(all) struct PlayerLocalSealWriteSet {
-  expected_revision : Int
+  expected_revision : Int32
   expected_snapshot : CheckpointSealStorageSnapshot
   checkpoint : CheckpointSealDraft
   next_head : CheckpointSealHead
   outbox_entries : Array[PlayerLocalCheckpointOutboxRecord]
   consumed_closure : EpochClosureEvidence
-  next_outbox_entry_count : Int
-  next_created_order : Int
-} derive(Eq, Debug)
+  next_outbox_entry_count : Int32
+  next_created_order : Int32
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum PlayerLocalSealPrepareResult {
   PlayerLocalSealPrepared(PlayerLocalSealPlan)
   PlayerLocalSealAlreadyCommitted
   PlayerLocalSealConflict(CheckpointSealConflictReason)
   PlayerLocalSealRefused(CheckpointSealRefusal)
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum PlayerLocalSealCommitResult {
   PlayerLocalSealCommitted
   PlayerLocalSealConcurrentWrite
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum PlayerLocalOutboxUpdateResult {
   PlayerLocalOutboxUpdated(CheckpointOutboxEntry)
   PlayerLocalOutboxNoChange
   PlayerLocalOutboxRefused
-} derive(Eq, Debug)
+}
 
 ///|
-fn local_event_key(author_id : String, counter : Int) -> String {
+fn local_event_key(author_id : String, counter : Int32) -> String {
   author_id.length().to_string() + ":" + author_id + ":" + counter.to_string()
 }
 
@@ -262,7 +282,7 @@ fn player_local_event_refusal(
 pub fn open_player_local_audit_store(
   boundary~ : AuditBoundary,
   genesis_digest~ : @commitment.AuditDigest,
-  outbox_capacity~ : Int,
+  outbox_capacity~ : Int32,
 ) -> PlayerLocalAuditStoreOpenResult {
   if !boundary_valid(boundary) {
     return PlayerLocalAuditStoreRefused(LocalStoreInvalidBoundary)
@@ -338,7 +358,7 @@ pub fn PlayerLocalAuditStore::admit_event(
 }
 
 ///|
-fn int_array_contains(values : Array[Int], expected : Int) -> Bool {
+fn int_array_contains(values : Array[Int32], expected : Int32) -> Bool {
   for value in values {
     if value == expected {
       return true
@@ -350,7 +370,7 @@ fn int_array_contains(values : Array[Int], expected : Int) -> Bool {
 ///|
 fn checkpoint_for_epoch(
   checkpoints : Array[CheckpointSealDraft],
-  epoch : Int,
+  epoch : Int32,
 ) -> CheckpointSealDraft? {
   for checkpoint in checkpoints {
     if checkpoint.epoch == epoch {
@@ -451,7 +471,7 @@ fn restore_local_outbox_entry(
 
 ///|
 /// Delivery capacity is bounded independently from retained ACK history.
-fn active_local_outbox_count(entries : Array[CheckpointOutboxEntry]) -> Int {
+fn active_local_outbox_count(entries : Array[CheckpointOutboxEntry]) -> Int32 {
   let mut count = 0
   for entry in entries {
     if entry.state() != OutboxAcknowledgedState {
@@ -464,7 +484,7 @@ fn active_local_outbox_count(entries : Array[CheckpointOutboxEntry]) -> Int {
 ///|
 fn active_local_outbox_record_count(
   entries : Array[PlayerLocalCheckpointOutboxRecord],
-) -> Int {
+) -> Int32 {
   let mut count = 0
   for entry in entries {
     if entry.state != OutboxAcknowledgedState {
@@ -672,8 +692,8 @@ fn local_image_outbox_valid(image : PlayerLocalAuditImage) -> Bool {
     image.next_created_order < 0 {
     return false
   }
-  let seen_order : Map[Int, Bool] = Map([])
-  let checkpoint_has_outbox : Map[Int, Bool] = Map([])
+  let seen_order : Map[Int32, Bool] = Map([])
+  let checkpoint_has_outbox : Map[Int32, Bool] = Map([])
   let mut max_created_order = -1
   for entry in image.outbox {
     if !local_outbox_record_valid(entry) ||
@@ -921,21 +941,23 @@ pub fn restore_player_local_audit_store(
 }
 
 ///|
-pub fn PlayerLocalAuditStore::event_count(self : PlayerLocalAuditStore) -> Int {
+pub fn PlayerLocalAuditStore::event_count(
+  self : PlayerLocalAuditStore,
+) -> Int32 {
   self.events_value.length()
 }
 
 ///|
 pub fn PlayerLocalAuditStore::equivocation_count(
   self : PlayerLocalAuditStore,
-) -> Int {
+) -> Int32 {
   self.equivocations_value.length()
 }
 
 ///|
 pub fn PlayerLocalAuditStore::checkpoint_count(
   self : PlayerLocalAuditStore,
-) -> Int {
+) -> Int32 {
   self.checkpoints_value.length()
 }
 
@@ -958,9 +980,9 @@ pub fn PlayerLocalAuditStore::outbox_entries(
 /// outbox. An invalid index or invalid clock input fails without mutation.
 pub fn PlayerLocalAuditStore::claim_outbox_at(
   self : PlayerLocalAuditStore,
-  index : Int,
-  now_ms~ : Int,
-  lease_duration_ms~ : Int,
+  index : Int32,
+  now_ms~ : Int32,
+  lease_duration_ms~ : Int32,
 ) -> PlayerLocalOutboxUpdateResult {
   if index < 0 || index >= self.outbox_value.length() {
     return PlayerLocalOutboxRefused
@@ -984,7 +1006,7 @@ pub fn PlayerLocalAuditStore::claim_outbox_at(
 ///|
 pub fn PlayerLocalAuditStore::release_outbox_at(
   self : PlayerLocalAuditStore,
-  index : Int,
+  index : Int32,
 ) -> PlayerLocalOutboxUpdateResult {
   if index < 0 || index >= self.outbox_value.length() {
     return PlayerLocalOutboxRefused
@@ -1002,7 +1024,7 @@ pub fn PlayerLocalAuditStore::release_outbox_at(
 ///|
 pub fn PlayerLocalAuditStore::acknowledge_outbox_at(
   self : PlayerLocalAuditStore,
-  index : Int,
+  index : Int32,
   ack : AuthenticatedCheckpointAck,
 ) -> PlayerLocalOutboxUpdateResult {
   if index < 0 || index >= self.outbox_value.length() {
@@ -1023,7 +1045,7 @@ pub fn PlayerLocalAuditStore::acknowledge_outbox_at(
 ///|
 pub fn PlayerLocalAuditStore::closure_consumed(
   self : PlayerLocalAuditStore,
-  epoch : Int,
+  epoch : Int32,
 ) -> Bool {
   int_array_contains(self.consumed_closure_epochs_value, epoch)
 }

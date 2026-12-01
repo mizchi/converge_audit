@@ -1,4 +1,5 @@
 ///|
+#derive(Eq, Debug)
 pub(all) enum OpenWorldSigningAnchorHeadDecision {
   AdvanceSigningAnchorHead
   DuplicateSigningAnchorHead
@@ -7,7 +8,7 @@ pub(all) enum OpenWorldSigningAnchorHeadDecision {
   SigningAnchorHeadGap
   StaleSigningAnchorHead
   RejectSigningAnchorHeadBoundary
-} derive(Eq, Debug)
+}
 
 ///|
 /// Classify one authenticated anchor-log head received from a peer.
@@ -15,8 +16,8 @@ pub fn classify_open_world_signing_anchor_head(
   boundary_matches~ : Bool,
   epoch_known~ : Bool,
   known_digest_matches~ : Bool,
-  current_epoch~ : Int,
-  incoming_epoch~ : Int,
+  current_epoch~ : Int32,
+  incoming_epoch~ : Int32,
   parent_matches~ : Bool,
 ) -> OpenWorldSigningAnchorHeadDecision where {
   proof_ensure: decision => {

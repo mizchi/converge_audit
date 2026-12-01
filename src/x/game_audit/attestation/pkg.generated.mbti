@@ -13,7 +13,7 @@ import {
 // Values
 pub fn finalize_witnessed_checkpoint(@checkpoint.VerifiedCheckpoint, WitnessReplayCertificate) -> CheckpointFinalizationResult
 
-pub fn replay_witness_session_manifest(&@converge_audit.Hasher, game_manifest_digest~ : @converge_audit.Digest, referee_key~ : @converge_audit.PublicKey, witnesses~ : Array[Participant], max_faults~ : Int) -> @converge_audit.Digest
+pub fn replay_witness_session_manifest(&@converge_audit.Hasher, game_manifest_digest~ : @converge_audit.Digest, referee_key~ : @converge_audit.PublicKey, witnesses~ : Array[Participant], max_faults~ : Int32) -> @converge_audit.Digest
 
 pub fn serialize_attestation(Attestation) -> String
 
@@ -24,28 +24,31 @@ pub fn sign_replay_witness_attestation(&@converge_audit.Hasher, &@converge_audit
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub(all) struct Attestation {
   checkpoint_digest : @converge_audit.Digest
   participant_id : String
   purpose : AttestationPurpose
   choice : AttestationChoice
-} derive(Eq, @debug.Debug)
+}
 pub fn Attestation::equal(Self, Self) -> Bool
 pub fn Attestation::not_equal(Self, Self) -> Bool
 pub fn Attestation::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum AttestationChoice {
   Approve
   Challenge
-} derive(Eq, @debug.Debug)
+}
 pub fn AttestationChoice::equal(Self, Self) -> Bool
 pub fn AttestationChoice::not_equal(Self, Self) -> Bool
 pub fn AttestationChoice::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum AttestationPurpose {
   CheckpointApproval
   ReplayWitness
-} derive(Eq, @debug.Debug)
+}
 pub fn AttestationPurpose::equal(Self, Self) -> Bool
 pub fn AttestationPurpose::not_equal(Self, Self) -> Bool
 pub fn AttestationPurpose::to_repr(Self) -> @debug.Repr
@@ -61,16 +64,18 @@ pub(all) enum CheckpointFinalizationResult {
   CheckpointMismatch
 }
 
+#derive(Eq, @debug.Debug)
 pub(all) struct EvidenceAlert {
   kind : EvidenceAlertKind
   participant_id : String
   digest : @converge_audit.Digest
   detail : String
-} derive(Eq, @debug.Debug)
+}
 pub fn EvidenceAlert::equal(Self, Self) -> Bool
 pub fn EvidenceAlert::not_equal(Self, Self) -> Bool
 pub fn EvidenceAlert::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum EvidenceAlertKind {
   InvalidRoster
   HashMismatch
@@ -80,7 +85,7 @@ pub(all) enum EvidenceAlertKind {
   WrongCheckpoint
   WrongPurpose
   Equivocation
-} derive(Eq, @debug.Debug)
+}
 pub fn EvidenceAlertKind::equal(Self, Self) -> Bool
 pub fn EvidenceAlertKind::not_equal(Self, Self) -> Bool
 pub fn EvidenceAlertKind::to_repr(Self) -> @debug.Repr
@@ -89,18 +94,19 @@ pub struct EvidenceCollector {
   inner : @quorum.VoteCollector
 }
 pub fn EvidenceCollector::checkpoint_digest(Self) -> @converge_audit.Digest
-pub fn EvidenceCollector::decide(Self, Int, authority~ : @audit.AuthorityVerdict, authority_key~ : @converge_audit.PublicKey, replay_match~ : @replay.CheckpointReplayMatch?) -> @audit.CheckpointDecision
+pub fn EvidenceCollector::decide(Self, Int32, authority~ : @audit.AuthorityVerdict, authority_key~ : @converge_audit.PublicKey, replay_match~ : @replay.CheckpointReplayMatch?) -> @audit.CheckpointDecision
 pub fn EvidenceCollector::deliver(Self, SignedAttestation) -> EvidenceDeliveryResult
 pub fn EvidenceCollector::evidence(Self) -> AuditEvidence
-pub fn EvidenceCollector::finalize(Self, @checkpoint.VerifiedCheckpoint, Int, replay_match~ : @replay.CheckpointReplayMatch?, witness_certificate? : WitnessReplayCertificate) -> CheckpointFinalizationResult
+pub fn EvidenceCollector::finalize(Self, @checkpoint.VerifiedCheckpoint, Int32, replay_match~ : @replay.CheckpointReplayMatch?, witness_certificate? : WitnessReplayCertificate) -> CheckpointFinalizationResult
 pub fn EvidenceCollector::is_roster_valid(Self) -> Bool
 pub fn EvidenceCollector::new(&@converge_audit.Hasher, &@converge_audit.Verifier, @checkpoint.PreparedCheckpoint, Array[Participant]) -> Self
 
+#derive(Eq, @debug.Debug)
 pub(all) enum EvidenceDeliveryResult {
   Accepted
   Duplicate
   Rejected(EvidenceAlert)
-} derive(Eq, @debug.Debug)
+}
 pub fn EvidenceDeliveryResult::equal(Self, Self) -> Bool
 pub fn EvidenceDeliveryResult::not_equal(Self, Self) -> Bool
 pub fn EvidenceDeliveryResult::to_repr(Self) -> @debug.Repr
@@ -111,34 +117,36 @@ pub struct FinalizedCheckpoint {
 pub fn FinalizedCheckpoint::checkpoint(Self) -> @checkpoint.Checkpoint
 pub fn FinalizedCheckpoint::digest(Self) -> @converge_audit.Digest
 
+#derive(Eq, @debug.Debug)
 pub(all) struct Participant {
   id : String
   key : @converge_audit.PublicKey
-} derive(Eq, @debug.Debug)
+}
 pub fn Participant::equal(Self, Self) -> Bool
 pub fn Participant::not_equal(Self, Self) -> Bool
 pub fn Participant::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum ReplayWitnessCertificationResult {
   WitnessCertified(WitnessReplayCertificate)
   WitnessCheckpointMismatch
   WitnessRefereeMismatch
-  WitnessQuorumPending(Int, Int)
-} derive(Eq, @debug.Debug)
+  WitnessQuorumPending(Int32, Int32)
+}
 pub fn ReplayWitnessCertificationResult::equal(Self, Self) -> Bool
 pub fn ReplayWitnessCertificationResult::not_equal(Self, Self) -> Bool
 pub fn ReplayWitnessCertificationResult::to_repr(Self) -> @debug.Repr
 
 pub struct ReplayWitnessCollector {
   evidence : EvidenceCollector
-  witness_count : Int
-  max_faults : Int
+  witness_count : Int32
+  max_faults : Int32
   referee_key : @converge_audit.PublicKey
 }
 pub fn ReplayWitnessCollector::certify(Self, @checkpoint.VerifiedCheckpoint) -> ReplayWitnessCertificationResult
 pub fn ReplayWitnessCollector::deliver(Self, SignedAttestation) -> EvidenceDeliveryResult
-pub fn ReplayWitnessCollector::new(&@converge_audit.Hasher, &@converge_audit.Verifier, @checkpoint.PreparedCheckpoint, game_manifest_digest~ : @converge_audit.Digest, referee_key~ : @converge_audit.PublicKey, witnesses~ : Array[Participant], max_faults~ : Int) -> ReplayWitnessCollectorBuildResult
-pub fn ReplayWitnessCollector::required_approvals(Self) -> Int
+pub fn ReplayWitnessCollector::new(&@converge_audit.Hasher, &@converge_audit.Verifier, @checkpoint.PreparedCheckpoint, game_manifest_digest~ : @converge_audit.Digest, referee_key~ : @converge_audit.PublicKey, witnesses~ : Array[Participant], max_faults~ : Int32) -> ReplayWitnessCollectorBuildResult
+pub fn ReplayWitnessCollector::required_approvals(Self) -> Int32
 
 pub(all) enum ReplayWitnessCollectorBuildResult {
   WitnessCollectorReady(ReplayWitnessCollector)
@@ -150,32 +158,34 @@ pub(all) enum ReplayWitnessCollectorBuildResult {
   WitnessManifestMismatch
 }
 
+#derive(Eq, @debug.Debug)
 pub(all) struct SignedAttestation {
   attestation : Attestation
   digest : @converge_audit.Digest
   signature : @converge_audit.Signature
   signer_key : @converge_audit.PublicKey
-} derive(Eq, @debug.Debug)
+}
 pub fn SignedAttestation::equal(Self, Self) -> Bool
 pub fn SignedAttestation::not_equal(Self, Self) -> Bool
 pub fn SignedAttestation::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct WitnessReplayCertificate {
   checkpoint_digest : @converge_audit.Digest
   referee_key : @converge_audit.PublicKey
-  witness_count : Int
-  max_faults : Int
-  approval_count : Int
-} derive(Eq, @debug.Debug)
-pub fn WitnessReplayCertificate::approval_count(Self) -> Int
+  witness_count : Int32
+  max_faults : Int32
+  approval_count : Int32
+}
+pub fn WitnessReplayCertificate::approval_count(Self) -> Int32
 pub fn WitnessReplayCertificate::checkpoint_digest(Self) -> @converge_audit.Digest
 pub fn WitnessReplayCertificate::equal(Self, Self) -> Bool
-pub fn WitnessReplayCertificate::max_faults(Self) -> Int
+pub fn WitnessReplayCertificate::max_faults(Self) -> Int32
 pub fn WitnessReplayCertificate::not_equal(Self, Self) -> Bool
 pub fn WitnessReplayCertificate::referee_key(Self) -> @converge_audit.PublicKey
-pub fn WitnessReplayCertificate::required_approvals(Self) -> Int
+pub fn WitnessReplayCertificate::required_approvals(Self) -> Int32
 pub fn WitnessReplayCertificate::to_repr(Self) -> @debug.Repr
-pub fn WitnessReplayCertificate::witness_count(Self) -> Int
+pub fn WitnessReplayCertificate::witness_count(Self) -> Int32
 
 // Type aliases
 

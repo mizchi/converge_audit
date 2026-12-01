@@ -29,9 +29,9 @@ fn test_closure_evidence() -> @runtime.EpochClosureEvidence {
 fn ready_outbox(
   scope_id : String,
   destination_id : String,
-  epoch : Int,
+  epoch : Int32,
   digest : String,
-  created_order : Int,
+  created_order : Int32,
 ) -> @runtime.CheckpointOutboxEntry {
   match
     @runtime.open_checkpoint_outbox_entry(
@@ -50,8 +50,8 @@ fn ready_outbox(
 ///|
 fn claim_outbox(
   entry : @runtime.CheckpointOutboxEntry,
-  now_ms~ : Int,
-  lease_duration_ms~ : Int,
+  now_ms~ : Int32,
+  lease_duration_ms~ : Int32,
 ) -> @runtime.CheckpointOutboxEntry {
   match @runtime.claim_checkpoint_outbox(entry, now_ms~, lease_duration_ms~) {
     OutboxClaimed(claimed) => claimed

@@ -1,19 +1,20 @@
 ///|
-const OPEN_WORLD_AUDIT_WIRE_VERSION : Int = 1
+const OPEN_WORLD_AUDIT_WIRE_VERSION : Int32 = 1
 
 ///|
 /// Receiver-side allocation and verification budgets.
 ///
 /// Total byte limits are checked before CBOR parsing. Structural limits are
 /// checked before any checkpoint signature or authenticated-map verification.
+#derive(Eq, Debug)
 pub(all) struct OpenWorldAuditWireLimits {
-  max_envelope_bytes : Int
-  max_gap_request_bytes : Int
-  max_gap_response_bytes : Int
-  max_text_bytes : Int
-  max_proof_steps : Int
-  max_gap_response_items : Int
-} derive(Eq, Debug)
+  max_envelope_bytes : Int32
+  max_gap_request_bytes : Int32
+  max_gap_response_bytes : Int32
+  max_text_bytes : Int32
+  max_proof_steps : Int32
+  max_gap_response_items : Int32
+}
 
 ///|
 pub fn OpenWorldAuditWireLimits::default() -> OpenWorldAuditWireLimits {
@@ -28,20 +29,21 @@ pub fn OpenWorldAuditWireLimits::default() -> OpenWorldAuditWireLimits {
 }
 
 ///|
+#derive(Eq, Debug)
 pub suberror OpenWorldAuditWireError {
-  WireInputTooLarge(Int, Int)
-  WireTextTooLarge(Int, Int)
-  WireProofTooLong(Int, Int)
-  WireGapItemsTooMany(Int, Int)
-  WireUnsupportedVersion(Int)
+  WireInputTooLarge(Int32, Int32)
+  WireTextTooLarge(Int32, Int32)
+  WireProofTooLong(Int32, Int32)
+  WireGapItemsTooMany(Int32, Int32)
+  WireUnsupportedVersion(Int32)
   WireNonCanonicalEncoding
   WireMalformedCbor
   WireInvalidShape
   WireIntegerOutOfRange
-} derive(Eq, Debug)
+}
 
 ///|
-fn wire_int(value : Int) -> @cbor.CborValue {
+fn wire_int(value : Int32) -> @cbor.CborValue {
   if value >= 0 {
     @cbor.CborValue::Uint(value.to_uint64())
   } else {
@@ -52,7 +54,7 @@ fn wire_int(value : Int) -> @cbor.CborValue {
 ///|
 fn decode_wire_int(
   value : @cbor.CborValue,
-) -> Int raise OpenWorldAuditWireError {
+) -> Int32 raise OpenWorldAuditWireError {
   match value {
     @cbor.CborValue::Uint(encoded) => {
       if encoded > 0x7FFFFFFFUL {
@@ -73,7 +75,7 @@ fn decode_wire_int(
 ///|
 fn decode_wire_array(
   value : @cbor.CborValue,
-  expected_length : Int,
+  expected_length : Int32,
 ) -> Array[@cbor.CborValue] raise OpenWorldAuditWireError {
   match value {
     @cbor.CborValue::Array(items) => {
@@ -87,7 +89,7 @@ fn decode_wire_array(
 }
 
 ///|
-fn wire_text_bytes(value : String) -> Int {
+fn wire_text_bytes(value : String) -> Int32 {
   @utf8.encode(value[:]).length()
 }
 
@@ -342,13 +344,13 @@ fn decode_anchor_envelope_value(
 ///|
 priv struct OpenWorldWireCborPreflight {
   input : Bytes
-  mut position : Int
+  mut position : Int32
 }
 
 ///|
 fn OpenWorldWireCborPreflight::remaining(
   self : OpenWorldWireCborPreflight,
-) -> Int {
+) -> Int32 {
   self.input.length() - self.position
 }
 
@@ -367,7 +369,7 @@ fn OpenWorldWireCborPreflight::read_byte(
 ///|
 fn OpenWorldWireCborPreflight::read_uint(
   self : OpenWorldWireCborPreflight,
-  byte_count : Int,
+  byte_count : Int32,
 ) -> UInt64 raise OpenWorldAuditWireError {
   if byte_count < 0 || byte_count > self.remaining() {
     raise WireMalformedCbor
@@ -393,7 +395,7 @@ fn OpenWorldWireCborPreflight::skip_declared_bytes(
 ///|
 fn OpenWorldWireCborPreflight::scan_value(
   self : OpenWorldWireCborPreflight,
-  depth : Int,
+  depth : Int32,
 ) -> Unit raise OpenWorldAuditWireError {
   if depth > 64 {
     raise WireMalformedCbor
@@ -465,8 +467,8 @@ fn decode_canonical_cbor(
 
 ///|
 fn check_wire_size(
-  actual : Int,
-  maximum : Int,
+  actual : Int32,
+  maximum : Int32,
 ) -> Unit raise OpenWorldAuditWireError {
   if actual > maximum {
     raise WireInputTooLarge(actual, maximum)

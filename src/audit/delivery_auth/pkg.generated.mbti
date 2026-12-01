@@ -21,40 +21,44 @@ pub fn sign_checkpoint_delivery_approval(&@converge_audit.Hasher, &@converge_aud
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub struct AuthenticatedCheckpointDelivery {
   statement_value : CheckpointDeliveryStatement
   producer_id_value : String
-  approval_count_value : Int
-} derive(Eq, @debug.Debug)
-pub fn AuthenticatedCheckpointDelivery::approval_count(Self) -> Int
+  approval_count_value : Int32
+}
+pub fn AuthenticatedCheckpointDelivery::approval_count(Self) -> Int32
 pub fn AuthenticatedCheckpointDelivery::equal(Self, Self) -> Bool
 pub fn AuthenticatedCheckpointDelivery::not_equal(Self, Self) -> Bool
 pub fn AuthenticatedCheckpointDelivery::producer_id(Self) -> String
 pub fn AuthenticatedCheckpointDelivery::statement(Self) -> CheckpointDeliveryStatement
 pub fn AuthenticatedCheckpointDelivery::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct CheckpointDeliveryStatement {
   boundary : @runtime.AuditBoundary
   destination_id : String
-  epoch : Int
+  epoch : Int32
   previous_checkpoint : @converge_audit.Digest
   checkpoint_digest : @converge_audit.Digest
   canonical_envelope : String
-} derive(Eq, @debug.Debug)
+}
 pub fn CheckpointDeliveryStatement::equal(Self, Self) -> Bool
 pub fn CheckpointDeliveryStatement::not_equal(Self, Self) -> Bool
 pub fn CheckpointDeliveryStatement::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct DeliveryAuthenticationPolicy {
   producer_id : String
   producer_key : @converge_audit.PublicKey
   witnesses : Array[DeliveryWitness]
-  required_approvals : Int
-} derive(Eq, @debug.Debug)
+  required_approvals : Int32
+}
 pub fn DeliveryAuthenticationPolicy::equal(Self, Self) -> Bool
 pub fn DeliveryAuthenticationPolicy::not_equal(Self, Self) -> Bool
 pub fn DeliveryAuthenticationPolicy::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum DeliveryAuthenticationRefusal {
   DeliveryInvalidStatement
   DeliveryInvalidPolicy
@@ -67,46 +71,50 @@ pub(all) enum DeliveryAuthenticationRefusal {
   DeliveryApprovalDigestMismatch
   DeliveryInvalidWitnessSignature
   DeliveryDuplicateWitness
-  DeliveryUnderQuorum(Int, Int)
-} derive(Eq, @debug.Debug)
+  DeliveryUnderQuorum(Int32, Int32)
+}
 pub fn DeliveryAuthenticationRefusal::equal(Self, Self) -> Bool
 pub fn DeliveryAuthenticationRefusal::not_equal(Self, Self) -> Bool
 pub fn DeliveryAuthenticationRefusal::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum DeliveryAuthenticationResult {
   DeliveryAuthenticated(AuthenticatedCheckpointDelivery)
   DeliveryAuthenticationRefused(DeliveryAuthenticationRefusal)
-} derive(Eq, @debug.Debug)
+}
 pub fn DeliveryAuthenticationResult::equal(Self, Self) -> Bool
 pub fn DeliveryAuthenticationResult::not_equal(Self, Self) -> Bool
 pub fn DeliveryAuthenticationResult::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct DeliveryWitness {
   witness_id : String
   witness_key : @converge_audit.PublicKey
-} derive(Eq, @debug.Debug)
+}
 pub fn DeliveryWitness::equal(Self, Self) -> Bool
 pub fn DeliveryWitness::not_equal(Self, Self) -> Bool
 pub fn DeliveryWitness::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct SignedCheckpointDelivery {
   statement : CheckpointDeliveryStatement
   digest : @converge_audit.Digest
   signature : @converge_audit.Signature
   producer_id : String
   producer_key : @converge_audit.PublicKey
-} derive(Eq, @debug.Debug)
+}
 pub fn SignedCheckpointDelivery::equal(Self, Self) -> Bool
 pub fn SignedCheckpointDelivery::not_equal(Self, Self) -> Bool
 pub fn SignedCheckpointDelivery::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct SignedCheckpointDeliveryApproval {
   statement_digest : @converge_audit.Digest
   witness_id : String
   digest : @converge_audit.Digest
   signature : @converge_audit.Signature
   witness_key : @converge_audit.PublicKey
-} derive(Eq, @debug.Debug)
+}
 pub fn SignedCheckpointDeliveryApproval::equal(Self, Self) -> Bool
 pub fn SignedCheckpointDeliveryApproval::not_equal(Self, Self) -> Bool
 pub fn SignedCheckpointDeliveryApproval::to_repr(Self) -> @debug.Repr

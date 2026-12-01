@@ -3,9 +3,9 @@
 /// stores call this repeatedly from the durable anchor and therefore can only
 /// remove an acknowledged, unprotected, contiguous checkpoint prefix.
 pub fn player_local_checkpoint_prunable(
-  candidate_epoch : Int,
-  retention_anchor_epoch : Int,
-  retain_from_epoch : Int,
+  candidate_epoch : Int32,
+  retention_anchor_epoch : Int32,
+  retain_from_epoch : Int32,
   all_outbox_acknowledged : Bool,
   unresolved_reference : Bool,
 ) -> Bool {

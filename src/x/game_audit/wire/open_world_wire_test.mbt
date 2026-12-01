@@ -3,7 +3,7 @@ fn wire_anchor_envelope_for_test(
   hasher : &@bft.Hasher,
   authority : &@bft.Signer,
   session : String,
-  epoch : Int,
+  epoch : Int32,
   previous : @bft.Digest,
 ) -> @open_world.OpenWorldObserverSigningAnchorEnvelope raise Error {
   let anchor = @open_world.OpenWorldObserverSigningAnchor::{

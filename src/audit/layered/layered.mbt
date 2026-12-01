@@ -2,35 +2,37 @@
 /// Compact metadata for one event window. Event payloads are retained only by
 /// `SealedMicroCheckpoint`, so callers can discard them independently of this
 /// root record.
+#derive(Eq, Debug)
 pub(all) struct MicroCheckpoint {
   scope_id : String
-  macro_epoch : Int
-  micro_index : Int
-  starts_at_ms : Int
-  ends_at_ms : Int
-  event_count : Int
+  macro_epoch : Int32
+  micro_index : Int32
+  starts_at_ms : Int32
+  ends_at_ms : Int32
+  event_count : Int32
   event_root : @bft.Digest
   digest : @bft.Digest
-} derive(Eq, Debug)
+}
 
 ///|
 /// Compact metadata for one authority-facing macro window. `micro_root`
 /// commits the canonical serialized micro checkpoints in window order.
+#derive(Eq, Debug)
 pub(all) struct MacroCheckpoint {
   scope_id : String
-  epoch : Int
-  starts_at_ms : Int
-  ends_at_ms : Int
-  micro_checkpoint_count : Int
-  event_count : Int
+  epoch : Int32
+  starts_at_ms : Int32
+  ends_at_ms : Int32
+  micro_checkpoint_count : Int32
+  event_count : Int32
   previous_macro_digest : @bft.Digest
   micro_root : @bft.Digest
   digest : @bft.Digest
-} derive(Eq, Debug)
+}
 
 ///|
 struct PendingAuditEvent {
-  event_time_ms : Int
+  event_time_ms : Int32
   canonical_payload : String
 }
 
@@ -55,17 +57,19 @@ pub struct SealedMacroCheckpoint {
 ///|
 /// Two-level proof from one canonical event payload through its micro root to
 /// the authority-facing macro root.
+#derive(Eq, Debug)
 pub(all) struct LayeredEventProof {
   micro_checkpoint : MicroCheckpoint
   event_proof : @merkle.MerkleProof
   micro_proof : @merkle.MerkleProof
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum LayeredBuilderOpenError {
   EmptyScopeId
   NonPositivePendingEventLimit
-} derive(Eq, Debug)
+}
 
 ///|
 pub enum LayeredBuilderOpenResult {
@@ -74,30 +78,33 @@ pub enum LayeredBuilderOpenResult {
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum AuditEventAdmissionError {
   EventBeforeOrigin
   EventBehindWatermark
   InvalidBuilderWatermark
   EmptyCanonicalEvent
   PendingEventLimitReached
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum AppendAuditEventResult {
   AuditEventAppended
   AuditEventDuplicate
   AuditEventRefused(AuditEventAdmissionError)
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum AdvanceWatermarkError {
   WatermarkBeforeOrigin
   WatermarkMovedBackward
   NegativeCheckpointWindowBudget
   /// The first value is a lower bound discovered after scanning at most
   /// `budget + 1` windows, not an unbounded exact catch-up count.
-  CheckpointWindowBudgetExceeded(Int, Int)
-} derive(Eq, Debug)
+  CheckpointWindowBudgetExceeded(Int32, Int32)
+}
 
 ///|
 pub enum AdvanceWatermarkResult {
@@ -123,12 +130,12 @@ pub struct LayeredCheckpointBuilder {
   hasher : &@bft.Hasher
   policy : @audit.VerifiedCheckpointPolicy
   scope_id : String
-  origin_ms : Int
-  max_pending_events : Int
-  mut watermark_ms : Int
-  mut macro_epoch : Int
-  mut micro_index : Int
-  mut window_start_ms : Int
+  origin_ms : Int32
+  max_pending_events : Int32
+  mut watermark_ms : Int32
+  mut macro_epoch : Int32
+  mut micro_index : Int32
+  mut window_start_ms : Int32
   mut previous_macro_digest : @bft.Digest
   mut pending_events : Array[PendingAuditEvent]
   pending_payloads : Map[String, Bool]
@@ -143,7 +150,7 @@ fn append_field(buffer : StringBuilder, value : String) -> Unit {
 }
 
 ///|
-fn append_int_field(buffer : StringBuilder, value : Int) -> Unit {
+fn append_int_field(buffer : StringBuilder, value : Int32) -> Unit {
   append_field(buffer, value.to_string())
 }
 
@@ -217,9 +224,9 @@ pub fn LayeredCheckpointBuilder::open(
   hasher : &@bft.Hasher,
   policy : @audit.VerifiedCheckpointPolicy,
   scope_id~ : String,
-  origin_ms~ : Int,
+  origin_ms~ : Int32,
   previous_macro_digest~ : @bft.Digest,
-  max_pending_events~ : Int,
+  max_pending_events~ : Int32,
 ) -> LayeredBuilderOpenResult {
   if scope_id == "" {
     return LayeredBuilderRefused(EmptyScopeId)
@@ -247,21 +254,21 @@ pub fn LayeredCheckpointBuilder::open(
 ///|
 pub fn LayeredCheckpointBuilder::watermark_ms(
   self : LayeredCheckpointBuilder,
-) -> Int {
+) -> Int32 {
   self.watermark_ms
 }
 
 ///|
 pub fn LayeredCheckpointBuilder::pending_event_count(
   self : LayeredCheckpointBuilder,
-) -> Int {
+) -> Int32 {
   self.pending_events.length()
 }
 
 ///|
 pub fn LayeredCheckpointBuilder::append_event(
   self : LayeredCheckpointBuilder,
-  event_time_ms : Int,
+  event_time_ms : Int32,
   canonical_payload : String,
 ) -> AppendAuditEventResult {
   match
@@ -298,7 +305,7 @@ pub fn LayeredCheckpointBuilder::append_event(
 ///|
 fn LayeredCheckpointBuilder::macro_end_ms(
   self : LayeredCheckpointBuilder,
-) -> Int {
+) -> Int32 {
   let policy = self.policy.policy()
   self.origin_ms + (self.macro_epoch + 1) * policy.macro_checkpoint_interval_ms
 }
@@ -306,7 +313,7 @@ fn LayeredCheckpointBuilder::macro_end_ms(
 ///|
 fn LayeredCheckpointBuilder::next_boundary_ms(
   self : LayeredCheckpointBuilder,
-) -> Int {
+) -> Int32 {
   let policy = self.policy.policy()
   let micro_end = self.window_start_ms + policy.micro_checkpoint_interval_ms
   let macro_end = self.macro_end_ms()
@@ -320,9 +327,9 @@ fn LayeredCheckpointBuilder::next_boundary_ms(
 ///|
 fn LayeredCheckpointBuilder::due_window_count(
   self : LayeredCheckpointBuilder,
-  target_watermark_ms : Int,
-  stop_after : Int,
-) -> Int {
+  target_watermark_ms : Int32,
+  stop_after : Int32,
+) -> Int32 {
   let policy = self.policy.policy()
   let mut epoch = self.macro_epoch
   let mut window_start = self.window_start_ms
@@ -350,8 +357,8 @@ fn LayeredCheckpointBuilder::due_window_count(
 ///|
 fn LayeredCheckpointBuilder::take_window_payloads(
   self : LayeredCheckpointBuilder,
-  starts_at_ms : Int,
-  ends_at_ms : Int,
+  starts_at_ms : Int32,
+  ends_at_ms : Int32,
 ) -> Array[String] {
   let payloads : Array[String] = []
   let retained : Array[PendingAuditEvent] = []
@@ -371,7 +378,7 @@ fn LayeredCheckpointBuilder::take_window_payloads(
 ///|
 fn LayeredCheckpointBuilder::seal_next_micro(
   self : LayeredCheckpointBuilder,
-  ends_at_ms : Int,
+  ends_at_ms : Int32,
 ) -> SealedMicroCheckpoint {
   let payloads = self.take_window_payloads(self.window_start_ms, ends_at_ms)
   let tree = @merkle.MerkleTree::build(self.hasher, payloads)
@@ -399,7 +406,7 @@ fn LayeredCheckpointBuilder::seal_next_micro(
 ///|
 fn LayeredCheckpointBuilder::seal_macro(
   self : LayeredCheckpointBuilder,
-  ends_at_ms : Int,
+  ends_at_ms : Int32,
 ) -> SealedMacroCheckpoint {
   let payloads : Array[String] = []
   let mut event_count = 0
@@ -438,8 +445,8 @@ fn LayeredCheckpointBuilder::seal_macro(
 /// exceeding it refuses before any event or checkpoint state is mutated.
 pub fn LayeredCheckpointBuilder::advance_watermark(
   self : LayeredCheckpointBuilder,
-  target_watermark_ms : Int,
-  max_windows~ : Int,
+  target_watermark_ms : Int32,
+  max_windows~ : Int32,
 ) -> AdvanceWatermarkResult {
   if target_watermark_ms < self.origin_ms {
     return WatermarkRefused(WatermarkBeforeOrigin)
@@ -530,7 +537,7 @@ pub fn SealedMacroCheckpoint::checkpoint(
 ///|
 pub fn SealedMacroCheckpoint::micro_checkpoint(
   self : SealedMacroCheckpoint,
-  index : Int,
+  index : Int32,
 ) -> MicroCheckpoint? {
   if index < 0 || index >= self.micro_values.length() {
     None
@@ -542,7 +549,7 @@ pub fn SealedMacroCheckpoint::micro_checkpoint(
 ///|
 pub fn SealedMacroCheckpoint::micro_proof(
   self : SealedMacroCheckpoint,
-  index : Int,
+  index : Int32,
 ) -> @merkle.MerkleProof? {
   self.tree.proof(index)
 }

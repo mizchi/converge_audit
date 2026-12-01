@@ -26,16 +26,17 @@ pub fn verify_checkpoint(&@converge_audit.Hasher, &@converge_audit.Verifier, @co
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub(all) struct Checkpoint {
   session_id : String
-  epoch : Int
+  epoch : Int32
   previous_checkpoint : @converge_audit.Digest
   manifest_digest : @converge_audit.Digest
   event_root : @converge_audit.Digest
   public_state_root : @converge_audit.Digest
   asset_delta_root : @converge_audit.Digest
   hidden_state_commitment : @converge_audit.Digest?
-} derive(Eq, @debug.Debug)
+}
 pub fn Checkpoint::checkpoint_commitment(Self) -> @commitment.CheckpointCommitment
 pub fn Checkpoint::equal(Self, Self) -> Bool
 pub fn Checkpoint::matches_layered_macro(Self, @layered.MacroCheckpoint) -> Bool
@@ -48,12 +49,13 @@ pub(all) enum CheckpointOpenResult {
   Refused(CheckpointVerification)
 }
 
+#derive(Eq, @debug.Debug)
 pub(all) enum CheckpointVerification {
   Verified
   WrongAuthority
   HashMismatch
   InvalidSignature
-} derive(Eq, @debug.Debug)
+}
 pub fn CheckpointVerification::equal(Self, Self) -> Bool
 pub fn CheckpointVerification::is_verified(Self) -> Bool
 pub fn CheckpointVerification::not_equal(Self, Self) -> Bool
@@ -66,12 +68,13 @@ pub struct PreparedCheckpoint {
 pub fn PreparedCheckpoint::checkpoint(Self) -> Checkpoint
 pub fn PreparedCheckpoint::digest(Self) -> @converge_audit.Digest
 
+#derive(Eq, @debug.Debug)
 pub(all) struct SignedCheckpoint {
   checkpoint : Checkpoint
   digest : @converge_audit.Digest
   signature : @converge_audit.Signature
   authority_key : @converge_audit.PublicKey
-} derive(Eq, @debug.Debug)
+}
 pub fn SignedCheckpoint::equal(Self, Self) -> Bool
 pub fn SignedCheckpoint::not_equal(Self, Self) -> Bool
 pub fn SignedCheckpoint::to_repr(Self) -> @debug.Repr

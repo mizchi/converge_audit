@@ -247,8 +247,8 @@ fn AuditAdapter::try_flush(self : AuditAdapter) -> Unit {
     return
   }
   // Build index: dep_digest → indices of events waiting on it
-  let waiters : Map[String, Array[Int]] = Map([])
-  let unmet_count : Array[Int] = Array::make(len, 0)
+  let waiters : Map[String, Array[Int32]] = Map([])
+  let unmet_count : Array[Int32] = Array::make(len, 0)
   for i, signed in self.pending_buffer {
     let mut unmet = 0
     for dep in signed.dep_hashes {
@@ -263,7 +263,7 @@ fn AuditAdapter::try_flush(self : AuditAdapter) -> Unit {
     unmet_count[i] = unmet
   }
   // Seed queue with events whose deps are already satisfied
-  let queue : Array[Int] = []
+  let queue : Array[Int32] = []
   for i = 0; i < len; i = i + 1 {
     if unmet_count[i] == 0 {
       queue.push(i)

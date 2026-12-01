@@ -1,11 +1,12 @@
 ///|
 /// Game-specific policy presets. These names and numbers are intentionally
 /// outside converge's generic audit package.
+#derive(Eq, Debug)
 pub(all) enum GameAuditMode {
   CooperativePve
   AdversarialPvp
   OpenWorldEncounter
-} derive(Eq, Debug)
+}
 
 ///|
 /// Return the application-owned numbers for one game mode. The event interval

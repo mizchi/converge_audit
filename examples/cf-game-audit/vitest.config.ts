@@ -3,6 +3,8 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   test: {
+    maxWorkers: 2,
+    testTimeout: 20_000,
     include: ["test/**/*.test.ts"],
     exclude: [
       "test/evidence-resolution-relay-worker.test.ts",

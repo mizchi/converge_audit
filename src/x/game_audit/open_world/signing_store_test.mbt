@@ -101,7 +101,7 @@ test "trusted anchor rejects an empty or foreign restored store" {
 ///|
 struct CountingObserverSigner {
   key : @bft.PublicKey
-  mut call_count : Int
+  mut call_count : Int32
 }
 
 ///|

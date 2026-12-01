@@ -1,5 +1,5 @@
 ///|
-fn benchmark_receipts(size : Int) -> Array[ItemReceipt] {
+fn benchmark_receipts(size : Int32) -> Array[ItemReceipt] {
   let receipts : Array[ItemReceipt] = []
   for index in 0..<size {
     receipts.push({

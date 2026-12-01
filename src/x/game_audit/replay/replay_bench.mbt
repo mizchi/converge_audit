@@ -81,7 +81,7 @@ priv struct DungeonBenchmarkInput {
 }
 
 ///|
-fn benchmark_dungeon_input(player_count : Int) -> DungeonBenchmarkInput {
+fn benchmark_dungeon_input(player_count : Int32) -> DungeonBenchmarkInput {
   let hasher = @bft.FnvHasher::new()
   let adapter = @bft.AuditAdapter::new(
     hasher,
@@ -197,7 +197,7 @@ fn benchmark_dungeon_input(player_count : Int) -> DungeonBenchmarkInput {
 fn run_dungeon_benchmark(
   b : @bench.T,
   input : DungeonBenchmarkInput,
-  iterations : Int,
+  iterations : Int32,
 ) -> Unit {
   let hasher = @bft.FnvHasher::new()
   b.bench(fn() {
@@ -239,8 +239,8 @@ priv struct EncounterBenchmarkInput {
 
 ///|
 fn benchmark_encounter_input(
-  player_count : Int,
-  attack_count : Int,
+  player_count : Int32,
+  attack_count : Int32,
 ) -> EncounterBenchmarkInput {
   let hasher = @bft.FnvHasher::new()
   let adapter = @bft.AuditAdapter::new(
@@ -350,7 +350,7 @@ fn benchmark_encounter_input(
 fn run_encounter_benchmark(
   b : @bench.T,
   input : EncounterBenchmarkInput,
-  iterations : Int,
+  iterations : Int32,
 ) -> Unit {
   let hasher = @bft.FnvHasher::new()
   b.bench(fn() {
@@ -393,8 +393,8 @@ priv struct PvpEpochBenchmarkInput {
 
 ///|
 fn benchmark_pvp_epoch_input(
-  player_count : Int,
-  tick_count : Int,
+  player_count : Int32,
+  tick_count : Int32,
 ) -> PvpEpochBenchmarkInput {
   let hasher = @bft.FnvHasher::new()
   let verifier = @bft.MockVerifier::new()
@@ -506,7 +506,7 @@ fn benchmark_pvp_epoch_input(
 fn run_pvp_epoch_benchmark(
   b : @bench.T,
   input : PvpEpochBenchmarkInput,
-  iterations : Int,
+  iterations : Int32,
 ) -> Unit {
   let hasher = @bft.FnvHasher::new()
   b.bench(fn() {

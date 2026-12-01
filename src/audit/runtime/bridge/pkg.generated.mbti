@@ -2,45 +2,45 @@
 package "mizchi/converge_audit/audit/runtime/bridge"
 
 // Values
-pub fn audit_acknowledge_checkpoint_outbox(Int, String, String, String, String, String, Int, String, String, Int, Int, String, String, String, String, String, Int, String, String, Bool) -> String
+pub fn audit_acknowledge_checkpoint_outbox(Int32, String, String, String, String, String, Int32, String, String, Int32, Int32, String, String, String, String, String, Int32, String, String, Bool) -> String
 
-pub fn audit_classify_checkpoint_head(Bool, Bool, Bool, Int, Int, Bool) -> String
+pub fn audit_classify_checkpoint_head(Bool, Bool, Bool, Int32, Int32, Bool) -> String
 
-pub fn audit_open_checkpoint_closure(Int, String, String, String, String, Int, String, String, String, Bool, Bool, Bool) -> String
+pub fn audit_open_checkpoint_closure(Int32, String, String, String, String, Int32, String, String, String, Bool, Bool, Bool) -> String
 
-pub fn audit_player_local_checkpoint_prunable(Int, Int, Int, Bool, Bool) -> Bool
+pub fn audit_player_local_checkpoint_prunable(Int32, Int32, Int32, Bool, Bool) -> Bool
 
 pub fn audit_player_local_evidence_hold_admission_allowed(Bool, Bool, Bool) -> Bool
 
 pub fn audit_player_local_evidence_hold_resolution_allowed(Bool, Bool, Bool, Bool, Bool, Bool) -> Bool
 
-pub fn audit_player_local_evidence_inbox_advance_allowed(Int, Int, Bool, Bool, Bool, Bool) -> Bool
+pub fn audit_player_local_evidence_inbox_advance_allowed(Int32, Int32, Bool, Bool, Bool, Bool) -> Bool
 
-pub fn audit_player_local_evidence_inbox_page_allowed(Int, Int, Int, Int, Int, Int, Bool, Bool) -> Bool
+pub fn audit_player_local_evidence_inbox_page_allowed(Int32, Int32, Int32, Int32, Int32, Int32, Bool, Bool) -> Bool
 
-pub fn audit_player_local_evidence_poll_claim_allowed(Int, Int, Int, Bool) -> Bool
+pub fn audit_player_local_evidence_poll_claim_allowed(Int32, Int32, Int32, Bool) -> Bool
 
-pub fn audit_player_local_evidence_poll_lease_expiry(Int, Int, Int) -> Int
+pub fn audit_player_local_evidence_poll_lease_expiry(Int32, Int32, Int32) -> Int32
 
-pub fn audit_player_local_evidence_poll_next_retry_at(Int, Int, Int, Int, Int) -> Int
+pub fn audit_player_local_evidence_poll_next_retry_at(Int32, Int32, Int32, Int32, Int32) -> Int32
 
-pub fn audit_player_local_payload_admission_allowed(Int, Int, Int, Int, Int, Int, Int) -> Bool
+pub fn audit_player_local_payload_admission_allowed(Int32, Int32, Int32, Int32, Int32, Int32, Int32) -> Bool
 
 pub fn audit_player_local_payload_prunable(Bool, Bool, Bool, Bool) -> Bool
 
-pub fn audit_player_local_payload_reservation_allowed(Int, Int, Int, Int, Int, Int, Int, Int, Int) -> Bool
+pub fn audit_player_local_payload_reservation_allowed(Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32) -> Bool
 
-pub fn audit_player_local_payload_scope_registration_allowed(Int, Int) -> Bool
+pub fn audit_player_local_payload_scope_registration_allowed(Int32, Int32) -> Bool
 
-pub fn audit_prepare_atomic_checkpoint_seal(Int, String, String, String, String, Int, String, String, String, Int, String, Bool, Bool, Bool, Bool, Int, Int, Int, Int, String, String, String, Array[String]) -> String
+pub fn audit_prepare_atomic_checkpoint_seal(Int32, String, String, String, String, Int32, String, String, String, Int32, String, Bool, Bool, Bool, Bool, Int32, Int32, Int32, Int32, String, String, String, Array[String]) -> String
 
-pub fn audit_record_peer_delivery_failure(String, Bool, Bool, Int, Int, Int, Int, Int, Int, Int) -> String
+pub fn audit_record_peer_delivery_failure(String, Bool, Bool, Int32, Int32, Int32, Int32, Int32, Int32, Int32) -> String
 
-pub fn audit_record_peer_delivery_success(String, Bool, Bool, Int, Int, Int, Int) -> String
+pub fn audit_record_peer_delivery_success(String, Bool, Bool, Int32, Int32, Int32, Int32) -> String
 
-pub fn audit_select_peer_checkpoint_response(Array[String], Array[String], Array[Bool], Array[Int], String) -> String
+pub fn audit_select_peer_checkpoint_response(Array[String], Array[String], Array[Bool], Array[Int32], String) -> String
 
-pub fn audit_select_peer_delivery_batch(Array[String], Array[Bool], Array[Bool], Array[Int], Array[Int], Array[Int], Int, Int, Int, Int) -> String
+pub fn audit_select_peer_delivery_batch(Array[String], Array[Bool], Array[Bool], Array[Int32], Array[Int32], Array[Int32], Int32, Int32, Int32, Int32) -> String
 
 // Errors
 

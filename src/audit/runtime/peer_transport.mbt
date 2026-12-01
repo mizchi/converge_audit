@@ -3,35 +3,39 @@
 /// logical monotonic counter, so selection does not depend on array order.
 /// Millisecond values are relative to the audit unit's persisted clock origin;
 /// callers must not pass an unbounded Unix millisecond timestamp to `Int`.
+#derive(Eq, Debug)
 pub(all) struct PeerRouteState {
   peer_id : String
   available : Bool
   quarantined : Bool
-  failures : Int
-  next_retry_at_ms : Int
-  last_attempt_order : Int
-} derive(Eq, Debug)
+  failures : Int32
+  next_retry_at_ms : Int32
+  last_attempt_order : Int32
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum PeerDeliveryRefusal {
   InvalidPeerDeliveryWindow
-  InvalidPeerRoute(Int)
+  InvalidPeerRoute(Int32)
   DuplicatePeerRoute
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum PeerDeliverySelectionResult {
-  PeerDeliverySelected(Array[Int])
+  PeerDeliverySelected(Array[Int32])
   PeerDeliveryUnavailable
   PeerDeliveryBackpressured
   PeerDeliveryRefused(PeerDeliveryRefusal)
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum PeerRouteUpdateResult {
   PeerRouteUpdated(PeerRouteState)
   PeerRouteUpdateRefused
-} derive(Eq, Debug)
+}
 
 ///|
 fn peer_route_valid(route : PeerRouteState) -> Bool {
@@ -57,10 +61,10 @@ fn peer_route_precedes(left : PeerRouteState, right : PeerRouteState) -> Bool {
 /// order. Socket creation and mutation of route state remain adapter concerns.
 pub fn select_peer_delivery_batch(
   routes : Array[PeerRouteState],
-  now_ms~ : Int,
-  in_flight_count~ : Int,
-  max_in_flight~ : Int,
-  max_parallel~ : Int,
+  now_ms~ : Int32,
+  in_flight_count~ : Int32,
+  max_in_flight~ : Int32,
+  max_parallel~ : Int32,
 ) -> PeerDeliverySelectionResult {
   if now_ms < 0 ||
     in_flight_count < 0 ||
@@ -70,7 +74,7 @@ pub fn select_peer_delivery_batch(
     return PeerDeliveryRefused(InvalidPeerDeliveryWindow)
   }
   let seen : Map[String, Bool] = Map([])
-  let eligible : Array[(Int, PeerRouteState)] = []
+  let eligible : Array[(Int32, PeerRouteState)] = []
   for index, route in routes {
     if !peer_route_valid(route) {
       return PeerDeliveryRefused(InvalidPeerRoute(index))
@@ -100,7 +104,7 @@ pub fn select_peer_delivery_batch(
     }
   })
   let limit = if capacity < max_parallel { capacity } else { max_parallel }
-  let selected : Array[Int] = []
+  let selected : Array[Int32] = []
   for index = 0; index < eligible.length() && index < limit; index = index + 1 {
     selected.push(eligible[index].0)
   }
@@ -109,10 +113,10 @@ pub fn select_peer_delivery_batch(
 
 ///|
 fn bounded_exponential_backoff(
-  previous_failures : Int,
-  base_backoff_ms : Int,
-  max_backoff_ms : Int,
-) -> Int {
+  previous_failures : Int32,
+  base_backoff_ms : Int32,
+  max_backoff_ms : Int32,
+) -> Int32 {
   let mut delay = base_backoff_ms
   let mut remaining = previous_failures
   while remaining > 0 && delay < max_backoff_ms {
@@ -131,10 +135,10 @@ fn bounded_exponential_backoff(
 /// attempt. Backoff is exponential but capped before multiplication overflow.
 pub fn record_peer_delivery_failure(
   route : PeerRouteState,
-  now_ms~ : Int,
-  attempt_order~ : Int,
-  base_backoff_ms~ : Int,
-  max_backoff_ms~ : Int,
+  now_ms~ : Int32,
+  attempt_order~ : Int32,
+  base_backoff_ms~ : Int32,
+  max_backoff_ms~ : Int32,
 ) -> PeerRouteUpdateResult {
   if !peer_route_valid(route) ||
     route.quarantined ||
@@ -164,7 +168,7 @@ pub fn record_peer_delivery_failure(
 ///|
 pub fn record_peer_delivery_success(
   route : PeerRouteState,
-  attempt_order~ : Int,
+  attempt_order~ : Int32,
 ) -> PeerRouteUpdateResult {
   if !peer_route_valid(route) ||
     route.quarantined ||
@@ -182,20 +186,22 @@ pub fn record_peer_delivery_success(
 
 ///|
 /// Attacker-controlled response metadata after transport decoding.
+#derive(Eq, Debug)
 pub(all) struct PeerCheckpointResponse {
   peer_id : String
   checkpoint_digest : @commitment.AuditDigest
   authenticated : Bool
-  received_at_ms : Int
-} derive(Eq, Debug)
+  received_at_ms : Int32
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum PeerCheckpointResponseSelection {
-  PeerCheckpointResponseAccepted(Int)
+  PeerCheckpointResponseAccepted(Int32)
   PeerCheckpointResponseUnavailable
-  PeerCheckpointForkDetected(Int)
+  PeerCheckpointForkDetected(Int32)
   PeerCheckpointResponseRefused
-} derive(Eq, Debug)
+}
 
 ///|
 /// An authenticated conflicting digest is never raced away by a faster honest

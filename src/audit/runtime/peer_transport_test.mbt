@@ -1,11 +1,11 @@
 ///|
 fn peer_route(
   peer_id : String,
-  last_attempt_order : Int,
-  next_retry_at_ms? : Int = 0,
-  failures? : Int = 0,
-  available? : Bool = true,
-  quarantined? : Bool = false,
+  last_attempt_order : Int32,
+  next_retry_at_ms~ : Int32 = 0,
+  failures~ : Int32 = 0,
+  available~ : Bool = true,
+  quarantined~ : Bool = false,
 ) -> @runtime.PeerRouteState {
   {
     peer_id,

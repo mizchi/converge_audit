@@ -1,5 +1,6 @@
 ///|
 /// Fail-closed reasons emitted before a replay-match capability is produced.
+#derive(Eq, Debug)
 pub(all) enum PveCentralReplayRefusal {
   WireReplayRefused(@wire.PveReplayWireError)
   ExpectedSessionMismatch
@@ -12,32 +13,34 @@ pub(all) enum PveCentralReplayRefusal {
   IncompleteEventGraph
   CheckpointAuthenticationRefused(@checkpoint.CheckpointVerification)
   EncounterReplayRefused(@replay.DungeonEncounterRefusal)
-  AssetEffectReplayRefused(Int, @replay.ReplayRefusal)
+  AssetEffectReplayRefused(Int32, @replay.ReplayRefusal)
   AssetReceiptBatchRefused(@market.ReceiptBatchError)
   AssetDeltaRootMismatch
-} derive(Eq, Debug)
+}
 
 ///|
 /// Summary available only after the signed checkpoint and complete event graph
 /// have passed deterministic replay together.
+#derive(Eq, Debug)
 pub struct PveCentralReplayVerified {
   session_id : String
   checkpoint_digest : @bft.Digest
   authority_key : @bft.PublicKey
-  epoch : Int
+  epoch : Int32
   cleared : Bool
-  accepted_dodges : Int
+  accepted_dodges : Int32
   survivors : Array[String]
   defeated : Array[String]
   player_states : Array[@replay.DungeonEncounterPlayerState]
-  replayed_assets : Int
-} derive(Eq, Debug)
+  replayed_assets : Int32
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum PveCentralReplayResult {
   ReplayVerified(PveCentralReplayVerified)
   ReplayRefused(PveCentralReplayRefusal)
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn PveCentralReplayVerified::session_id(
@@ -61,7 +64,9 @@ pub fn PveCentralReplayVerified::authority_key(
 }
 
 ///|
-pub fn PveCentralReplayVerified::epoch(self : PveCentralReplayVerified) -> Int {
+pub fn PveCentralReplayVerified::epoch(
+  self : PveCentralReplayVerified,
+) -> Int32 {
   self.epoch
 }
 
@@ -75,7 +80,7 @@ pub fn PveCentralReplayVerified::cleared(
 ///|
 pub fn PveCentralReplayVerified::accepted_dodge_count(
   self : PveCentralReplayVerified,
-) -> Int {
+) -> Int32 {
   self.accepted_dodges
 }
 
@@ -105,7 +110,7 @@ pub fn PveCentralReplayVerified::player_states(
 /// kernel and committed under the checkpoint asset-delta root.
 pub fn PveCentralReplayVerified::replayed_asset_count(
   self : PveCentralReplayVerified,
-) -> Int {
+) -> Int32 {
   self.replayed_assets
 }
 

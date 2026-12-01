@@ -1,4 +1,5 @@
 ///|
+#derive(Eq, Debug)
 pub(all) enum OpenWorldPveCentralReplayRefusal {
   OpenWorldWireReplayRefused(@wire.OpenWorldPveReplayWireError)
   OpenWorldExpectedWorldMismatch
@@ -7,44 +8,46 @@ pub(all) enum OpenWorldPveCentralReplayRefusal {
   OpenWorldExpectedSealCheckpointMismatch
   OpenWorldExpectedEncounterCheckpointMismatch
   OpenWorldAuditCheckpointAuthenticationRefused(
-    @checkpoint.CheckpointVerification
+    @checkpoint.CheckpointVerification,
   )
   OpenWorldSealCheckpointAuthenticationRefused(
-    @checkpoint.CheckpointVerification
+    @checkpoint.CheckpointVerification,
   )
   OpenWorldAuditTransparencyRefused(
-    @open_world.OpenWorldAuditTransparencyRefusal
+    @open_world.OpenWorldAuditTransparencyRefusal,
   )
   OpenWorldAuditEpochRefused(@open_world.OpenWorldAuditEpochRefusal)
   OpenWorldEncounterReplayRefused(PveCentralReplayRefusal)
   OpenWorldObserverPolicyRefused
   OpenWorldObserverEvidenceRefused(@open_world.OpenWorldObservationAlertKind)
-  OpenWorldObserverQuorumPending(Int, Int)
+  OpenWorldObserverQuorumPending(Int32, Int32)
   OpenWorldEncounterGateRefused(String)
   OpenWorldAssetListingGateRefused(String)
-} derive(Eq, Debug)
+}
 
 ///|
 /// Public summary of an item creation whose signed source event, deterministic
 /// loot kernel, receipt inclusion proof, and finalized encounter checkpoint
 /// were checked together. This is evidence of legitimate creation, not a
 /// substitute for a later current-owner inventory proof.
+#derive(Eq, Debug)
 pub(all) struct VerifiedItemCreation {
   asset_id : String
   initial_owner_id : String
   item_type : String
-  quantity : Int
-  output_index : Int
+  quantity : Int32
+  output_index : Int32
   source_event : @bft.Digest
   checkpoint_digest : @bft.Digest
   inventory_session_id : String
-  checkpoint_epoch : Int
-} derive(Eq, Debug)
+  checkpoint_epoch : Int32
+}
 
 ///|
 /// Summary issued only after all four trusted checkpoint boundaries,
 /// delayed-seed reveal, eligible-set inclusion, n-f registration observation,
 /// and the complete PvE replay have passed.
+#derive(Eq, Debug)
 pub struct OpenWorldPveCentralReplayVerified {
   world_id : String
   encounter_session_id : String
@@ -53,22 +56,24 @@ pub struct OpenWorldPveCentralReplayVerified {
   audit_checkpoint_digest : @bft.Digest
   seal_checkpoint_digest : @bft.Digest
   encounter_checkpoint_digest : @bft.Digest
-  observer_approvals : Int
-  required_observer_approvals : Int
+  observer_approvals : Int32
+  required_observer_approvals : Int32
   cleared : Bool
-  accepted_dodges : Int
+  accepted_dodges : Int32
   survivors : Array[String]
   defeated : Array[String]
   item_creations : Array[VerifiedItemCreation]
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum OpenWorldPveCentralReplayResult {
   OpenWorldPveReplayVerified(OpenWorldPveCentralReplayVerified)
   OpenWorldPveReplayRefused(OpenWorldPveCentralReplayRefusal)
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum OpenWorldMissingSlotConflictRefusal {
   MissingSlotWireRefused(@wire.OpenWorldMissingSlotConflictWireError)
   MissingSlotAuditBoundaryRefused(OpenWorldPveCentralReplayRefusal)
@@ -77,11 +82,11 @@ pub(all) enum OpenWorldMissingSlotConflictRefusal {
   MissingSlotEncounterAuthenticationRefused(@checkpoint.CheckpointVerification)
   MissingSlotObserverPolicyRefused
   MissingSlotObserverEvidenceRefused(@open_world.OpenWorldObservationAlertKind)
-  MissingSlotObserverQuorumPending(Int, Int)
+  MissingSlotObserverQuorumPending(Int32, Int32)
   MissingSlotConflictNotFound
   MissingSlotConflictEvidenceInvalid
   MissingSlotConflictBoundaryMismatch
-} derive(Eq, Debug)
+}
 
 ///|
 /// Opaque pre-persistence capability. It is created only after the signed
@@ -90,7 +95,7 @@ pub(all) enum OpenWorldMissingSlotConflictRefusal {
 pub struct OpenWorldMissingSlotConflictVerified {
   conflict : @open_world.OpenWorldSealConflict
   registry_root : @bft.Digest
-  registered_count : Int
+  registered_count : Int32
   missing_registration : @authmap.AuthMapAbsenceProof
 }
 
@@ -117,7 +122,7 @@ pub fn OpenWorldMissingSlotConflictVerified::registry_root(
 ///|
 pub fn OpenWorldMissingSlotConflictVerified::registered_count(
   self : OpenWorldMissingSlotConflictVerified,
-) -> Int {
+) -> Int32 {
   self.registered_count
 }
 
@@ -180,14 +185,14 @@ pub fn OpenWorldPveCentralReplayVerified::encounter_checkpoint_digest(
 ///|
 pub fn OpenWorldPveCentralReplayVerified::observer_approval_count(
   self : OpenWorldPveCentralReplayVerified,
-) -> Int {
+) -> Int32 {
   self.observer_approvals
 }
 
 ///|
 pub fn OpenWorldPveCentralReplayVerified::required_observer_approvals(
   self : OpenWorldPveCentralReplayVerified,
-) -> Int {
+) -> Int32 {
   self.required_observer_approvals
 }
 
@@ -201,7 +206,7 @@ pub fn OpenWorldPveCentralReplayVerified::cleared(
 ///|
 pub fn OpenWorldPveCentralReplayVerified::accepted_dodge_count(
   self : OpenWorldPveCentralReplayVerified,
-) -> Int {
+) -> Int32 {
   self.accepted_dodges
 }
 
@@ -229,7 +234,7 @@ pub fn OpenWorldPveCentralReplayVerified::verified_item_creations(
 ///|
 pub fn OpenWorldPveCentralReplayVerified::verified_item_creation_count(
   self : OpenWorldPveCentralReplayVerified,
-) -> Int {
+) -> Int32 {
   self.item_creations.length()
 }
 
@@ -299,12 +304,12 @@ priv struct OpenWorldAuditBoundaryMaterial {
   signed_anchor_seal_checkpoint : @checkpoint.SignedCheckpoint
   audit_transparency : @open_world.OpenWorldAuditTransparencyEnvelope
   game_manifest_digest : @bft.Digest
-  sample_numerator : Int
-  sample_denominator : Int
-  registered_count : Int
+  sample_numerator : Int32
+  sample_denominator : Int32
+  registered_count : Int32
   seed : String
   observers : Array[@attestation.Participant]
-  max_faults : Int
+  max_faults : Int32
 }
 
 ///|
@@ -601,7 +606,7 @@ pub fn verify_open_world_missing_slot_conflict_bundle(
   expected_audit_checkpoint_digest~ : @bft.Digest,
   expected_seal_checkpoint_digest~ : @bft.Digest,
   expected_encounter_checkpoint_digest~ : @bft.Digest,
-  expected_registration_index~ : Int,
+  expected_registration_index~ : Int32,
   limits~ : @wire.OpenWorldMissingSlotConflictWireLimits,
 ) -> OpenWorldMissingSlotConflictResult {
   let bundle = match

@@ -1,46 +1,52 @@
 ///|
 /// Participant intent for one prepared checkpoint.
+#derive(Eq, Debug)
 pub(all) enum AttestationChoice {
   Approve
   Challenge
-} derive(Eq, Debug)
+}
 
 ///|
 /// Domain separation for signatures over the same checkpoint digest.
 /// A general checkpoint approval cannot be replayed as a claim that the
 /// signer executed the deterministic game replay.
+#derive(Eq, Debug)
 pub(all) enum AttestationPurpose {
   CheckpointApproval
   ReplayWitness
-} derive(Eq, Debug)
+}
 
 ///|
 /// Statement authenticated by a participant signature.
+#derive(Eq, Debug)
 pub(all) struct Attestation {
   checkpoint_digest : @bft.Digest
   participant_id : String
   purpose : AttestationPurpose
   choice : AttestationChoice
-} derive(Eq, Debug)
+}
 
 ///|
 /// Signed participant statement and its canonical digest.
+#derive(Eq, Debug)
 pub(all) struct SignedAttestation {
   attestation : Attestation
   digest : @bft.Digest
   signature : @bft.Signature
   signer_key : @bft.PublicKey
-} derive(Eq, Debug)
+}
 
 ///|
 /// Trusted participant roster entry.
+#derive(Eq, Debug)
 pub(all) struct Participant {
   id : String
   key : @bft.PublicKey
-} derive(Eq, Debug)
+}
 
 ///|
 /// Reason a participant record could not contribute to audit evidence.
+#derive(Eq, Debug)
 pub(all) enum EvidenceAlertKind {
   InvalidRoster
   HashMismatch
@@ -50,22 +56,24 @@ pub(all) enum EvidenceAlertKind {
   WrongCheckpoint
   WrongPurpose
   Equivocation
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct EvidenceAlert {
   kind : EvidenceAlertKind
   participant_id : String
   digest : @bft.Digest
   detail : String
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum EvidenceDeliveryResult {
   Accepted
   Duplicate
   Rejected(EvidenceAlert)
-} derive(Eq, Debug)
+}
 
 ///|
 /// Sanitized input accepted by the proof-checked audit policy.
@@ -86,8 +94,8 @@ pub struct EvidenceCollector {
 /// checkpoint session manifest.
 pub struct ReplayWitnessCollector {
   evidence : EvidenceCollector
-  witness_count : Int
-  max_faults : Int
+  witness_count : Int32
+  max_faults : Int32
   referee_key : @bft.PublicKey
 }
 
@@ -105,21 +113,23 @@ pub(all) enum ReplayWitnessCollectorBuildResult {
 ///|
 /// Opaque certificate issued only after an `n - f` quorum of authenticated
 /// replay-witness signatures over a referee-verified checkpoint.
+#derive(Eq, Debug)
 pub struct WitnessReplayCertificate {
   checkpoint_digest : @bft.Digest
   referee_key : @bft.PublicKey
-  witness_count : Int
-  max_faults : Int
-  approval_count : Int
-} derive(Eq, Debug)
+  witness_count : Int32
+  max_faults : Int32
+  approval_count : Int32
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum ReplayWitnessCertificationResult {
   WitnessCertified(WitnessReplayCertificate)
   WitnessCheckpointMismatch
   WitnessRefereeMismatch
-  WitnessQuorumPending(Int, Int)
-} derive(Eq, Debug)
+  WitnessQuorumPending(Int32, Int32)
+}
 
 ///|
 /// Capability proving that the authority-signed checkpoint and the collector's

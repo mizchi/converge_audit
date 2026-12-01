@@ -13,26 +13,28 @@ pub fn canonical_leaf_payload(String) -> String
 
 pub fn canonical_node_payload(@converge_audit.Digest, @converge_audit.Digest) -> String
 
-pub fn canonical_root_payload(Int, @converge_audit.Digest) -> String
+pub fn canonical_root_payload(Int32, @converge_audit.Digest) -> String
 
 pub fn verify_inclusion(&@converge_audit.Hasher, String, @converge_audit.Digest, MerkleProof) -> Bool
 
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub(all) struct MerkleProof {
-  leaf_index : Int
-  leaf_count : Int
+  leaf_index : Int32
+  leaf_count : Int32
   path : Array[MerkleStep]
-} derive(Eq, @debug.Debug)
+}
 pub fn MerkleProof::equal(Self, Self) -> Bool
 pub fn MerkleProof::not_equal(Self, Self) -> Bool
 pub fn MerkleProof::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum MerkleStep {
   SiblingLeft(@converge_audit.Digest)
   SiblingRight(@converge_audit.Digest)
-} derive(Eq, @debug.Debug)
+}
 pub fn MerkleStep::equal(Self, Self) -> Bool
 pub fn MerkleStep::not_equal(Self, Self) -> Bool
 pub fn MerkleStep::to_repr(Self) -> @debug.Repr
@@ -43,8 +45,8 @@ pub struct MerkleTree {
   root_digest : @converge_audit.Digest
 }
 pub fn MerkleTree::build(&@converge_audit.Hasher, Array[String]) -> Self
-pub fn MerkleTree::leaf_count(Self) -> Int
-pub fn MerkleTree::proof(Self, Int) -> MerkleProof?
+pub fn MerkleTree::leaf_count(Self) -> Int32
+pub fn MerkleTree::proof(Self, Int32) -> MerkleProof?
 pub fn MerkleTree::root(Self) -> @converge_audit.Digest
 
 // Type aliases

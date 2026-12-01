@@ -1,20 +1,22 @@
 ///|
-const INVENTORY_LINEAGE_WIRE_VERSION : Int = 2
+const INVENTORY_LINEAGE_WIRE_VERSION : Int32 = 2
 
 ///|
 /// Current checkpoint membership plus a bounded authenticated lineage suffix.
+#derive(Eq, Debug)
 pub(all) struct InventoryLineageProofBundle {
   listing : InventoryListingProofBundle
   lineage : @inventory.AssetLineageSlice
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct InventoryLineageWireLimits {
-  max_bundle_bytes : Int
-  max_transfers : Int
-  max_owner_bindings : Int
+  max_bundle_bytes : Int32
+  max_transfers : Int32
+  max_owner_bindings : Int32
   listing_limits : InventoryListingWireLimits
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn InventoryLineageWireLimits::default() -> InventoryLineageWireLimits {
@@ -27,16 +29,17 @@ pub fn InventoryLineageWireLimits::default() -> InventoryLineageWireLimits {
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum InventoryLineageWireError {
-  InventoryLineageWireInputTooLarge(Int, Int)
-  InventoryLineageWireTransfersTooMany(Int, Int)
-  InventoryLineageWireOwnerBindingsTooMany(Int, Int)
-  InventoryLineageWireUnsupportedVersion(Int)
+  InventoryLineageWireInputTooLarge(Int32, Int32)
+  InventoryLineageWireTransfersTooMany(Int32, Int32)
+  InventoryLineageWireOwnerBindingsTooMany(Int32, Int32)
+  InventoryLineageWireUnsupportedVersion(Int32)
   InventoryLineageWireNonCanonicalEncoding
   InventoryLineageWireMalformedCbor
   InventoryLineageWireCodecRefused(OpenWorldAuditWireError)
   InventoryLineageWireListingRefused(InventoryListingWireError)
-} derive(Eq, Debug)
+}
 
 ///|
 fn encode_asset_lineage_anchor(
@@ -177,8 +180,8 @@ fn decode_signed_asset_lineage_transfer(
 ///|
 fn encode_authenticated_asset_lineage_transfer(
   entry : @inventory.AuthenticatedAssetLineageTransfer,
-  sender_binding_index : Int,
-  recipient_binding_index : Int,
+  sender_binding_index : Int32,
+  recipient_binding_index : Int32,
 ) -> @cbor.CborValue {
   @cbor.CborValue::Array([
     encode_signed_asset_lineage_transfer(entry.signed_transfer),
@@ -213,7 +216,7 @@ fn decode_authenticated_asset_lineage_transfer(
 fn inventory_lineage_binding_index(
   bindings : Array[@inventory.SignedAssetOwnerKeyBinding],
   binding : @inventory.SignedAssetOwnerKeyBinding,
-) -> Int {
+) -> Int32 {
   for index, candidate in bindings {
     if candidate == binding {
       return index

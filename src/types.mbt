@@ -1,14 +1,17 @@
 ///|
 /// Content-addressed hash digest of an event.
-pub(all) struct Digest(String) derive(Eq, Compare, Hash, Debug)
+#derive(Eq, Compare, Hash, Debug)
+pub(all) struct Digest(String)
 
 ///|
 /// Cryptographic signature over a digest.
-pub(all) struct Signature(String) derive(Eq, Debug)
+#derive(Eq, Debug)
+pub(all) struct Signature(String)
 
 ///|
 /// Public key identifying a peer for signature verification.
-pub(all) struct PublicKey(String) derive(Eq, Hash, Debug)
+#derive(Eq, Hash, Debug)
+pub(all) struct PublicKey(String)
 
 ///|
 /// An event wrapped with cryptographic authentication.
@@ -25,15 +28,17 @@ pub(all) struct SignedEvent {
 ///|
 /// Capability minted only after session, hash, roster, signature, equivocation,
 /// and causal-dependency validation succeeds.
+#derive(Eq, Debug)
 pub struct AuthenticatedEvent {
   session_id : String
   digest : Digest
   author_key : PublicKey
   event : @types.Event
-} derive(Eq, Debug)
+}
 
 ///|
 /// Kind of audit validation failure detected.
+#derive(Eq, Debug)
 pub(all) enum AuditAlertKind {
   SessionMismatch
   UnknownPeer
@@ -43,21 +48,23 @@ pub(all) enum AuditAlertKind {
   HashMismatch
   InvalidSignature
   MissingDependency
-} derive(Eq, Debug)
+}
 
 ///|
 /// Report of a rejected or conflicting event.
+#derive(Eq, Debug)
 pub(all) struct AuditAlert {
   kind : AuditAlertKind
   peer : @types.PeerId
   digest : Digest
   detail : String
-} derive(Eq, Debug)
+}
 
 ///|
 /// Result of attempting to deliver a signed event through the audit adapter.
+#derive(Eq, Debug)
 pub(all) enum DeliveryResult {
   Accepted(AuthenticatedEvent)
   Buffered
   Rejected(AuditAlert)
-} derive(Eq, Debug)
+}

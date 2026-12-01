@@ -75,7 +75,7 @@ export class SqliteEncounterGenerations {
     if (!isTime(expected) || expected === Number.MAX_SAFE_INTEGER) throw new Error("invalid expected generation");
     // Lazy initialization is required by the generated worker's random module.
     const { audit_encounter_generation_roll_allowed: guard, audit_encounter_recovery_forget_allowed: forgetAllowed } =
-      await import("../../../../_build/js/release/build/x/game_audit/worker/worker.js");
+      await import("../../../../_build/js/release/build/mizchi/converge_audit/x/game_audit/worker/worker.js");
     const current = this.current(unit); const previous = this.seal(unit);
     if (current === expected + 1 && previous?.statement.generation === expected) return previous;
     const rows = this.rows(unit);

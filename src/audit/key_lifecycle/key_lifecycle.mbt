@@ -1,4 +1,5 @@
 ///|
+#derive(Eq, Debug)
 pub(all) enum HistoricalKeyAdmissionDecision {
   AdmitHistoricalKey
   RejectHistoricalKeyMetadata
@@ -9,7 +10,7 @@ pub(all) enum HistoricalKeyAdmissionDecision {
   RejectHistoricalKeyRevokedAtIssuance
   RejectHistoricalKeyScheme
   RejectHistoricalKeySignature
-} derive(Eq, Debug)
+}
 
 ///|
 /// Pure admission rule for a signature whose exact historical key record has
@@ -18,14 +19,14 @@ pub(all) enum HistoricalKeyAdmissionDecision {
 /// only to reject a statement from the future.
 pub fn classify_historical_key_admission(
   key_binding_matches~ : Bool,
-  key_version~ : Int,
-  key_valid_from_ms~ : Int,
-  key_valid_until_ms~ : Int,
+  key_version~ : Int32,
+  key_valid_from_ms~ : Int32,
+  key_valid_until_ms~ : Int32,
   key_revoked~ : Bool,
-  key_revoked_at_ms~ : Int,
-  statement_issued_at_ms~ : Int,
-  verification_time_ms~ : Int,
-  max_clock_skew_ms~ : Int,
+  key_revoked_at_ms~ : Int32,
+  statement_issued_at_ms~ : Int32,
+  verification_time_ms~ : Int32,
+  max_clock_skew_ms~ : Int32,
   scheme_supported~ : Bool,
   signature_valid~ : Bool,
 ) -> HistoricalKeyAdmissionDecision where {

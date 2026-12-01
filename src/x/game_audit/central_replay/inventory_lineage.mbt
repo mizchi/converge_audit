@@ -1,24 +1,27 @@
 ///|
+#derive(Eq, Debug)
 pub(all) enum InventoryLineageCentralRefusal {
   InventoryLineageWireRefused(@wire.InventoryLineageWireError)
   InventoryLineageListingRefused(InventoryListingCentralRefusal)
   InventoryLineageVerificationRefused(@inventory.AssetLineageRefusal)
-} derive(Eq, Debug)
+}
 
 ///|
 /// Capability produced only when the bounded suffix and the current
 /// checkpoint-authenticated inventory record terminate at the same lineage
 /// root.
+#derive(Eq, Debug)
 pub struct InventoryLineageCentralVerified {
   listing : InventoryListingCentralVerified
   lineage : @inventory.VerifiedAssetLineageSlice
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum InventoryLineageCentralResult {
   InventoryLineageCentralVerified(InventoryLineageCentralVerified)
   InventoryLineageCentralRefused(InventoryLineageCentralRefusal)
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn InventoryLineageCentralVerified::asset_id(
@@ -44,7 +47,7 @@ pub fn InventoryLineageCentralVerified::checkpoint_digest(
 ///|
 pub fn InventoryLineageCentralVerified::transfer_count(
   self : InventoryLineageCentralVerified,
-) -> Int {
+) -> Int32 {
   self.lineage.transfer_count()
 }
 

@@ -215,8 +215,8 @@ test "central lineage proof rejects an omitted slice" {
     }) {
     InventoryLineageCentralRefused(
       InventoryLineageVerificationRefused(
-        @inventory.AssetLineageRefusal::MissingAssetLineageTransfers
-      )
+        @inventory.AssetLineageRefusal::MissingAssetLineageTransfers,
+      ),
     ) => ()
     _ => fail("central verifier accepted missing lineage evidence")
   }
@@ -226,8 +226,8 @@ test "central lineage proof rejects an omitted slice" {
 fn verify_inventory_listing_fixture(
   fixture : InventoryListingCentralFixture,
   bundle : @wire.InventoryListingProofBundle,
-  seller_id? : String = "bob",
-  origin? : @market.ItemReceipt = fixture.origin,
+  seller_id~ : String = "bob",
+  origin~ : @market.ItemReceipt = fixture.origin,
 ) -> @central_replay.InventoryListingCentralResult {
   @central_replay.verify_inventory_listing_proof_bundle(
     @bft.FnvHasher::new(),
@@ -463,7 +463,7 @@ fn inventory_checkpoint_central_fixture() -> InventoryCheckpointCentralFixture r
 ///|
 fn verify_inventory_checkpoint_fixture(
   fixture : InventoryCheckpointCentralFixture,
-  expected_assets? : Array[@central_replay.ExpectedInventoryCheckpointAsset] = fixture.expected_assets,
+  expected_assets~ : Array[@central_replay.ExpectedInventoryCheckpointAsset] = fixture.expected_assets,
 ) -> @central_replay.InventoryCheckpointCentralResult {
   @central_replay.verify_inventory_checkpoint_proof_bundle(
     @bft.FnvHasher::new(),
@@ -504,7 +504,7 @@ test "central multi-asset checkpoint rejects one stale or revoked member" {
   stale[1] = { ..stale[1], current_version: 1, }
   match verify_inventory_checkpoint_fixture(fixture, expected_assets=stale) {
     InventoryCheckpointCentralRefused(
-      InventoryCheckpointAssetHeadVersionMismatch(1)
+      InventoryCheckpointAssetHeadVersionMismatch(1),
     ) => ()
     _ => fail("expected one stale asset to reject the whole checkpoint")
   }

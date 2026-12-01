@@ -1,26 +1,29 @@
 ///|
 /// Stable trust boundary shared by closures, checkpoints, outbox entries, and
 /// acknowledgments. Game-specific payloads stay outside this contract.
+#derive(Eq, Debug)
 pub(all) struct AuditBoundary {
-  protocol_version : Int
+  protocol_version : Int32
   purpose : String
   manifest_digest : @commitment.AuditDigest
   scope_id : String
   unit_id : String
-} derive(Eq, Debug)
+}
 
 ///|
 /// Game-adapter evidence from which the generic runtime may mint a trusted
 /// epoch-closure capability.
+#derive(Eq, Debug)
 pub(all) struct EpochClosureEvidence {
   boundary : AuditBoundary
-  epoch : Int
+  epoch : Int32
   roster_digest : @commitment.AuditDigest
   frontier_digest : @commitment.AuditDigest
   certificate_digest : @commitment.AuditDigest
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum EpochClosureRefusal {
   NonPositiveProtocolVersion
   EmptyPurpose
@@ -31,32 +34,36 @@ pub(all) enum EpochClosureRefusal {
   EmptyRosterDigest
   EmptyFrontierDigest
   EmptyCertificateDigest
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum EpochClosurePendingReason {
   MissingFrontierEvents
   UnderQuorum
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum EpochClosureConflictReason {
   EquivocationDetected
-} derive(Eq, Debug)
+}
 
 ///|
 /// Opaque proof token. Only `open_trusted_epoch_closure` can construct it.
+#derive(Eq, Debug)
 pub struct TrustedEpochClosure {
   evidence_value : EpochClosureEvidence
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum EpochClosureOpenResult {
   EpochClosureReady(TrustedEpochClosure)
   EpochClosurePending(EpochClosurePendingReason)
   EpochClosureConflict(EpochClosureConflictReason)
   EpochClosureRefused(EpochClosureRefusal)
-} derive(Eq, Debug)
+}
 
 ///|
 fn boundary_valid(boundary : AuditBoundary) -> Bool {
@@ -133,31 +140,34 @@ pub fn TrustedEpochClosure::evidence(
 }
 
 ///|
-pub fn TrustedEpochClosure::epoch(self : TrustedEpochClosure) -> Int {
+pub fn TrustedEpochClosure::epoch(self : TrustedEpochClosure) -> Int32 {
   self.evidence_value.epoch
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum CheckpointOutboxState {
   OutboxPending
-  OutboxInFlight(Int)
+  OutboxInFlight(Int32)
   OutboxAcknowledgedState
-} derive(Eq, Debug)
+}
 
 ///|
 /// Opaque outbox record. A storage adapter serializes this value and performs
 /// transaction/CAS; the transition logic remains pure.
+#derive(Eq, Debug)
 pub struct CheckpointOutboxEntry {
   boundary_value : AuditBoundary
   destination_id_value : String
-  epoch_value : Int
+  epoch_value : Int32
   checkpoint_digest_value : @commitment.AuditDigest
   canonical_envelope_value : String
-  created_order_value : Int
+  created_order_value : Int32
   state_value : CheckpointOutboxState
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum OutboxEntryRefusal {
   InvalidOutboxBoundary
   EmptyDestinationId
@@ -165,22 +175,23 @@ pub(all) enum OutboxEntryRefusal {
   EmptyCheckpointDigest
   EmptyCanonicalEnvelope
   NegativeCreatedOrder
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum CheckpointOutboxOpenResult {
   OutboxEntryReady(CheckpointOutboxEntry)
   OutboxEntryRefused(OutboxEntryRefusal)
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn open_checkpoint_outbox_entry(
   boundary~ : AuditBoundary,
   destination_id~ : String,
-  epoch~ : Int,
+  epoch~ : Int32,
   checkpoint_digest~ : @commitment.AuditDigest,
   canonical_envelope~ : String,
-  created_order~ : Int,
+  created_order~ : Int32,
 ) -> CheckpointOutboxOpenResult {
   if !boundary_valid(boundary) {
     OutboxEntryRefused(InvalidOutboxBoundary)
@@ -222,7 +233,7 @@ pub fn CheckpointOutboxEntry::destination_id(
 }
 
 ///|
-pub fn CheckpointOutboxEntry::epoch(self : CheckpointOutboxEntry) -> Int {
+pub fn CheckpointOutboxEntry::epoch(self : CheckpointOutboxEntry) -> Int32 {
   self.epoch_value
 }
 
@@ -243,7 +254,7 @@ pub fn CheckpointOutboxEntry::canonical_envelope(
 ///|
 pub fn CheckpointOutboxEntry::created_order(
   self : CheckpointOutboxEntry,
-) -> Int {
+) -> Int32 {
   self.created_order_value
 }
 
@@ -271,21 +282,23 @@ fn CheckpointOutboxEntry::with_state(
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum OutboxClaimRefusal {
   NegativeClaimTime
   NonPositiveLeaseDuration
   LeaseDeadlineOverflow
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum CheckpointOutboxClaimResult {
   OutboxClaimed(CheckpointOutboxEntry)
   OutboxNotRetryable
   OutboxClaimRefused(OutboxClaimRefusal)
-} derive(Eq, Debug)
+}
 
 ///|
-fn outbox_retryable_at(entry : CheckpointOutboxEntry, now_ms : Int) -> Bool {
+fn outbox_retryable_at(entry : CheckpointOutboxEntry, now_ms : Int32) -> Bool {
   match entry.state_value {
     OutboxPending => true
     OutboxInFlight(lease_expires_at_ms) => lease_expires_at_ms <= now_ms
@@ -298,8 +311,8 @@ fn outbox_retryable_at(entry : CheckpointOutboxEntry, now_ms : Int) -> Bool {
 /// value must be persisted with CAS before its bytes are sent.
 pub fn claim_checkpoint_outbox(
   entry : CheckpointOutboxEntry,
-  now_ms~ : Int,
-  lease_duration_ms~ : Int,
+  now_ms~ : Int32,
+  lease_duration_ms~ : Int32,
 ) -> CheckpointOutboxClaimResult {
   if now_ms < 0 {
     return OutboxClaimRefused(NegativeClaimTime)
@@ -318,10 +331,11 @@ pub fn claim_checkpoint_outbox(
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum CheckpointOutboxReleaseResult {
   OutboxReleased(CheckpointOutboxEntry)
   OutboxReleaseNoop
-} derive(Eq, Debug)
+}
 
 ///|
 /// Return an in-flight entry to pending after an explicit transport failure.
@@ -336,18 +350,20 @@ pub fn release_checkpoint_outbox(
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum RetrySelectionRefusal {
   NegativeSelectionTime
   InvalidSelectionBoundary
   EmptySelectionDestination
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum RetrySelectionResult {
-  RetrySelected(Int)
+  RetrySelected(Int32)
   NoRetryableCheckpoint
   RetrySelectionRefused(RetrySelectionRefusal)
-} derive(Eq, Debug)
+}
 
 ///|
 fn outbox_precedes(
@@ -370,7 +386,7 @@ pub fn select_oldest_retryable_checkpoint(
   entries : Array[CheckpointOutboxEntry],
   boundary~ : AuditBoundary,
   destination_id~ : String,
-  now_ms~ : Int,
+  now_ms~ : Int32,
 ) -> RetrySelectionResult {
   if now_ms < 0 {
     return RetrySelectionRefused(NegativeSelectionTime)
@@ -402,6 +418,7 @@ pub fn select_oldest_retryable_checkpoint(
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum CheckpointAckDecision {
   CheckpointAccepted
   CheckpointDuplicate
@@ -411,48 +428,53 @@ pub(all) enum CheckpointAckDecision {
   CheckpointStaleUnknown
   CheckpointBoundaryMismatch
   CheckpointRefused
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum OutboxAckRefusal {
   AckAuthorityMismatch
   AckBoundaryMismatch
   AckEpochMismatch
   AckDigestMismatch
   AckDecisionNotSuccessful
-} derive(Eq, Debug)
+}
 
 ///|
 /// Raw canonical ACK fields before signature or channel authentication.
+#derive(Eq, Debug)
 pub(all) struct CheckpointAckEvidence {
   boundary : AuditBoundary
   authority_id : String
-  epoch : Int
+  epoch : Int32
   checkpoint_digest : @commitment.AuditDigest
   decision : CheckpointAckDecision
-} derive(Eq, Debug)
+}
 
 ///|
 /// Opaque ACK capability. The transport adapter must authenticate the raw
 /// evidence before it can cross this boundary.
+#derive(Eq, Debug)
 pub struct AuthenticatedCheckpointAck {
   evidence_value : CheckpointAckEvidence
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum CheckpointAckRefusal {
   InvalidAckBoundary
   EmptyAckAuthorityId
   NegativeAckEpoch
   EmptyAckDigest
   AckAuthenticationFailed
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum CheckpointAckOpenResult {
   CheckpointAckReady(AuthenticatedCheckpointAck)
   CheckpointAckRefused(CheckpointAckRefusal)
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn open_authenticated_checkpoint_ack(
@@ -483,11 +505,12 @@ pub fn AuthenticatedCheckpointAck::evidence(
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum CheckpointOutboxAckResult {
   OutboxAcknowledged(CheckpointOutboxEntry)
   OutboxAlreadyAcknowledged
   OutboxAckRefused(OutboxAckRefusal)
-} derive(Eq, Debug)
+}
 
 ///|
 /// Complete an outbox entry only for an exact authenticated Accepted or

@@ -143,7 +143,7 @@ pub fn EvidenceCollector::evidence(self : EvidenceCollector) -> AuditEvidence {
 ///|
 fn EvidenceCollector::decide_with_replay_matches(
   self : EvidenceCollector,
-  required_approvals : Int,
+  required_approvals : Int32,
   authority~ : @audit.AuthorityVerdict,
   replay_matches~ : Bool,
 ) -> @audit.CheckpointDecision {
@@ -163,7 +163,7 @@ fn EvidenceCollector::decide_with_replay_matches(
 /// `finalize` additionally checks the verified authority key.
 pub fn EvidenceCollector::decide(
   self : EvidenceCollector,
-  required_approvals : Int,
+  required_approvals : Int32,
   authority~ : @audit.AuthorityVerdict,
   authority_key~ : @bft.PublicKey,
   replay_match~ : @replay.CheckpointReplayMatch?,
@@ -208,7 +208,7 @@ pub fn FinalizedCheckpoint::checkpoint(
 pub fn EvidenceCollector::finalize(
   self : EvidenceCollector,
   verified : @checkpoint.VerifiedCheckpoint,
-  required_approvals : Int,
+  required_approvals : Int32,
   replay_match~ : @replay.CheckpointReplayMatch?,
   witness_certificate? : WitnessReplayCertificate,
 ) -> CheckpointFinalizationResult {

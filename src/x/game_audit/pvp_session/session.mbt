@@ -6,6 +6,7 @@ pub struct PvpReplayWitnessSession {
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum PvpReplayWitnessSessionRefusal {
   ReplayCheckpointMismatch
   ReplayRefereeMismatch
@@ -15,7 +16,7 @@ pub(all) enum PvpReplayWitnessSessionRefusal {
   InvalidWitnessRoster
   RefereeIsWitness
   WitnessManifestMismatch
-} derive(Eq, Debug)
+}
 
 ///|
 pub(all) enum PvpReplayWitnessSessionBuildResult {
@@ -24,11 +25,12 @@ pub(all) enum PvpReplayWitnessSessionBuildResult {
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum PvpReplayWitnessSigningResult {
   PvpReplayWitnessSigned(@attestation.SignedAttestation)
   PvpReplayWitnessCheckpointMismatch
   PvpReplayWitnessRefereeMismatch
-} derive(Eq, Debug)
+}
 
 ///|
 fn map_collector_refusal(
@@ -56,7 +58,7 @@ pub fn prepare_pvp_replay_witness_session(
   resolution : @replay.PvpEpochResolution,
   referee_key~ : @bft.PublicKey,
   witnesses~ : Array[@attestation.Participant],
-  max_faults~ : Int,
+  max_faults~ : Int32,
 ) -> PvpReplayWitnessSessionBuildResult {
   let replay_match = resolution.replay_match()
   if replay_match.checkpoint_digest() != checkpoint.digest() {
@@ -115,7 +117,7 @@ pub fn PvpReplayWitnessSession::deliver(
 ///|
 pub fn PvpReplayWitnessSession::required_approvals(
   self : PvpReplayWitnessSession,
-) -> Int {
+) -> Int32 {
   self.collector.required_approvals()
 }
 

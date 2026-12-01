@@ -16,16 +16,17 @@ pub fn serialize_inventory_lineage_transition(InventoryLineageTransition) -> Str
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub(all) struct InventoryLineageTransition {
   asset_id : String
   origin_receipt_digest : @converge_audit.Digest
   from_owner : String
   to_owner : String
-  expected_version : Int
+  expected_version : Int32
   previous_event : @converge_audit.Digest
   source_event : @converge_audit.Digest
   previous_lineage_root : @converge_audit.Digest
-} derive(Eq, @debug.Debug)
+}
 pub fn InventoryLineageTransition::equal(Self, Self) -> Bool
 pub fn InventoryLineageTransition::not_equal(Self, Self) -> Bool
 pub fn InventoryLineageTransition::to_repr(Self) -> @debug.Repr

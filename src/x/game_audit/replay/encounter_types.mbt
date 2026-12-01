@@ -1,35 +1,40 @@
 ///|
 /// Rules that remain fixed for a complete multi-attack PvE encounter.
+#derive(Eq, Debug)
 pub(all) struct DungeonEncounterConfig {
   encounter_id : String
-  player_max_hp : Int
+  player_max_hp : Int32
   attack_rules : TelegraphDungeonConfig
-} derive(Eq, Debug)
+}
 
 ///|
 /// One authority-authored attack in the precommitted encounter plan.
+#derive(Eq, Debug)
 pub(all) struct DungeonEncounterAttack {
   attack : TelegraphedAttack
-  damage : Int
-} derive(Eq, Debug)
+  damage : Int32
+}
 
 ///|
 /// Exact authenticated evidence consumed for one planned attack.
+#derive(Eq, Debug)
 pub(all) struct DungeonAttackTranscript {
   attack_id : String
   telegraph : @bft.AuthenticatedEvent
   dodge_evidence : Array[DodgeEvidence]
-} derive(Eq, Debug)
+}
 
 ///|
 /// Public player state committed by the encounter checkpoint.
+#derive(Eq, Debug)
 pub(all) struct DungeonEncounterPlayerState {
   player_id : String
-  position_x : Int
-  hp : Int
-} derive(Eq, Debug)
+  position_x : Int32
+  hp : Int32
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum DungeonEncounterRefusal {
   InvalidEncounterConfiguration
   InvalidAttackPlan
@@ -43,11 +48,12 @@ pub(all) enum DungeonEncounterRefusal {
   CheckpointManifestMismatch
   CheckpointEventRootMismatch
   CheckpointPublicStateRootMismatch
-} derive(Eq, Debug)
+}
 
 ///|
 /// Deterministic replay result before an authority checkpoint is attached.
 /// Private fields prevent callers from forging its committed roots.
+#derive(Eq, Debug)
 pub struct DungeonEncounterCandidate {
   session : String
   authority : @bft.PublicKey
@@ -60,38 +66,42 @@ pub struct DungeonEncounterCandidate {
   survivors : Array[String]
   defeated : Array[String]
   equivocators : Array[String]
-  accepted_dodges : Int
+  accepted_dodges : Int32
   cleared : Bool
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum DungeonEncounterCandidateResult {
   CandidateReady(DungeonEncounterCandidate)
   Refused(DungeonEncounterRefusal)
-} derive(Eq, Debug)
+}
 
 ///|
 /// Checkpoint-bound capability. Loot authorization can only be derived from
 /// this type, never from an unfinalized candidate.
+#derive(Eq, Debug)
 pub struct DungeonEncounterResolution {
   candidate : DungeonEncounterCandidate
   checkpoint_digest : @bft.Digest
-} derive(Eq, Debug)
+}
 
 ///|
 /// Unforgeable evidence that a complete deterministic replay matched one
 /// verified checkpoint. The private field prevents callers from asserting a
 /// match with an unchecked Boolean.
+#derive(Eq, Debug)
 pub struct CheckpointReplayMatch {
   checkpoint_digest : @bft.Digest
   authority_key : @bft.PublicKey
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum DungeonEncounterFinalizeResult {
   EncounterFinalized(DungeonEncounterResolution)
   Refused(DungeonEncounterRefusal)
-} derive(Eq, Debug)
+}
 
 ///|
 /// Sealed asset kernel constructed only from a finalized encounter.
@@ -106,8 +116,8 @@ pub struct DungeonEncounterLootKernel {
 
 ///|
 priv struct DungeonAttackStep {
-  positions : Map[String, Int]
+  positions : Map[String, Int32]
   hit : Array[String]
   equivocators : Array[String]
-  accepted_dodges : Int
+  accepted_dodges : Int32
 }

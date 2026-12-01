@@ -14,11 +14,12 @@ pub fn raw_checkpoint_policy_for_mode(GameAuditMode) -> @audit.CheckpointPolicy
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub(all) enum GameAuditMode {
   CooperativePve
   AdversarialPvp
   OpenWorldEncounter
-} derive(Eq, @debug.Debug)
+}
 pub fn GameAuditMode::equal(Self, Self) -> Bool
 pub fn GameAuditMode::not_equal(Self, Self) -> Bool
 pub fn GameAuditMode::to_repr(Self) -> @debug.Repr

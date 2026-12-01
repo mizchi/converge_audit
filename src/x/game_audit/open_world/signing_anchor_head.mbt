@@ -3,7 +3,7 @@
 pub fn OpenWorldObserverSigningAnchorHeadTracker::new(
   initial : PublishedOpenWorldObserverSigningAnchor,
 ) -> OpenWorldObserverSigningAnchorHeadTracker {
-  let observed_checkpoints : Map[Int, @bft.Digest] = Map([])
+  let observed_checkpoints : Map[Int32, @bft.Digest] = Map([])
   observed_checkpoints[initial.log_epoch] = initial.publication_checkpoint_digest
   OpenWorldObserverSigningAnchorHeadTracker::{
     log_session_id: initial.log_session_id,
@@ -17,7 +17,7 @@ pub fn OpenWorldObserverSigningAnchorHeadTracker::new(
 ///|
 pub fn OpenWorldObserverSigningAnchorHeadTracker::current_epoch(
   self : OpenWorldObserverSigningAnchorHeadTracker,
-) -> Int {
+) -> Int32 {
   self.current_epoch
 }
 
@@ -45,7 +45,7 @@ pub fn OpenWorldObserverSigningAnchorHeadTracker::publisher_key(
 ///|
 pub fn OpenWorldObserverSigningAnchorHeadTracker::observed_checkpoint_count(
   self : OpenWorldObserverSigningAnchorHeadTracker,
-) -> Int {
+) -> Int32 {
   self.observed_checkpoints.length()
 }
 
@@ -54,7 +54,7 @@ fn open_world_observer_signing_anchor_fork(
   kind : OpenWorldObserverSigningAnchorForkKind,
   tracker : OpenWorldObserverSigningAnchorHeadTracker,
   incoming : PublishedOpenWorldObserverSigningAnchor,
-  accepted_epoch : Int,
+  accepted_epoch : Int32,
   accepted_checkpoint_digest : @bft.Digest,
 ) -> OpenWorldObserverSigningAnchorFork {
   OpenWorldObserverSigningAnchorFork::{
@@ -140,7 +140,7 @@ pub fn OpenWorldObserverSigningAnchorHeadTracker::deliver_batch(
   self : OpenWorldObserverSigningAnchorHeadTracker,
   incoming_heads : Array[PublishedOpenWorldObserverSigningAnchor],
 ) -> OpenWorldObserverSigningAnchorHeadBatchDelivery {
-  let planned_checkpoints : Map[Int, @bft.Digest] = Map([])
+  let planned_checkpoints : Map[Int32, @bft.Digest] = Map([])
   let mut planned_epoch = self.current_epoch
   let mut planned_digest = self.current_checkpoint_digest
   let mut planned_count = 0
@@ -246,7 +246,7 @@ pub fn OpenWorldObserverSigningAnchorFork::publisher_key(
 ///|
 pub fn OpenWorldObserverSigningAnchorFork::accepted_epoch(
   self : OpenWorldObserverSigningAnchorFork,
-) -> Int {
+) -> Int32 {
   self.accepted_epoch
 }
 
@@ -260,7 +260,7 @@ pub fn OpenWorldObserverSigningAnchorFork::accepted_checkpoint_digest(
 ///|
 pub fn OpenWorldObserverSigningAnchorFork::observed_epoch(
   self : OpenWorldObserverSigningAnchorFork,
-) -> Int {
+) -> Int32 {
   self.observed_epoch
 }
 
