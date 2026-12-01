@@ -16,7 +16,7 @@ options(
     "js": {
       "exports": [
         "audit_browser_sha256",
-        "audit_browser_merkle_root",
+        "audit_browser_merkle_root_js:audit_browser_merkle_root",
         "audit_browser_merkle_leaf_payload",
         "audit_browser_merkle_node_payload",
         "audit_browser_merkle_empty_payload",
@@ -24,7 +24,7 @@ options(
         "audit_browser_ed25519_public_key",
         "audit_browser_ed25519_sign",
         "audit_browser_ed25519_verify",
-        "audit_browser_replay_witness_session_manifest_statement",
+        "audit_browser_replay_witness_session_manifest_statement_js:audit_browser_replay_witness_session_manifest_statement",
         "audit_browser_inventory_origin_receipt_statement",
         "audit_browser_inventory_origin_lineage_statement",
         "audit_browser_inventory_lineage_transition_statement",

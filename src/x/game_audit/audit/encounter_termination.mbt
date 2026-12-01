@@ -8,8 +8,8 @@ pub fn encounter_termination_allowed(
   already_terminated : Bool,
   expire_requested : Bool,
   has_commitment : Bool,
-  now : Int,
-  commit_deadline : Int,
+  now : Int32,
+  commit_deadline : Int32,
 ) -> Bool where {
   proof_ensure: result => {
     encounter_termination_allowed_post(
@@ -34,8 +34,8 @@ pub fn encounter_termination_allowed(
 /// live encounter or bypass an evidence hold.
 pub fn encounter_terminal_cleanup_allowed(
   terminated : Bool,
-  now : Int,
-  retention_until : Int,
+  now : Int32,
+  retention_until : Int32,
   unresolved_reference : Bool,
 ) -> Bool where {
   proof_ensure: result => {

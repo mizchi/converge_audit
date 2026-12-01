@@ -6,17 +6,19 @@
 /// summarize the micro roots. Retention is independently tiered so old data can
 /// degrade from event-level replay to root-level evidence without changing the
 /// live checkpoint cadence.
+#derive(Eq, Debug)
 pub(all) struct CheckpointPolicy {
-  event_interval_ms : Int
-  micro_checkpoint_interval_ms : Int
-  macro_checkpoint_interval_ms : Int
-  event_retention_ms : Int
-  micro_checkpoint_retention_ms : Int
-  macro_checkpoint_retention_ms : Int
-} derive(Eq, Debug)
+  event_interval_ms : Int32
+  micro_checkpoint_interval_ms : Int32
+  macro_checkpoint_interval_ms : Int32
+  event_retention_ms : Int32
+  micro_checkpoint_retention_ms : Int32
+  macro_checkpoint_retention_ms : Int32
+}
 
 ///|
 /// First invalid boundary found while opening a checkpoint policy.
+#derive(Eq, Debug)
 pub(all) enum CheckpointPolicyError {
   NonPositiveEventInterval
   MicroCheckpointBeforeEvent
@@ -24,37 +26,41 @@ pub(all) enum CheckpointPolicyError {
   EventRetentionBeforeMacroCheckpoint
   MicroRetentionBeforeEventRetention
   MacroRetentionBeforeMicroRetention
-} derive(Eq, Debug)
+}
 
 ///|
 /// Capability proving that all interval and retention tiers are nested.
+#derive(Eq, Debug)
 pub struct VerifiedCheckpointPolicy {
   value : CheckpointPolicy
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum CheckpointPolicyOpenResult {
   Opened(VerifiedCheckpointPolicy)
   Refused(CheckpointPolicyError)
-} derive(Eq, Debug)
+}
 
 ///|
 /// Best evidence still retained for an event of a given age.
+#derive(Eq, Debug)
 pub(all) enum RetainedEvidenceLevel {
   EventLeaves
   MicroCheckpointRoots
   MacroCheckpointRoots
   EvidenceExpired
-} derive(Eq, Debug)
+}
 
 ///|
 /// Latency projection. `average_ms` assumes events are uniformly distributed
 /// inside a macro interval. `p99_upper_ms` is the full macro interval plus the
 /// supplied p99 validation latency; it is an engineering bound, not an SLA.
+#derive(Eq, Debug)
 pub(all) struct FinalityEstimate {
-  average_ms : Int
-  p99_upper_ms : Int
-} derive(Eq, Debug)
+  average_ms : Int32
+  p99_upper_ms : Int32
+}
 
 ///|
 /// Validate a raw policy and mint a capability only for nested, positive
@@ -96,12 +102,12 @@ pub fn open_checkpoint_policy(
 /// Primitive policy predicate shared by the runtime capability gate and the
 /// proof model.
 fn checkpoint_policy_fields_valid(
-  event_interval_ms : Int,
-  micro_checkpoint_interval_ms : Int,
-  macro_checkpoint_interval_ms : Int,
-  event_retention_ms : Int,
-  micro_checkpoint_retention_ms : Int,
-  macro_checkpoint_retention_ms : Int,
+  event_interval_ms : Int32,
+  micro_checkpoint_interval_ms : Int32,
+  macro_checkpoint_interval_ms : Int32,
+  event_retention_ms : Int32,
+  micro_checkpoint_retention_ms : Int32,
+  macro_checkpoint_retention_ms : Int32,
 ) -> Bool where {
   proof_ensure: result => {
     checkpoint_policy_fields_valid_post(
@@ -133,7 +139,7 @@ pub fn VerifiedCheckpointPolicy::policy(
 }
 
 ///|
-fn positive_ceil_div(numerator : Int, denominator : Int) -> Int {
+fn positive_ceil_div(numerator : Int32, denominator : Int32) -> Int32 {
   let quotient = numerator / denominator
   if numerator % denominator == 0 {
     quotient
@@ -145,7 +151,7 @@ fn positive_ceil_div(numerator : Int, denominator : Int) -> Int {
 ///|
 pub fn event_leaves_per_micro_checkpoint(
   policy : VerifiedCheckpointPolicy,
-) -> Int {
+) -> Int32 {
   positive_ceil_div(
     policy.value.micro_checkpoint_interval_ms,
     policy.value.event_interval_ms,
@@ -155,7 +161,7 @@ pub fn event_leaves_per_micro_checkpoint(
 ///|
 pub fn micro_checkpoints_per_macro_checkpoint(
   policy : VerifiedCheckpointPolicy,
-) -> Int {
+) -> Int32 {
   positive_ceil_div(
     policy.value.macro_checkpoint_interval_ms,
     policy.value.micro_checkpoint_interval_ms,
@@ -165,7 +171,7 @@ pub fn micro_checkpoints_per_macro_checkpoint(
 ///|
 pub fn event_leaves_per_macro_checkpoint(
   policy : VerifiedCheckpointPolicy,
-) -> Int {
+) -> Int32 {
   positive_ceil_div(
     policy.value.macro_checkpoint_interval_ms,
     policy.value.event_interval_ms,
@@ -175,7 +181,7 @@ pub fn event_leaves_per_macro_checkpoint(
 ///|
 /// Number of binary Merkle descent rounds required to isolate one event leaf
 /// inside a macro interval.
-pub fn dispute_bisection_rounds(policy : VerifiedCheckpointPolicy) -> Int {
+pub fn dispute_bisection_rounds(policy : VerifiedCheckpointPolicy) -> Int32 {
   for leaves = event_leaves_per_macro_checkpoint(policy), rounds = 0; leaves > 1; {
     continue positive_ceil_div(leaves, 2), rounds + 1
   } nobreak {
@@ -186,7 +192,7 @@ pub fn dispute_bisection_rounds(policy : VerifiedCheckpointPolicy) -> Int {
 ///|
 pub fn evidence_level_at_age(
   policy : VerifiedCheckpointPolicy,
-  age_ms : Int,
+  age_ms : Int32,
 ) -> RetainedEvidenceLevel {
   if age_ms < 0 {
     EvidenceExpired
@@ -204,14 +210,14 @@ pub fn evidence_level_at_age(
 ///|
 /// Primitive localization model. `-1` means that no evidence is retained.
 fn retained_localization_precision_ms(
-  event_interval_ms : Int,
-  micro_checkpoint_interval_ms : Int,
-  macro_checkpoint_interval_ms : Int,
-  event_retention_ms : Int,
-  micro_checkpoint_retention_ms : Int,
-  macro_checkpoint_retention_ms : Int,
-  age_ms : Int,
-) -> Int where {
+  event_interval_ms : Int32,
+  micro_checkpoint_interval_ms : Int32,
+  macro_checkpoint_interval_ms : Int32,
+  event_retention_ms : Int32,
+  micro_checkpoint_retention_ms : Int32,
+  macro_checkpoint_retention_ms : Int32,
+  age_ms : Int32,
+) -> Int32 where {
   proof_ensure: result => {
     retained_localization_precision_post(
       event_interval_ms, micro_checkpoint_interval_ms, macro_checkpoint_interval_ms,
@@ -243,8 +249,8 @@ fn retained_localization_precision_ms(
 /// Finest time interval that can still be isolated for evidence of `age_ms`.
 pub fn localization_precision_ms(
   policy : VerifiedCheckpointPolicy,
-  age_ms : Int,
-) -> Int? {
+  age_ms : Int32,
+) -> Int32? {
   let precision = retained_localization_precision_ms(
     policy.value.event_interval_ms,
     policy.value.micro_checkpoint_interval_ms,
@@ -263,9 +269,9 @@ pub fn localization_precision_ms(
 
 ///|
 fn average_finality_ms(
-  macro_checkpoint_interval_ms : Int,
-  mean_validation_ms : Int,
-) -> Int where {
+  macro_checkpoint_interval_ms : Int32,
+  mean_validation_ms : Int32,
+) -> Int32 where {
   proof_ensure: result => {
     average_finality_post(
       macro_checkpoint_interval_ms, mean_validation_ms, result,
@@ -281,9 +287,9 @@ fn average_finality_ms(
 
 ///|
 fn finality_upper_bound_ms(
-  macro_checkpoint_interval_ms : Int,
-  validation_latency_bound_ms : Int,
-) -> Int where {
+  macro_checkpoint_interval_ms : Int32,
+  validation_latency_bound_ms : Int32,
+) -> Int32 where {
   proof_ensure: result => {
     finality_upper_bound_post(
       macro_checkpoint_interval_ms, validation_latency_bound_ms, result,
@@ -303,8 +309,8 @@ fn finality_upper_bound_ms(
 /// estimate.
 pub fn estimate_finality(
   policy : VerifiedCheckpointPolicy,
-  mean_validation_ms~ : Int,
-  p99_validation_ms~ : Int,
+  mean_validation_ms~ : Int32,
+  p99_validation_ms~ : Int32,
 ) -> FinalityEstimate? {
   if mean_validation_ms < 0 || p99_validation_ms < mean_validation_ms {
     return None

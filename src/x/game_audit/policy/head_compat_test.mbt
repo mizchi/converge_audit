@@ -1,5 +1,5 @@
 ///|
-fn generic_head_code(decision : @audit.CheckpointHeadDecision) -> Int {
+fn generic_head_code(decision : @audit.CheckpointHeadDecision) -> Int32 {
   match decision {
     Advance => 0
     Duplicate => 1
@@ -14,7 +14,7 @@ fn generic_head_code(decision : @audit.CheckpointHeadDecision) -> Int {
 ///|
 fn game_head_code(
   decision : @game_audit.OpenWorldSigningAnchorHeadDecision,
-) -> Int {
+) -> Int32 {
   match decision {
     AdvanceSigningAnchorHead => 0
     DuplicateSigningAnchorHead => 1

@@ -1,22 +1,24 @@
 ///|
 /// Typed durable effect produced by deterministic game replay.
+#derive(Eq, Debug)
 pub(all) enum AssetEffect {
   Create(
     asset_id~ : String,
     recipient_id~ : String,
     item_type~ : String,
-    quantity~ : Int,
-    output_index~ : Int
+    quantity~ : Int32,
+    output_index~ : Int32,
   )
   Transfer(
     asset_id~ : String,
     from_owner~ : String,
     to_owner~ : String,
-    expected_version~ : Int
+    expected_version~ : Int32,
   )
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum AssetEffectValidation {
   EffectValid
   MissingAssetId
@@ -27,7 +29,7 @@ pub(all) enum AssetEffectValidation {
   MissingOwner
   SameOwner
   InvalidExpectedVersion
-} derive(Eq, Debug)
+}
 
 ///|
 pub trait AssetReplayKernel {
@@ -52,84 +54,94 @@ pub struct ReplayEngine {
 ///|
 /// Capability minted only after the configured replay kernel accepts an exact
 /// typed effect for an authenticated source event.
+#derive(Eq, Debug)
 pub struct ReplayedAssetEffect {
   source : @bft.AuthenticatedEvent
   manifest : @bft.Digest
   effect : AssetEffect
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum ReplayRefusal {
   SessionMismatch
   InvalidEffect
   InvalidManifest
   KernelRejected
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum ReplayResult {
   Replayed(ReplayedAssetEffect)
   Refused(ReplayRefusal)
-} derive(Eq, Debug)
+}
 
 ///|
 /// Integer-tick rules for the minimal telegraphed-attack replay kernel.
 /// Rendering frame rate and interpolation are intentionally outside this type.
+#derive(Eq, Debug)
 pub(all) struct TelegraphDungeonConfig {
-  min_reaction_ticks : Int
-  max_backdate_ticks : Int
-  max_dodge_distance : Int
-  arena_min_x : Int
-  arena_max_x : Int
+  min_reaction_ticks : Int32
+  max_backdate_ticks : Int32
+  max_dodge_distance : Int32
+  arena_min_x : Int32
+  arena_max_x : Int32
   loot_item_type : String
-} derive(Eq, Debug)
+}
 
 ///|
 /// Roster-bound player and the position committed at encounter start.
+#derive(Eq, Debug)
 pub(all) struct DungeonPlayer {
   player_id : String
   public_key : @bft.PublicKey
-  initial_x : Int
-} derive(Eq, Debug)
+  initial_x : Int32
+}
 
 ///|
 /// Authority-authored attack whose response window is visible before resolve.
+#derive(Eq, Debug)
 pub(all) struct TelegraphedAttack {
   attack_id : String
-  visible_tick : Int
-  resolve_tick : Int
-  center_x : Int
-  radius : Int
-} derive(Eq, Debug)
+  visible_tick : Int32
+  resolve_tick : Int32
+  center_x : Int32
+  radius : Int32
+}
 
 ///|
 /// Player-authored input. `client_tick` is never trusted on its own: replay
 /// also requires an authority receipt with a bounded later tick.
+#derive(Eq, Debug)
 pub(all) struct DodgeIntent {
   attack_id : String
   player_id : String
   telegraph_digest : @bft.Digest
-  client_tick : Int
-  to_x : Int
-} derive(Eq, Debug)
+  client_tick : Int32
+  to_x : Int32
+}
 
 ///|
 /// Authority observation of a particular authenticated input.
+#derive(Eq, Debug)
 pub(all) struct DodgeReceipt {
   input_digest : @bft.Digest
-  received_tick : Int
-} derive(Eq, Debug)
+  received_tick : Int32
+}
 
 ///|
 /// Complete evidence for one dodge: player input plus authority receipt.
+#derive(Eq, Debug)
 pub(all) struct DodgeEvidence {
   input : @bft.AuthenticatedEvent
   receipt : @bft.AuthenticatedEvent
   intent : DodgeIntent
   observed : DodgeReceipt
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum DungeonReplayRefusal {
   InvalidConfiguration
   InvalidRoster
@@ -139,11 +151,12 @@ pub(all) enum DungeonReplayRefusal {
   CheckpointSessionMismatch
   CheckpointManifestMismatch
   CheckpointEventRootMismatch
-} derive(Eq, Debug)
+}
 
 ///|
 /// Replay output is a capability: its fields are private, so only the replay
 /// function can produce a resolution that can later construct a loot kernel.
+#derive(Eq, Debug)
 pub struct DungeonResolution {
   session : String
   authority : @bft.PublicKey
@@ -153,14 +166,15 @@ pub struct DungeonResolution {
   survivors : Array[String]
   hit : Array[String]
   equivocators : Array[String]
-  accepted_dodges : Int
-} derive(Eq, Debug)
+  accepted_dodges : Int32
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum DungeonReplayResult {
   Resolved(DungeonResolution)
   Refused(DungeonReplayRefusal)
-} derive(Eq, Debug)
+}
 
 ///|
 /// Sealed asset kernel constructed only from a replay-produced resolution.

@@ -1,35 +1,40 @@
 ///|
 /// Application-neutral choice over one opaque subject digest.
+#derive(Eq, Debug)
 pub(all) enum VoteChoice {
   ApproveChoice
   ChallengeChoice
-} derive(Eq, Debug)
+}
 
 ///|
 /// Domain-separated statement. `domain` is owned by the application protocol;
 /// the collector only requires exact equality with its configured domain.
+#derive(Eq, Debug)
 pub(all) struct VoteStatement {
   subject_digest : @bft.Digest
   member_id : String
   domain : String
   choice : VoteChoice
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct SignedVote {
   statement : VoteStatement
   digest : @bft.Digest
   signature : @bft.Signature
   signer_key : @bft.PublicKey
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct QuorumMember {
   member_id : String
   member_key : @bft.PublicKey
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum VoteAlertKind {
   VoteInvalidRoster
   VoteHashMismatch
@@ -39,22 +44,24 @@ pub(all) enum VoteAlertKind {
   VoteWrongSubject
   VoteWrongDomain
   VoteEquivocation
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct VoteAlert {
   kind : VoteAlertKind
   member_id : String
   digest : @bft.Digest
   detail : String
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum VoteDeliveryResult {
   VoteAccepted
   VoteDuplicate
   VoteRejected(VoteAlert)
-} derive(Eq, Debug)
+}
 
 ///|
 /// Sanitized evidence produced only from authenticated, roster-bound votes.
@@ -72,7 +79,7 @@ pub struct VoteCollector {
   subject_digest_value : @bft.Digest
   domain_value : String
   member_keys : Map[String, @bft.PublicKey]
-  member_indices : Map[String, Int]
+  member_indices : Map[String, Int32]
   votes : Array[@quorum_vote.ParticipantVote]
   roster_valid_value : Bool
 }
@@ -130,7 +137,7 @@ pub fn VoteCollector::new(
   members : Array[QuorumMember],
 ) -> VoteCollector {
   let member_keys : Map[String, @bft.PublicKey] = Map([])
-  let member_indices : Map[String, Int] = Map([])
+  let member_indices : Map[String, Int32] = Map([])
   let used_keys : Map[String, Bool] = Map([])
   let mut roster_valid = subject_digest.0 != "" && domain != ""
   for index, roster_entry in members {

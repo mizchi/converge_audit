@@ -1,9 +1,9 @@
 ///|
 fn authenticated_effect_event(
   effect : @replay.AssetEffect,
-  session_id? : String = "dungeon-42",
-  counter? : Int = 0,
-  signer_name? : String = "game-server",
+  session_id~ : String = "dungeon-42",
+  counter~ : Int32 = 0,
+  signer_name~ : String = "game-server",
 ) -> @bft.AuthenticatedEvent raise Error {
   let adapter = @bft.AuditAdapter::new(
     @bft.FnvHasher::new(),
@@ -29,9 +29,9 @@ fn authenticated_effect_event(
 
 ///|
 fn create_effect(
-  asset_id? : String = "asset-1",
-  recipient_id? : String = "alice",
-  quantity? : Int = 1,
+  asset_id~ : String = "asset-1",
+  recipient_id~ : String = "alice",
+  quantity~ : Int32 = 1,
 ) -> @replay.AssetEffect {
   @replay.AssetEffect::Create(
     asset_id~,
@@ -43,7 +43,7 @@ fn create_effect(
 }
 
 ///|
-fn replay_engine(session_id? : String = "dungeon-42") -> @replay.ReplayEngine {
+fn replay_engine(session_id~ : String = "dungeon-42") -> @replay.ReplayEngine {
   let kernel = @replay.CanonicalAssetKernel::new(
     @bft.FnvHasher::new(),
     effect_author=@bft.PublicKey("game-server"),

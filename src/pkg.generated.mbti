@@ -33,16 +33,18 @@ pub fn AuditAdapter::sign(Self, &Signer, @types.Event, Array[Digest]) -> SignedE
 pub fn AuditAdapter::take_flushed(Self) -> Array[AuthenticatedEvent]
 pub fn AuditAdapter::take_flushed_alerts(Self) -> Array[AuditAlert]
 
+#derive(Eq, @debug.Debug)
 pub(all) struct AuditAlert {
   kind : AuditAlertKind
   peer : @types.PeerId
   digest : Digest
   detail : String
-} derive(Eq, @debug.Debug)
+}
 pub fn AuditAlert::equal(Self, Self) -> Bool
 pub fn AuditAlert::not_equal(Self, Self) -> Bool
 pub fn AuditAlert::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum AuditAlertKind {
   SessionMismatch
   UnknownPeer
@@ -52,17 +54,18 @@ pub(all) enum AuditAlertKind {
   HashMismatch
   InvalidSignature
   MissingDependency
-} derive(Eq, @debug.Debug)
+}
 pub fn AuditAlertKind::equal(Self, Self) -> Bool
 pub fn AuditAlertKind::not_equal(Self, Self) -> Bool
 pub fn AuditAlertKind::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct AuthenticatedEvent {
   session_id : String
   digest : Digest
   author_key : PublicKey
   event : @types.Event
-} derive(Eq, @debug.Debug)
+}
 pub fn AuthenticatedEvent::author_key(Self) -> PublicKey
 pub fn AuthenticatedEvent::digest(Self) -> Digest
 pub fn AuthenticatedEvent::equal(Self, Self) -> Bool
@@ -71,19 +74,21 @@ pub fn AuthenticatedEvent::not_equal(Self, Self) -> Bool
 pub fn AuthenticatedEvent::session_id(Self) -> String
 pub fn AuthenticatedEvent::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum DeliveryResult {
   Accepted(AuthenticatedEvent)
   Buffered
   Rejected(AuditAlert)
-} derive(Eq, @debug.Debug)
+}
 pub fn DeliveryResult::equal(Self, Self) -> Bool
 pub fn DeliveryResult::not_equal(Self, Self) -> Bool
 pub fn DeliveryResult::to_repr(Self) -> @debug.Repr
 
-pub(all) struct Digest(String) derive(Compare, Eq, Hash, @debug.Debug)
-pub fn Digest::compare(Self, Self) -> Int
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) struct Digest(String)
+pub fn Digest::compare(Self, Self) -> Int32
 pub fn Digest::equal(Self, Self) -> Bool
-pub fn Digest::hash(Self) -> Int
+pub fn Digest::hash(Self) -> Int32
 pub fn Digest::hash_combine(Self, @builtin.Hasher) -> Unit
 pub fn Digest::not_equal(Self, Self) -> Bool
 pub fn Digest::op_ge(Self, Self) -> Bool
@@ -115,14 +120,16 @@ pub fn MockVerifier::register(Self, PublicKey) -> Unit
 pub fn MockVerifier::verify(Self, PublicKey, Digest, Signature) -> Bool
 pub impl Verifier for MockVerifier
 
-pub(all) struct PublicKey(String) derive(Eq, Hash, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
+pub(all) struct PublicKey(String)
 pub fn PublicKey::equal(Self, Self) -> Bool
-pub fn PublicKey::hash(Self) -> Int
+pub fn PublicKey::hash(Self) -> Int32
 pub fn PublicKey::hash_combine(Self, @builtin.Hasher) -> Unit
 pub fn PublicKey::not_equal(Self, Self) -> Bool
 pub fn PublicKey::to_repr(Self) -> @debug.Repr
 
-pub(all) struct Signature(String) derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+pub(all) struct Signature(String)
 pub fn Signature::equal(Self, Self) -> Bool
 pub fn Signature::not_equal(Self, Self) -> Bool
 pub fn Signature::to_repr(Self) -> @debug.Repr

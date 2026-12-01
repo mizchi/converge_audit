@@ -166,7 +166,7 @@ test "open-world replay decoder enforces outer proof and nested replay budgets" 
       max_observers: 0,
     }) {
     Err(
-      @wire.OpenWorldPveReplayWireError::OpenWorldReplayObserversTooMany(1, 0)
+      @wire.OpenWorldPveReplayWireError::OpenWorldReplayObserversTooMany(1, 0),
     ) => ()
     _ => fail("expected open-world observer-budget refusal")
   }
@@ -178,8 +178,8 @@ test "open-world replay decoder enforces outer proof and nested replay budgets" 
     Err(
       @wire.OpenWorldPveReplayWireError::OpenWorldReplayObservationsTooMany(
         1,
-        0
-      )
+        0,
+      ),
     ) => ()
     _ => fail("expected open-world observation-budget refusal")
   }
@@ -206,8 +206,8 @@ test "open-world replay decoder enforces outer proof and nested replay budgets" 
     ) {
     Err(
       @wire.OpenWorldPveReplayWireError::OpenWorldReplayTransparencyCodecRefused(
-        @wire.OpenWorldAuditWireError::WireProofTooLong(1, 0)
-      )
+        @wire.OpenWorldAuditWireError::WireProofTooLong(1, 0),
+      ),
     ) => ()
     _ => fail("expected transparency proof-budget refusal")
   }
@@ -235,8 +235,8 @@ test "open-world replay decoder enforces outer proof and nested replay budgets" 
     }) {
     Err(
       @wire.OpenWorldPveReplayWireError::OpenWorldReplayPveCodecRefused(
-        @wire.PveReplayWireError::PveWirePlayersTooMany(1, 0)
-      )
+        @wire.PveReplayWireError::PveWirePlayersTooMany(1, 0),
+      ),
     ) => ()
     _ => fail("expected nested PvE player-budget refusal")
   }

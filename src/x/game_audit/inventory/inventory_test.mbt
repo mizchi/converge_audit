@@ -1,11 +1,11 @@
 ///|
 fn item(
-  asset_id? : String = "asset-1",
-  recipient_id? : String = "alice",
-  item_type? : String = "rare-sword",
-  quantity? : Int = 1,
-  source_event? : @bft.Digest = @bft.Digest("unauthenticated-source"),
-  output_index? : Int = 0,
+  asset_id~ : String = "asset-1",
+  recipient_id~ : String = "alice",
+  item_type~ : String = "rare-sword",
+  quantity~ : Int32 = 1,
+  source_event~ : @bft.Digest = @bft.Digest("unauthenticated-source"),
+  output_index~ : Int32 = 0,
 ) -> @market.ItemReceipt {
   { asset_id, recipient_id, item_type, quantity, source_event, output_index, }
 }
@@ -23,9 +23,9 @@ fn batch(
 ///|
 fn replayed_effect(
   effect : @replay.AssetEffect,
-  session_id? : String = "dungeon-42",
-  counter? : Int = 0,
-  effect_author? : String = "game-server",
+  session_id~ : String = "dungeon-42",
+  counter~ : Int32 = 0,
+  effect_author~ : String = "game-server",
 ) -> (@bft.AuthenticatedEvent, @replay.ReplayedAssetEffect) raise Error {
   let adapter = @bft.AuditAdapter::new(
     @bft.FnvHasher::new(),
@@ -60,14 +60,14 @@ fn replayed_effect(
 
 ///|
 fn replayed_item(
-  asset_id? : String = "asset-1",
-  recipient_id? : String = "alice",
-  item_type? : String = "rare-sword",
-  quantity? : Int = 1,
-  output_index? : Int = 0,
-  session_id? : String = "dungeon-42",
-  counter? : Int = 0,
-  effect_author? : String = "game-server",
+  asset_id~ : String = "asset-1",
+  recipient_id~ : String = "alice",
+  item_type~ : String = "rare-sword",
+  quantity~ : Int32 = 1,
+  output_index~ : Int32 = 0,
+  session_id~ : String = "dungeon-42",
+  counter~ : Int32 = 0,
+  effect_author~ : String = "game-server",
 ) -> (@market.ItemReceipt, @replay.ReplayedAssetEffect) raise Error {
   let effect = @replay.AssetEffect::Create(
     asset_id~,
@@ -97,13 +97,13 @@ fn replayed_item(
 
 ///|
 fn replayed_transfer(
-  asset_id? : String = "asset-1",
-  from_owner? : String = "alice",
-  to_owner? : String = "bob",
-  expected_version? : Int = 0,
-  session_id? : String = "dungeon-42",
-  counter? : Int = 1,
-  effect_author? : String = "game-server",
+  asset_id~ : String = "asset-1",
+  from_owner~ : String = "alice",
+  to_owner~ : String = "bob",
+  expected_version~ : Int32 = 0,
+  session_id~ : String = "dungeon-42",
+  counter~ : Int32 = 1,
+  effect_author~ : String = "game-server",
 ) -> (@inventory.AssetTransfer, @replay.ReplayedAssetEffect) raise Error {
   let effect = @replay.AssetEffect::Transfer(
     asset_id~,
@@ -146,12 +146,12 @@ fn plan_or_fail(
 fn finalized_plan(
   inventory : @inventory.InventoryIndex,
   plan : @inventory.InventoryPlan,
-  epoch : Int,
-  previous_override? : @bft.Digest? = None,
-  state_override? : @bft.Digest? = None,
-  delta_override? : @bft.Digest? = None,
-  session_override? : String? = None,
-  manifest_override? : @bft.Digest? = None,
+  epoch : Int32,
+  previous_override~ : @bft.Digest? = None,
+  state_override~ : @bft.Digest? = None,
+  delta_override~ : @bft.Digest? = None,
+  session_override~ : String? = None,
+  manifest_override~ : @bft.Digest? = None,
 ) -> @attestation.FinalizedCheckpoint raise Error {
   let hasher = @bft.FnvHasher::new()
   let verifier = @bft.MockVerifier::new()

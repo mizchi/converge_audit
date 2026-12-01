@@ -20,24 +20,26 @@ pub fn serialize_item_receipt(InventoryOrigin) -> String
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub(all) struct InventoryOrigin {
   asset_id : String
   recipient_id : String
   item_type : String
-  quantity : Int
+  quantity : Int32
   source_event : @converge_audit.Digest
-  output_index : Int
-} derive(Eq, @debug.Debug)
+  output_index : Int32
+}
 pub fn InventoryOrigin::equal(Self, Self) -> Bool
 pub fn InventoryOrigin::not_equal(Self, Self) -> Bool
 pub fn InventoryOrigin::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct InventoryOriginVerificationPlan {
   receipt_statement : String
   receipt_digest : @converge_audit.Digest
   lineage_statement : String
   lineage_root : @converge_audit.Digest
-} derive(Eq, @debug.Debug)
+}
 pub fn InventoryOriginVerificationPlan::equal(Self, Self) -> Bool
 pub fn InventoryOriginVerificationPlan::not_equal(Self, Self) -> Bool
 pub fn InventoryOriginVerificationPlan::to_repr(Self) -> @debug.Repr

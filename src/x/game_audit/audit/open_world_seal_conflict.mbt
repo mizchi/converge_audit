@@ -1,13 +1,14 @@
 ///|
 /// Result of checking whether an authority-sealed indexed encounter registry
 /// conflicts with an authority-signed encounter checkpoint.
+#derive(Eq, Debug)
 pub(all) enum OpenWorldSealConflictDecision {
   RegistryTruncated
   SlotSubstituted
   SlotMissing
   NoConflict
   InvalidEvidence
-} derive(Eq, Debug)
+}
 
 ///|
 /// Classify only cryptographically derived boundary and Merkle facts.
@@ -18,8 +19,8 @@ pub(all) enum OpenWorldSealConflictDecision {
 /// accuses the sealing authority.
 pub fn classify_open_world_seal_conflict(
   encounter_boundary_matches~ : Bool,
-  registration_index~ : Int,
-  registered_count~ : Int,
+  registration_index~ : Int32,
+  registered_count~ : Int32,
   missing_registration_present~ : Bool,
   missing_registration_matches~ : Bool,
   conflicting_inclusion_present~ : Bool,

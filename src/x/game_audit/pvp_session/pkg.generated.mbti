@@ -10,7 +10,7 @@ import {
 }
 
 // Values
-pub fn prepare_pvp_replay_witness_session(&@converge_audit.Hasher, &@converge_audit.Verifier, @checkpoint.PreparedCheckpoint, @replay.PvpEpochResolution, referee_key~ : @converge_audit.PublicKey, witnesses~ : Array[@attestation.Participant], max_faults~ : Int) -> PvpReplayWitnessSessionBuildResult
+pub fn prepare_pvp_replay_witness_session(&@converge_audit.Hasher, &@converge_audit.Verifier, @checkpoint.PreparedCheckpoint, @replay.PvpEpochResolution, referee_key~ : @converge_audit.PublicKey, witnesses~ : Array[@attestation.Participant], max_faults~ : Int32) -> PvpReplayWitnessSessionBuildResult
 
 pub fn sign_pvp_replay_witness(&@converge_audit.Hasher, &@converge_audit.Signer, @checkpoint.PreparedCheckpoint, @replay.PvpEpochResolution, referee_key~ : @converge_audit.PublicKey, witness_id~ : String, choice~ : @attestation.AttestationChoice) -> PvpReplayWitnessSigningResult
 
@@ -22,13 +22,14 @@ pub struct PvpReplayWitnessSession {
 }
 pub fn PvpReplayWitnessSession::certify(Self, @checkpoint.VerifiedCheckpoint) -> @attestation.ReplayWitnessCertificationResult
 pub fn PvpReplayWitnessSession::deliver(Self, @attestation.SignedAttestation) -> @attestation.EvidenceDeliveryResult
-pub fn PvpReplayWitnessSession::required_approvals(Self) -> Int
+pub fn PvpReplayWitnessSession::required_approvals(Self) -> Int32
 
 pub(all) enum PvpReplayWitnessSessionBuildResult {
   PvpWitnessSessionReady(PvpReplayWitnessSession)
   PvpWitnessSessionRefused(PvpReplayWitnessSessionRefusal)
 }
 
+#derive(Eq, @debug.Debug)
 pub(all) enum PvpReplayWitnessSessionRefusal {
   ReplayCheckpointMismatch
   ReplayRefereeMismatch
@@ -38,16 +39,17 @@ pub(all) enum PvpReplayWitnessSessionRefusal {
   InvalidWitnessRoster
   RefereeIsWitness
   WitnessManifestMismatch
-} derive(Eq, @debug.Debug)
+}
 pub fn PvpReplayWitnessSessionRefusal::equal(Self, Self) -> Bool
 pub fn PvpReplayWitnessSessionRefusal::not_equal(Self, Self) -> Bool
 pub fn PvpReplayWitnessSessionRefusal::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum PvpReplayWitnessSigningResult {
   PvpReplayWitnessSigned(@attestation.SignedAttestation)
   PvpReplayWitnessCheckpointMismatch
   PvpReplayWitnessRefereeMismatch
-} derive(Eq, @debug.Debug)
+}
 pub fn PvpReplayWitnessSigningResult::equal(Self, Self) -> Bool
 pub fn PvpReplayWitnessSigningResult::not_equal(Self, Self) -> Bool
 pub fn PvpReplayWitnessSigningResult::to_repr(Self) -> @debug.Repr

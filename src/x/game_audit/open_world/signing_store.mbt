@@ -45,7 +45,7 @@ pub fn OpenWorldInMemoryObserverSigningStore::root(
 ///|
 pub fn OpenWorldInMemoryObserverSigningStore::size(
   self : OpenWorldInMemoryObserverSigningStore,
-) -> Int {
+) -> Int32 {
   self.snapshot().size
 }
 
@@ -89,7 +89,7 @@ fn OpenWorldObserverSigningStorage::snapshot(
 ///|
 fn OpenWorldObserverSigningStorage::size(
   self : OpenWorldObserverSigningStorage,
-) -> Int {
+) -> Int32 {
   self.snapshot().size
 }
 

@@ -1,5 +1,5 @@
 ///|
-fn benchmark_map(size : Int) -> AuthenticatedMap {
+fn benchmark_map(size : Int32) -> AuthenticatedMap {
   let map = AuthenticatedMap::new(@bft.FnvHasher::new())
   for index in 0..<size {
     ignore(

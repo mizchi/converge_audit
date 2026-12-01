@@ -6,7 +6,7 @@ fn append_field(buffer : StringBuilder, value : String) -> Unit {
 }
 
 ///|
-fn audit_policy_valid(numerator : Int, denominator : Int) -> Bool {
+fn audit_policy_valid(numerator : Int32, denominator : Int32) -> Bool {
   denominator > 0 && numerator >= 0 && numerator <= denominator
 }
 
@@ -16,8 +16,8 @@ pub fn open_world_audit_manifest(
   hasher : &@bft.Hasher,
   game_manifest_digest~ : @bft.Digest,
   observer_manifest_digest~ : @bft.Digest,
-  sample_numerator~ : Int,
-  sample_denominator~ : Int,
+  sample_numerator~ : Int32,
+  sample_denominator~ : Int32,
 ) -> @bft.Digest {
   let buffer = StringBuilder()
   append_field(buffer, "open-world-audit-manifest-v3")
@@ -35,7 +35,7 @@ pub fn open_world_audit_manifest(
 pub fn open_world_anchor_seal_manifest(
   hasher : &@bft.Hasher,
   audit_manifest_digest~ : @bft.Digest,
-  registered_count~ : Int,
+  registered_count~ : Int32,
 ) -> @bft.Digest {
   let buffer = StringBuilder()
   append_field(buffer, "open-world-anchor-seal-manifest-v2")
@@ -49,7 +49,7 @@ pub fn open_world_anchor_seal_manifest(
 ///|
 /// Canonical Merkle payload for one encounter registration slot.
 pub fn open_world_encounter_anchor_payload(
-  registration_index : Int,
+  registration_index : Int32,
   encounter_digest : @bft.Digest,
 ) -> String {
   let buffer = StringBuilder()
@@ -62,7 +62,7 @@ pub fn open_world_encounter_anchor_payload(
 ///|
 /// Canonical authenticated-map key for one encounter registration slot.
 pub fn open_world_encounter_registration_key(
-  registration_index : Int,
+  registration_index : Int32,
 ) -> String {
   let buffer = StringBuilder()
   append_field(buffer, "open-world-encounter-registration-v1")
@@ -75,7 +75,7 @@ pub fn open_world_encounter_registration_key(
 pub fn open_world_audit_seed_commitment(
   hasher : &@bft.Hasher,
   world_id~ : String,
-  epoch~ : Int,
+  epoch~ : Int32,
   seed~ : String,
 ) -> @bft.Digest {
   let buffer = StringBuilder()
@@ -95,9 +95,9 @@ pub fn reveal_open_world_audit_epoch(
   anchor_seal : @checkpoint.VerifiedCheckpoint,
   game_manifest_digest~ : @bft.Digest,
   observer_manifest_digest~ : @bft.Digest,
-  sample_numerator~ : Int,
-  sample_denominator~ : Int,
-  registered_count~ : Int,
+  sample_numerator~ : Int32,
+  sample_denominator~ : Int32,
+  registered_count~ : Int32,
   seed~ : String,
 ) -> OpenWorldAuditEpochRevealResult {
   if !audit_policy_valid(sample_numerator, sample_denominator) {
@@ -229,7 +229,7 @@ pub fn RevealedOpenWorldAuditEpoch::observer_manifest_digest(
 ///|
 pub fn RevealedOpenWorldAuditEpoch::registered_count(
   self : RevealedOpenWorldAuditEpoch,
-) -> Int {
+) -> Int32 {
   self.registered_count
 }
 
@@ -449,7 +449,7 @@ pub fn OpenWorldSealConflict::encounter_digest(
 ///|
 pub fn OpenWorldSealConflict::registration_index(
   self : OpenWorldSealConflict,
-) -> Int {
+) -> Int32 {
   self.registration_index
 }
 
@@ -463,7 +463,7 @@ pub fn OpenWorldSealConflict::sealed_encounter_digest(
 ///|
 pub fn OpenWorldSealConflict::observer_approval_count(
   self : OpenWorldSealConflict,
-) -> Int? {
+) -> Int32? {
   self.observer_approval_count
 }
 
@@ -472,10 +472,10 @@ fn detect_open_world_seal_conflict_facts(
   hasher : &@bft.Hasher,
   audit_epoch : RevealedOpenWorldAuditEpoch,
   encounter_digest : @bft.Digest,
-  registration_index : Int,
+  registration_index : Int32,
   boundary_matches : Bool,
   source : OpenWorldSealConflictSource,
-  observer_approval_count : Int?,
+  observer_approval_count : Int32?,
   missing_registration : @authmap.AuthMapAbsenceProof?,
   sealed_encounter_digest : @bft.Digest?,
   conflicting_inclusion : @merkle.MerkleProof?,

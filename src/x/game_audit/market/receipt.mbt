@@ -1,15 +1,17 @@
 ///|
 /// Durable asset creation record committed by a checkpoint.
+#derive(Eq, Debug)
 pub(all) struct ItemReceipt {
   asset_id : String
   recipient_id : String
   item_type : String
-  quantity : Int
+  quantity : Int32
   source_event : @bft.Digest
-  output_index : Int
-} derive(Eq, Debug)
+  output_index : Int32
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum ItemReceiptValidation {
   ReceiptValid
   MissingAssetId
@@ -17,14 +19,15 @@ pub(all) enum ItemReceiptValidation {
   MissingItemType
   InvalidQuantity
   InvalidOutputIndex
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum ReceiptBatchError {
-  InvalidReceipt(Int, ItemReceiptValidation)
+  InvalidReceipt(Int32, ItemReceiptValidation)
   DuplicateAssetId(String)
-  DuplicateSourceOutput(Int)
-} derive(Eq, Debug)
+  DuplicateSourceOutput(Int32)
+}
 
 ///|
 pub(all) enum ReceiptBatchBuildResult {
@@ -33,15 +36,16 @@ pub(all) enum ReceiptBatchBuildResult {
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct ItemReceiptProof {
   receipt : ItemReceipt
   merkle_proof : @merkle.MerkleProof
-} derive(Eq, Debug)
+}
 
 ///|
 pub struct ReceiptBatch {
   receipts : Array[ItemReceipt]
-  asset_indices : Map[String, Int]
+  asset_indices : Map[String, Int32]
   tree : @merkle.MerkleTree
 }
 
@@ -101,7 +105,7 @@ pub fn build_receipt_batch(
   hasher : &@bft.Hasher,
   receipts : Array[ItemReceipt],
 ) -> ReceiptBatchBuildResult {
-  let asset_indices : Map[String, Int] = Map([])
+  let asset_indices : Map[String, Int32] = Map([])
   let source_outputs : Map[String, Bool] = Map([])
   let payloads : Array[String] = []
   for index, receipt in receipts {
@@ -133,7 +137,7 @@ pub fn ReceiptBatch::root(self : ReceiptBatch) -> @bft.Digest {
 }
 
 ///|
-pub fn ReceiptBatch::length(self : ReceiptBatch) -> Int {
+pub fn ReceiptBatch::length(self : ReceiptBatch) -> Int32 {
   self.receipts.length()
 }
 

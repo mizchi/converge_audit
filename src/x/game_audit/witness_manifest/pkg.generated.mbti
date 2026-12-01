@@ -7,17 +7,18 @@ import {
 }
 
 // Values
-pub fn replay_witness_session_manifest(&@converge_audit.Hasher, game_manifest_digest~ : @converge_audit.Digest, referee_key~ : @converge_audit.PublicKey, witnesses~ : Array[ReplayWitnessIdentity], max_faults~ : Int) -> @converge_audit.Digest
+pub fn replay_witness_session_manifest(&@converge_audit.Hasher, game_manifest_digest~ : @converge_audit.Digest, referee_key~ : @converge_audit.PublicKey, witnesses~ : Array[ReplayWitnessIdentity], max_faults~ : Int32) -> @converge_audit.Digest
 
-pub fn serialize_replay_witness_session_manifest(game_manifest_digest~ : @converge_audit.Digest, referee_key~ : @converge_audit.PublicKey, witnesses~ : Array[ReplayWitnessIdentity], max_faults~ : Int) -> String
+pub fn serialize_replay_witness_session_manifest(game_manifest_digest~ : @converge_audit.Digest, referee_key~ : @converge_audit.PublicKey, witnesses~ : Array[ReplayWitnessIdentity], max_faults~ : Int32) -> String
 
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub(all) struct ReplayWitnessIdentity {
   id : String
   key : @converge_audit.PublicKey
-} derive(Eq, @debug.Debug)
+}
 pub fn ReplayWitnessIdentity::equal(Self, Self) -> Bool
 pub fn ReplayWitnessIdentity::not_equal(Self, Self) -> Bool
 pub fn ReplayWitnessIdentity::to_repr(Self) -> @debug.Repr

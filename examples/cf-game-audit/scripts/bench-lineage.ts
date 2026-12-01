@@ -10,18 +10,18 @@ import {
 } from "../../player-local-runtime/crypto-backend";
 import type { VerifiedInventoryLineage } from "../src/moonbit";
 
-type FixtureModule = typeof import("../../../_build/js/release/build/x/game_audit/worker_fixture/worker_fixture.js");
-type RuntimeModule = typeof import("../../../_build/js/release/build/x/game_audit/worker/worker.js");
+type FixtureModule = typeof import("../../../_build/js/release/build/mizchi/converge_audit/x/game_audit/worker_fixture/worker_fixture.js");
+type RuntimeModule = typeof import("../../../_build/js/release/build/mizchi/converge_audit/x/game_audit/worker/worker.js");
 
 const fixtureAudit = await import(
   new URL(
-    "../../../_build/js/release/build/x/game_audit/worker_fixture/worker_fixture.js",
+    "../../../_build/js/release/build/mizchi/converge_audit/x/game_audit/worker_fixture/worker_fixture.js",
     import.meta.url,
   ).href
 ) as FixtureModule;
 const runtimeAudit = await import(
   new URL(
-    "../../../_build/js/release/build/x/game_audit/worker/worker.js",
+    "../../../_build/js/release/build/mizchi/converge_audit/x/game_audit/worker/worker.js",
     import.meta.url,
   ).href
 ) as RuntimeModule;

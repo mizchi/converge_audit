@@ -9,7 +9,7 @@ import type {
   VerificationKeyHistoryWire,
 } from "../../player-local-runtime/key-lifecycle";
 
-type AuditModule = typeof import("../../../_build/js/release/build/x/game_audit/worker/worker.js");
+type AuditModule = typeof import("../../../_build/js/release/build/mizchi/converge_audit/x/game_audit/worker/worker.js");
 
 let auditModule: AuditModule | undefined;
 
@@ -42,7 +42,7 @@ function moonBitNonNegativeInt(value: unknown): value is number {
 
 async function loadAuditModule(): Promise<AuditModule> {
   auditModule ??= await import(
-    "../../../_build/js/release/build/x/game_audit/worker/worker.js"
+    "../../../_build/js/release/build/mizchi/converge_audit/x/game_audit/worker/worker.js"
   );
   return auditModule;
 }

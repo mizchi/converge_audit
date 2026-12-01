@@ -2,10 +2,10 @@
 /// Apply one encounter hit while normalizing invalid/non-positive HP to zero.
 /// Negative damage is rejected by treating it as no damage.
 pub fn hp_after_encounter_damage(
-  hp : Int,
-  damage : Int,
+  hp : Int32,
+  damage : Int32,
   was_hit~ : Bool,
-) -> Int where {
+) -> Int32 where {
   proof_ensure: result => {
     hp_after_encounter_damage_post(hp, damage, was_hit, result)
   },
@@ -27,7 +27,7 @@ pub fn hp_after_encounter_damage(
 /// A completed schedule clears only while at least one rostered player lives.
 pub fn encounter_clear_allowed(
   schedule_complete~ : Bool,
-  survivor_count~ : Int,
+  survivor_count~ : Int32,
 ) -> Bool where {
   proof_ensure: result => {
     encounter_clear_allowed_post(schedule_complete, survivor_count, result)
@@ -44,7 +44,7 @@ pub fn encounter_clear_allowed(
 /// Loot entitlement is fail-closed on both encounter clear and player life.
 pub fn encounter_loot_allowed(
   encounter_cleared~ : Bool,
-  player_hp~ : Int,
+  player_hp~ : Int32,
 ) -> Bool where {
   proof_ensure: result => {
     encounter_loot_allowed_post(encounter_cleared, player_hp, result)
@@ -60,7 +60,7 @@ pub fn encounter_loot_allowed(
 /// zero boss HP. Negative/corrupt HP never grants completion.
 pub fn raid_boss_clear_allowed(
   defense_phase_cleared~ : Bool,
-  boss_hp~ : Int,
+  boss_hp~ : Int32,
 ) -> Bool where {
   proof_ensure: result => {
     raid_boss_clear_allowed_post(defense_phase_cleared, boss_hp, result)

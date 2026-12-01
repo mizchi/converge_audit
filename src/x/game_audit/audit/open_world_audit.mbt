@@ -1,5 +1,6 @@
 ///|
 /// Consequence class for one irregular open-world encounter.
+#derive(Eq, Debug)
 pub(all) enum OpenWorldOutcomeClass {
   /// Rendering and short-lived world feedback only.
   Ephemeral
@@ -9,16 +10,17 @@ pub(all) enum OpenWorldOutcomeClass {
   Tradable
   /// Rare or especially valuable output that always receives central replay.
   HighValue
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum OpenWorldAuditDecision {
   PeerAccepted
   CentralAccepted
   Provisional
   CentralReplayRequired
   Rejected
-} derive(Eq, Debug)
+}
 
 ///|
 /// Route an encounter after delayed audit sampling is known.

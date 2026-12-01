@@ -1,5 +1,5 @@
 ///|
-const OPEN_WORLD_PVE_REPLAY_WIRE_VERSION : Int = 2
+const OPEN_WORLD_PVE_REPLAY_WIRE_VERSION : Int32 = 2
 
 ///|
 /// A centrally replayable open-world PvE encounter plus the delayed audit
@@ -10,26 +10,27 @@ pub(all) struct OpenWorldPveReplayBundle {
   signed_anchor_seal_checkpoint : @checkpoint.SignedCheckpoint
   audit_transparency : @open_world.OpenWorldAuditTransparencyEnvelope
   game_manifest_digest : @bft.Digest
-  sample_numerator : Int
-  sample_denominator : Int
-  registered_count : Int
+  sample_numerator : Int32
+  sample_denominator : Int32
+  registered_count : Int32
   seed : String
   observers : Array[@attestation.Participant]
-  max_faults : Int
+  max_faults : Int32
   observations : Array[@open_world.SignedOpenWorldRegistrationObservation]
   eligibility_proof : @merkle.MerkleProof
   encounter : PveReplayBundle
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct OpenWorldPveReplayWireLimits {
-  max_bundle_bytes : Int
-  max_observers : Int
-  max_observations : Int
-  max_merkle_steps : Int
-  max_transparency_proof_steps : Int
+  max_bundle_bytes : Int32
+  max_observers : Int32
+  max_observations : Int32
+  max_merkle_steps : Int32
+  max_transparency_proof_steps : Int32
   pve : PveReplayWireLimits
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn OpenWorldPveReplayWireLimits::default() -> OpenWorldPveReplayWireLimits {
@@ -44,17 +45,18 @@ pub fn OpenWorldPveReplayWireLimits::default() -> OpenWorldPveReplayWireLimits {
 }
 
 ///|
+#derive(Eq, Debug)
 pub suberror OpenWorldPveReplayWireError {
-  OpenWorldReplayInputTooLarge(Int, Int)
-  OpenWorldReplayObserversTooMany(Int, Int)
-  OpenWorldReplayObservationsTooMany(Int, Int)
-  OpenWorldReplayProofTooLong(Int, Int)
+  OpenWorldReplayInputTooLarge(Int32, Int32)
+  OpenWorldReplayObserversTooMany(Int32, Int32)
+  OpenWorldReplayObservationsTooMany(Int32, Int32)
+  OpenWorldReplayProofTooLong(Int32, Int32)
   OpenWorldReplayTransparencyCodecRefused(OpenWorldAuditWireError)
-  OpenWorldReplayUnsupportedVersion(Int)
+  OpenWorldReplayUnsupportedVersion(Int32)
   OpenWorldReplayNonCanonicalEncoding
   OpenWorldReplayMalformedCbor
   OpenWorldReplayPveCodecRefused(PveReplayWireError)
-} derive(Eq, Debug)
+}
 
 ///|
 fn encode_open_world_replay_observer(

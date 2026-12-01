@@ -4,15 +4,15 @@
 /// Counters must be read and the reservation persisted in one transaction.
 /// Bounds precede each subtraction, avoiding speculative overflowing sums.
 pub fn player_local_payload_reservation_allowed(
-  used_bytes : Int,
-  used_items : Int,
-  reserved_bytes : Int,
-  reserved_items : Int,
-  incoming_bytes : Int,
-  incoming_items : Int,
-  max_bytes : Int,
-  max_items : Int,
-  headroom_bytes : Int,
+  used_bytes : Int32,
+  used_items : Int32,
+  reserved_bytes : Int32,
+  reserved_items : Int32,
+  incoming_bytes : Int32,
+  incoming_items : Int32,
+  max_bytes : Int32,
+  max_items : Int32,
+  headroom_bytes : Int32,
 ) -> Bool where {
   proof_ensure: result => {
     player_local_payload_reservation_post(

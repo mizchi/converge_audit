@@ -28,7 +28,7 @@ fn bytes_to_lower_hex(bytes : Bytes) -> String {
 }
 
 ///|
-fn hex_nibble(code : UInt16) -> Int? {
+fn hex_nibble(code : UInt16) -> Int32? {
   let value = code.to_int()
   if value >= '0'.to_int() && value <= '9'.to_int() {
     Some(value - '0'.to_int())

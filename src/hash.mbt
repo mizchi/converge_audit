@@ -18,11 +18,11 @@ pub fn FnvHasher::new() -> FnvHasher {
 
 ///|
 /// FNV-1a 32-bit offset basis.
-let fnv_offset_basis : UInt = 2166136261
+let fnv_offset_basis : UInt32 = 2166136261
 
 ///|
 /// FNV-1a 32-bit prime.
-let fnv_prime : UInt = 16777619
+let fnv_prime : UInt32 = 16777619
 
 ///|
 /// Compute FNV-1a 32-bit hash and return as hex string digest.
@@ -41,7 +41,7 @@ pub impl Hasher for FnvHasher with fn hash_string(
 }
 
 ///|
-fn nibble_to_hex_char(n : Int) -> Char {
+fn nibble_to_hex_char(n : Int32) -> Char {
   if n < 10 {
     ('0'.to_int() + n).unsafe_to_char()
   } else {
@@ -50,7 +50,7 @@ fn nibble_to_hex_char(n : Int) -> Char {
 }
 
 ///|
-fn uint_to_hex(value : UInt) -> String {
+fn uint_to_hex(value : UInt32) -> String {
   let buf = StringBuilder()
   for i = 7; i >= 0; i = i - 1 {
     let shift = i * 4

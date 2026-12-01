@@ -1,11 +1,12 @@
 ///|
+#derive(Eq, Debug)
 pub(all) enum OpenWorldSigningAnchorPublicationDecision {
   PublishSigningAnchor
   RejectInvalidSigningAnchor
   RejectSigningAnchorLogSession
   RejectSigningAnchorLogManifest
   RejectSigningAnchorMembership
-} derive(Eq, Debug)
+}
 
 ///|
 /// Classify whether a verified checkpoint can publish one signing-store anchor.

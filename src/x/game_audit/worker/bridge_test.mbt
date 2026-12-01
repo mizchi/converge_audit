@@ -637,7 +637,7 @@ test "worker bridge verifies real-crypto current-owner inventory proof" {
     authentication["attestation_count"] is Number(3.0, ..) &&
     authentication["checks"]
     is Array(
-      [Object(authority_check), Object(witness_check), Object(_), Object(_)]
+      [Object(authority_check), Object(witness_check), Object(_), Object(_)],
     ) &&
     authority_check["kind"] is String("authority_checkpoint") &&
     witness_check["kind"] is String("replay_witness_attestation") &&
@@ -761,7 +761,7 @@ test "worker bridge verifies a real-crypto bounded inventory lineage slice" {
         Object(recipient_binding),
         Object(sender_transfer),
         Object(recipient_transfer),
-      ]
+      ],
     ) &&
     sender_binding["kind"] is String("sender_binding") &&
     recipient_binding["kind"] is String("recipient_binding") &&
@@ -771,7 +771,7 @@ test "worker bridge verifies a real-crypto bounded inventory lineage slice" {
     authentication["attestation_count"] is Number(3.0, ..) &&
     authentication["checks"]
     is Array(
-      [Object(authority_check), Object(witness_check), Object(_), Object(_)]
+      [Object(authority_check), Object(witness_check), Object(_), Object(_)],
     ) &&
     authority_check["kind"] is String("authority_checkpoint") &&
     witness_check["kind"] is String("replay_witness_attestation") &&
@@ -850,7 +850,7 @@ test "worker bridge verifies one real-crypto atomic multi-asset checkpoint" {
     authentication["attestation_count"] is Number(3.0, ..) &&
     authentication["checks"]
     is Array(
-      [Object(authority_check), Object(witness_check), Object(_), Object(_)]
+      [Object(authority_check), Object(witness_check), Object(_), Object(_)],
     ) &&
     authority_check["kind"] is String("authority_checkpoint") &&
     witness_check["kind"] is String("replay_witness_attestation") &&
@@ -866,7 +866,7 @@ test "worker bridge verifies one real-crypto atomic multi-asset checkpoint" {
         Object(first_lineage),
         Object(second_receipt),
         Object(second_lineage),
-      ]
+      ],
     ) &&
     first_receipt["check_index"] is Number(0.0, ..) &&
     first_lineage["check_index"] is Number(1.0, ..) &&

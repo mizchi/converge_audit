@@ -1,21 +1,22 @@
 ///|
 /// Admission decision for an application-assigned audit event time. The
 /// watermark means all event times strictly below it have already been sealed.
+#derive(Eq, Debug)
 pub(all) enum AuditEventTimeDecision {
   AuditEventTimeAccepted
   AuditEventBeforeOrigin
   AuditEventBehindWatermark
   InvalidAuditWatermark
-} derive(Eq, Debug)
+}
 
 ///|
 /// Classify an authenticated audit time independently of storage and hashing.
 /// An event exactly at the watermark remains admissible; only strictly earlier
 /// events are late.
 pub fn classify_audit_event_time(
-  origin_ms~ : Int,
-  watermark_ms~ : Int,
-  event_time_ms~ : Int,
+  origin_ms~ : Int32,
+  watermark_ms~ : Int32,
+  event_time_ms~ : Int32,
 ) -> AuditEventTimeDecision where {
   proof_ensure: decision => {
     audit_event_time_decision_post(

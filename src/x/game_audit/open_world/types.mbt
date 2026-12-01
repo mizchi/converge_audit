@@ -10,16 +10,17 @@ pub struct RevealedOpenWorldAuditEpoch {
   eligible_anchor_root : @bft.Digest
   eligible_registry_root : @bft.Digest
   observer_manifest_digest : @bft.Digest
-  registered_count : Int
+  registered_count : Int32
   authority_key : @bft.PublicKey
   world_id : String
-  epoch : Int
+  epoch : Int32
   seed : String
-  sample_numerator : Int
-  sample_denominator : Int
+  sample_numerator : Int32
+  sample_denominator : Int32
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum OpenWorldAuditEpochRefusal {
   InvalidAuditPolicy
   InvalidAuditSeed
@@ -36,40 +37,44 @@ pub(all) enum OpenWorldAuditEpochRefusal {
   InvalidEligibleAnchorRoot
   InvalidEligibleRegistryRoot
   InvalidRegisteredCount
-} derive(Eq, Debug)
+}
 
 ///|
 /// One observer's signed statement that an exact registration was visible
 /// before the audit epoch was sealed.
+#derive(Eq, Debug)
 pub(all) struct OpenWorldRegistrationObservation {
   audit_checkpoint_digest : @bft.Digest
   observer_id : String
-  registration_index : Int
+  registration_index : Int32
   encounter_digest : @bft.Digest
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct SignedOpenWorldRegistrationObservation {
   observation : OpenWorldRegistrationObservation
   digest : @bft.Digest
   signature : @bft.Signature
   signer_key : @bft.PublicKey
-} derive(Eq, Debug)
+}
 
 ///|
 /// Atomic result of reserving one `(plan, slot)` before signing.
+#derive(Eq, Debug)
 pub(all) enum OpenWorldObserverSigningReservation {
   SigningSlotReserved
   SigningSlotAlreadyReserved(@bft.Digest)
   SigningStoreUnavailable
-} derive(Eq, Debug)
+}
 
 ///|
 /// One atomically read view of an observer signing store commitment.
+#derive(Eq, Debug)
 pub(all) struct OpenWorldObserverSigningStoreSnapshot {
   root : @bft.Digest
-  size : Int
-} derive(Eq, Debug)
+  size : Int32
+}
 
 ///|
 /// Persistence boundary for observer anti-equivocation state.
@@ -97,94 +102,104 @@ enum OpenWorldObserverSigningStorage {
 
 ///|
 /// Trusted externally anchored view used to reject exact snapshot rollback.
+#derive(Eq, Debug)
 pub(all) struct OpenWorldObserverSigningAnchor {
   observer_id : String
   signer_key : @bft.PublicKey
   root : @bft.Digest
-  size : Int
-} derive(Eq, Debug)
+  size : Int32
+}
 
 ///|
 /// Opaque evidence that a trusted authority checkpoint included one exact
 /// observer signing-store anchor in its domain-separated authenticated map.
+#derive(Eq, Debug)
 pub struct PublishedOpenWorldObserverSigningAnchor {
   anchor : OpenWorldObserverSigningAnchor
   publication_checkpoint_digest : @bft.Digest
   previous_checkpoint_digest : @bft.Digest
   publisher_key : @bft.PublicKey
   log_session_id : String
-  log_epoch : Int
-} derive(Eq, Debug)
+  log_epoch : Int32
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum OpenWorldObserverSigningAnchorPublicationRefusal {
   InvalidObserverSigningAnchor
   ObserverSigningAnchorLogSessionMismatch
   ObserverSigningAnchorLogManifestMismatch
   ObserverSigningAnchorMembershipProofInvalid
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum OpenWorldObserverSigningAnchorPublicationResult {
   ObserverSigningAnchorPublished(PublishedOpenWorldObserverSigningAnchor)
   ObserverSigningAnchorPublicationRefused(
-    OpenWorldObserverSigningAnchorPublicationRefusal
+    OpenWorldObserverSigningAnchorPublicationRefusal,
   )
-} derive(Eq, Debug)
+}
 
 ///|
 /// Network-safe representation of an observer signing anchor publication.
 ///
 /// This is untrusted data, not a publication capability. Receivers must call
 /// `open_open_world_observer_signing_anchor_envelope` before using its anchor.
+#derive(Eq, Debug)
 pub(all) struct OpenWorldObserverSigningAnchorEnvelope {
   signed_checkpoint : @checkpoint.SignedCheckpoint
   anchor : OpenWorldObserverSigningAnchor
   membership_proof : @authmap.AuthMapProof
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum OpenWorldObserverSigningAnchorEnvelopeRefusal {
   ObserverSigningAnchorEnvelopeCheckpointRefused(
-    @checkpoint.CheckpointVerification
+    @checkpoint.CheckpointVerification,
   )
   ObserverSigningAnchorEnvelopePublicationRefused(
-    OpenWorldObserverSigningAnchorPublicationRefusal
+    OpenWorldObserverSigningAnchorPublicationRefusal,
   )
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum OpenWorldObserverSigningAnchorEnvelopeOpenResult {
   ObserverSigningAnchorEnvelopeOpened(PublishedOpenWorldObserverSigningAnchor)
   ObserverSigningAnchorEnvelopeRefused(
-    OpenWorldObserverSigningAnchorEnvelopeRefusal
+    OpenWorldObserverSigningAnchorEnvelopeRefusal,
   )
-} derive(Eq, Debug)
+}
 
 ///|
 /// Network representation proving that one independently signed transparency
 /// checkpoint published both an audit plan and its exact seal link.
+#derive(Eq, Debug)
 pub(all) struct OpenWorldAuditTransparencyEnvelope {
   signed_checkpoint : @checkpoint.SignedCheckpoint
   audit_membership_proof : @authmap.AuthMapProof
   seal_membership_proof : @authmap.AuthMapProof
-} derive(Eq, Debug)
+}
 
 ///|
 /// Opaque evidence that an authenticated transparency checkpoint included one
 /// exact audit checkpoint and the seal that names it as its parent.
+#derive(Eq, Debug)
 pub struct PublishedOpenWorldAuditTransparency {
   publication_checkpoint_digest : @bft.Digest
   previous_checkpoint_digest : @bft.Digest
   publisher_key : @bft.PublicKey
   log_session_id : String
-  log_epoch : Int
+  log_epoch : Int32
   world_id : String
   audit_checkpoint_digest : @bft.Digest
   seal_checkpoint_digest : @bft.Digest
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum OpenWorldAuditTransparencyRefusal {
   AuditTransparencyCheckpointRefused(@checkpoint.CheckpointVerification)
   AuditTransparencyExpectedCheckpointMismatch
@@ -194,80 +209,88 @@ pub(all) enum OpenWorldAuditTransparencyRefusal {
   AuditTransparencyManifestMismatch
   AuditTransparencyPlanMembershipInvalid
   AuditTransparencySealMembershipInvalid
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum OpenWorldAuditTransparencyOpenResult {
   AuditTransparencyOpened(PublishedOpenWorldAuditTransparency)
   AuditTransparencyRefused(OpenWorldAuditTransparencyRefusal)
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum OpenWorldObserverSigningAnchorForkKind {
   SameEpochSigningAnchorCheckpoint
   WrongParentSigningAnchorCheckpoint
-} derive(Eq, Debug)
+}
 
 ///|
 /// Opaque evidence composed only from two authority-verified anchor checkpoint
 /// capabilities under the same log session and publisher.
+#derive(Eq, Debug)
 pub struct OpenWorldObserverSigningAnchorFork {
   kind : OpenWorldObserverSigningAnchorForkKind
   log_session_id : String
   publisher_key : @bft.PublicKey
-  accepted_epoch : Int
+  accepted_epoch : Int32
   accepted_checkpoint_digest : @bft.Digest
-  observed_epoch : Int
+  observed_epoch : Int32
   conflicting_checkpoint_digest : @bft.Digest
   conflicting_previous_checkpoint_digest : @bft.Digest
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum OpenWorldObserverSigningAnchorHeadDelivery {
   SigningAnchorHeadAdvanced
   SigningAnchorHeadDuplicate
   SigningAnchorHeadForkDetected(OpenWorldObserverSigningAnchorFork)
-  SigningAnchorHeadGap(Int, Int)
+  SigningAnchorHeadGap(Int32, Int32)
   SigningAnchorHeadStale
   SigningAnchorHeadBoundaryMismatch
-} derive(Eq, Debug)
+}
 
 ///|
 /// Atomic result of validating an ordered gap-recovery response.
+#derive(Eq, Debug)
 pub(all) enum OpenWorldObserverSigningAnchorHeadBatchDelivery {
-  SigningAnchorHeadBatchAdvanced(Int)
+  SigningAnchorHeadBatchAdvanced(Int32)
   SigningAnchorHeadBatchNoChange
-  SigningAnchorHeadBatchForkDetected(Int, OpenWorldObserverSigningAnchorFork)
-  SigningAnchorHeadBatchGap(Int, Int, Int)
-  SigningAnchorHeadBatchStale(Int, Int)
-  SigningAnchorHeadBatchBoundaryMismatch(Int)
-} derive(Eq, Debug)
+  SigningAnchorHeadBatchForkDetected(Int32, OpenWorldObserverSigningAnchorFork)
+  SigningAnchorHeadBatchGap(Int32, Int32, Int32)
+  SigningAnchorHeadBatchStale(Int32, Int32)
+  SigningAnchorHeadBatchBoundaryMismatch(Int32)
+}
 
 ///|
 /// Request for a bounded, contiguous page after one authenticated local head.
+#derive(Eq, Debug)
 pub(all) struct OpenWorldObserverSigningAnchorGapRequest {
   log_session_id : String
   publisher_key : @bft.PublicKey
-  after_epoch : Int
+  after_epoch : Int32
   after_checkpoint_digest : @bft.Digest
-  target_epoch : Int
-  max_items : Int
-} derive(Eq, Debug)
+  target_epoch : Int32
+  max_items : Int32
+}
 
 ///|
 /// Untrusted wire response. Every envelope is reopened by the receiver before
 /// the head tracker is mutated.
+#derive(Eq, Debug)
 pub(all) struct OpenWorldObserverSigningAnchorGapResponse {
   envelopes : Array[OpenWorldObserverSigningAnchorEnvelope]
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum OpenWorldObserverSigningAnchorGapFetchResult {
   ObserverSigningAnchorGapFetched(OpenWorldObserverSigningAnchorGapResponse)
   ObserverSigningAnchorGapUnavailable
-  ObserverSigningAnchorGapSourceAmbiguous(Int)
+  ObserverSigningAnchorGapSourceAmbiguous(Int32)
   ObserverSigningAnchorGapRequestInvalid
-} derive(Eq, Debug)
+}
 
 ///|
 /// Network/storage boundary for retrieving a bounded gap page.
@@ -285,30 +308,31 @@ pub struct OpenWorldInMemoryObserverSigningAnchorGapTransport {
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum OpenWorldObserverSigningAnchorGapRecoveryResult {
-  ObserverSigningAnchorGapRecoveryAdvanced(Int, Bool)
+  ObserverSigningAnchorGapRecoveryAdvanced(Int32, Bool)
   ObserverSigningAnchorGapRecoveryNoChange(Bool)
   ObserverSigningAnchorGapRecoveryBatchRefused(
-    OpenWorldObserverSigningAnchorHeadBatchDelivery
+    OpenWorldObserverSigningAnchorHeadBatchDelivery,
   )
   ObserverSigningAnchorGapRecoveryUnavailable
-  ObserverSigningAnchorGapRecoverySourceAmbiguous(Int)
+  ObserverSigningAnchorGapRecoverySourceAmbiguous(Int32)
   ObserverSigningAnchorGapRecoveryInvalidRequest
   ObserverSigningAnchorGapRecoveryMalformedResponse
   ObserverSigningAnchorGapRecoveryEnvelopeRefused(
-    Int,
-    OpenWorldObserverSigningAnchorEnvelopeRefusal
+    Int32,
+    OpenWorldObserverSigningAnchorEnvelopeRefusal,
   )
-} derive(Eq, Debug)
+}
 
 ///|
 /// Sequential peer-gossip view of one authority's anchor checkpoint chain.
 pub struct OpenWorldObserverSigningAnchorHeadTracker {
   log_session_id : String
   publisher_key : @bft.PublicKey
-  mut current_epoch : Int
+  mut current_epoch : Int32
   mut current_checkpoint_digest : @bft.Digest
-  observed_checkpoints : Map[Int, @bft.Digest]
+  observed_checkpoints : Map[Int32, @bft.Digest]
 }
 
 ///|
@@ -329,20 +353,23 @@ pub(all) enum OpenWorldObserverSigningLedgerBuildResult {
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum OpenWorldObserverSigningRefusal {
   InvalidObserverSigningTarget
   ConflictingObserverRegistration(@bft.Digest)
   ObserverSigningStoreUnavailable
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum OpenWorldObserverSigningResult {
   ObserverObservationSigned(SignedOpenWorldRegistrationObservation)
   ObserverObservationReused(SignedOpenWorldRegistrationObservation)
   ObserverSigningRefused(OpenWorldObserverSigningRefusal)
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum OpenWorldObservationAlertKind {
   InvalidObserverRoster
   ObservationHashMismatch
@@ -352,22 +379,24 @@ pub(all) enum OpenWorldObservationAlertKind {
   WrongObservationAuditCheckpoint
   WrongObservationRegistrationIndex
   WrongObservationEncounterDigest
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct OpenWorldObservationAlert {
   kind : OpenWorldObservationAlertKind
   observer_id : String
   digest : @bft.Digest
   detail : String
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum OpenWorldObservationDeliveryResult {
   ObservationAccepted
   ObservationDuplicate
   ObservationRejected(OpenWorldObservationAlert)
-} derive(Eq, Debug)
+}
 
 ///|
 /// Collector bound to one plan, roster, slot, and encounter digest.
@@ -376,13 +405,13 @@ pub struct OpenWorldRegistrationObserverCollector {
   verifier : &@bft.Verifier
   audit_checkpoint_digest : @bft.Digest
   observer_manifest_digest : @bft.Digest
-  registration_index : Int
+  registration_index : Int32
   encounter_digest : @bft.Digest
   observer_keys : Map[String, @bft.PublicKey]
-  observer_indices : Map[String, Int]
+  observer_indices : Map[String, Int32]
   approvals : Array[Bool]
-  observer_count : Int
-  max_faults : Int
+  observer_count : Int32
+  max_faults : Int32
   roster_valid : Bool
 }
 
@@ -400,21 +429,23 @@ pub(all) enum OpenWorldRegistrationObserverCollectorBuildResult {
 ///|
 /// Opaque proof that a plan-bound `n - f` observer quorum signed the same
 /// `(audit checkpoint, slot, encounter digest)` registration.
+#derive(Eq, Debug)
 pub struct OpenWorldRegistrationCertificate {
   audit_checkpoint_digest : @bft.Digest
   observer_manifest_digest : @bft.Digest
-  registration_index : Int
+  registration_index : Int32
   encounter_digest : @bft.Digest
-  observer_count : Int
-  max_faults : Int
-  approval_count : Int
-} derive(Eq, Debug)
+  observer_count : Int32
+  max_faults : Int32
+  approval_count : Int32
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum OpenWorldRegistrationCertificationResult {
   RegistrationObserved(OpenWorldRegistrationCertificate)
-  RegistrationObservationPending(Int, Int)
-} derive(Eq, Debug)
+  RegistrationObservationPending(Int32, Int32)
+}
 
 ///|
 pub(all) enum OpenWorldAuditEpochRevealResult {
@@ -439,17 +470,19 @@ pub(all) enum OpenWorldEncounterGateResult {
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum OpenWorldSealConflictKind {
   TruncatedRegistry
   SubstitutedSlot
   MissingSlot
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum OpenWorldSealConflictSource {
   AuthoritySignedEncounter
   ObserverQuorum
-} derive(Eq, Debug)
+}
 
 ///|
 /// Opaque evidence that an authority-signed encounter conflicts with the
@@ -460,9 +493,9 @@ pub struct OpenWorldSealConflict {
   audit_checkpoint_digest : @bft.Digest
   seal_checkpoint_digest : @bft.Digest
   encounter_digest : @bft.Digest
-  registration_index : Int
+  registration_index : Int32
   sealed_encounter_digest : @bft.Digest?
-  observer_approval_count : Int?
+  observer_approval_count : Int32?
 }
 
 ///|

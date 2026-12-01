@@ -2,29 +2,29 @@
 package "mizchi/converge_audit/x/game_audit/worker"
 
 // Values
-pub fn audit_acknowledge_checkpoint_outbox(Int, String, String, String, String, String, Int, String, String, Int, Int, String, String, String, String, String, Int, String, String, Bool) -> String
+pub fn audit_acknowledge_checkpoint_outbox(Int32, String, String, String, String, String, Int32, String, String, Int32, Int32, String, String, String, String, String, Int32, String, String, Bool) -> String
 
 pub fn audit_asset_lineage_certificate_allowed(Bool, Bool, Bool, Bool, Bool, Bool, Bool, Bool) -> Bool
 
 pub fn audit_asset_lineage_decision_allowed(Bool, Bool, Bool, Bool, Bool) -> Bool
 
-pub fn audit_asset_lineage_use_allowed(Bool, Bool, Int) -> Bool
+pub fn audit_asset_lineage_use_allowed(Bool, Bool, Int32) -> Bool
 
-pub fn audit_benchmark_make_anchor_envelope(String, String, String, Int, String) -> String
+pub fn audit_benchmark_make_anchor_envelope(String, String, String, Int32, String) -> String
 
-pub fn audit_benchmark_make_checkpoint_delivery_authentication(String, String, Array[String], Array[String], Int, Int, Int, String, String, String, String, String, Int, String, String, String) -> String
+pub fn audit_benchmark_make_checkpoint_delivery_authentication(String, String, Array[String], Array[String], Int32, Int32, Int32, String, String, String, String, String, Int32, String, String, String) -> String
 
-pub fn audit_benchmark_make_inventory_checkpoint_proof_bundle(String, String, String, String, Int, Array[String], Array[Int], Array[String], Array[Int], Array[String], Array[String], String) -> String
+pub fn audit_benchmark_make_inventory_checkpoint_proof_bundle(String, String, String, String, Int32, Array[String], Array[Int32], Array[String], Array[Int32], Array[String], Array[String], String) -> String
 
-pub fn audit_benchmark_make_inventory_lineage_proof_bundle(String, String, String, String, Int, String, String, String, String, Int, String, Int, Int) -> String
+pub fn audit_benchmark_make_inventory_lineage_proof_bundle(String, String, String, String, Int32, String, String, String, String, Int32, String, Int32, Int32) -> String
 
-pub fn audit_benchmark_make_inventory_listing_proof_bundle(String, String, String, String, Int, String, String, String, String, Int, String, Int, Int) -> String
+pub fn audit_benchmark_make_inventory_listing_proof_bundle(String, String, String, String, Int32, String, String, String, String, Int32, String, Int32, Int32) -> String
 
 pub fn audit_benchmark_make_open_world_missing_slot_conflict_bundle(String, String, String, String, String) -> String
 
-pub fn audit_benchmark_make_open_world_missing_slot_proof(Int, Int) -> String
+pub fn audit_benchmark_make_open_world_missing_slot_proof(Int32, Int32) -> String
 
-pub fn audit_benchmark_make_open_world_multi_asset_pve_replay_bundle(String, String, String, String, Int) -> String
+pub fn audit_benchmark_make_open_world_multi_asset_pve_replay_bundle(String, String, String, String, Int32) -> String
 
 pub fn audit_benchmark_make_open_world_pve_replay_bundle(String, String, String, String) -> String
 
@@ -32,7 +32,7 @@ pub fn audit_benchmark_make_pve_replay_bundle(String, String, String) -> String
 
 pub fn audit_benchmark_make_pvp_replay_bundle(String, String, String) -> String
 
-pub fn audit_classify_anchor_head(Bool, Bool, Bool, Int, Int, Bool) -> String
+pub fn audit_classify_anchor_head(Bool, Bool, Bool, Int32, Int32, Bool) -> String
 
 pub fn audit_classify_central_replay(Bool, Bool, Bool, Bool, Bool) -> String
 
@@ -46,9 +46,9 @@ pub fn audit_encounter_recovery_forget_allowed(Bool, Bool, Bool, Bool, Bool, Boo
 
 pub fn audit_encounter_recovery_release_allowed(Bool, Bool, Bool, Bool) -> Bool
 
-pub fn audit_encounter_terminal_cleanup_allowed(Bool, Int, Int, Bool) -> Bool
+pub fn audit_encounter_terminal_cleanup_allowed(Bool, Int32, Int32, Bool) -> Bool
 
-pub fn audit_encounter_termination_allowed(Bool, Bool, Bool, Bool, Int, Int) -> Bool
+pub fn audit_encounter_termination_allowed(Bool, Bool, Bool, Bool, Int32, Int32) -> Bool
 
 pub fn audit_evidence_case_source_resolution_allowed(Bool, Bool, Bool, Bool) -> Bool
 
@@ -64,43 +64,43 @@ pub fn audit_inventory_head_advance_allowed(Bool, Bool, Bool, Bool, Bool, Bool) 
 
 pub fn audit_marketplace_creation_persist_allowed(Bool, Bool, Bool, Bool, Bool) -> Bool
 
-pub fn audit_open_checkpoint_closure(Int, String, String, String, String, Int, String, String, String, Bool, Bool, Bool) -> String
+pub fn audit_open_checkpoint_closure(Int32, String, String, String, String, Int32, String, String, String, Bool, Bool, Bool) -> String
 
-pub fn audit_open_world_encounter_registration_key(Int) -> String
+pub fn audit_open_world_encounter_registration_key(Int32) -> String
 
 pub fn audit_open_world_missing_slot_persist_allowed(Bool, Bool, Bool) -> Bool
 
-pub fn audit_open_world_observer_signing_key(String, Int) -> String
+pub fn audit_open_world_observer_signing_key(String, Int32) -> String
 
 pub fn audit_open_world_observer_signing_store_snapshot(Array[String], Array[String]) -> String
 
-pub fn audit_prepare_atomic_checkpoint_seal(Int, String, String, String, String, Int, String, String, String, Int, String, Bool, Bool, Bool, Bool, Int, Int, Int, Int, String, String, String, Array[String]) -> String
+pub fn audit_prepare_atomic_checkpoint_seal(Int32, String, String, String, String, Int32, String, String, String, Int32, String, Bool, Bool, Bool, Bool, Int32, Int32, Int32, Int32, String, String, String, Array[String]) -> String
 
-pub fn audit_record_peer_delivery_failure(String, Bool, Bool, Int, Int, Int, Int, Int, Int, Int) -> String
+pub fn audit_record_peer_delivery_failure(String, Bool, Bool, Int32, Int32, Int32, Int32, Int32, Int32, Int32) -> String
 
-pub fn audit_record_peer_delivery_success(String, Bool, Bool, Int, Int, Int, Int) -> String
+pub fn audit_record_peer_delivery_success(String, Bool, Bool, Int32, Int32, Int32, Int32) -> String
 
-pub fn audit_select_peer_checkpoint_response(Array[String], Array[String], Array[Bool], Array[Int], String) -> String
+pub fn audit_select_peer_checkpoint_response(Array[String], Array[String], Array[Bool], Array[Int32], String) -> String
 
-pub fn audit_select_peer_delivery_batch(Array[String], Array[Bool], Array[Bool], Array[Int], Array[Int], Array[Int], Int, Int, Int, Int) -> String
+pub fn audit_select_peer_delivery_batch(Array[String], Array[Bool], Array[Bool], Array[Int32], Array[Int32], Array[Int32], Int32, Int32, Int32, Int32) -> String
 
 pub fn audit_serialize_checkpoint_delivery_approval(String, String) -> String
 
-pub fn audit_serialize_checkpoint_delivery_statement(Int, String, String, String, String, String, Int, String, String, String) -> String
+pub fn audit_serialize_checkpoint_delivery_statement(Int32, String, String, String, String, String, Int32, String, String, String) -> String
 
 pub fn audit_verify_anchor_envelope(String, String, String) -> String
 
-pub fn audit_verify_checkpoint_delivery_authentication(Int, String, String, String, String, String, Int, String, String, String, String, String, Array[String], Array[String], Int, String, String, String, String, Array[String], Array[String], Array[String], Array[String], Array[String]) -> String
+pub fn audit_verify_checkpoint_delivery_authentication(Int32, String, String, String, String, String, Int32, String, String, String, String, String, Array[String], Array[String], Int32, String, String, String, String, Array[String], Array[String], Array[String], Array[String], Array[String]) -> String
 
-pub fn audit_verify_inventory_checkpoint_proof_bundle(String, String, String, String, String, Array[String], Array[String], Array[String], Array[Int], Array[String], Array[Int], Array[String], Array[Int], Array[String], Array[Int], Array[Bool], Array[Bool]) -> String
+pub fn audit_verify_inventory_checkpoint_proof_bundle(String, String, String, String, String, Array[String], Array[String], Array[String], Array[Int32], Array[String], Array[Int32], Array[String], Array[Int32], Array[String], Array[Int32], Array[Bool], Array[Bool]) -> String
 
-pub fn audit_verify_inventory_lineage_proof_bundle(String, String, String, String, String, String, String, String, Int, String, Int, String, String, Int, String, String) -> String
+pub fn audit_verify_inventory_lineage_proof_bundle(String, String, String, String, String, String, String, String, Int32, String, Int32, String, String, Int32, String, String) -> String
 
-pub fn audit_verify_inventory_listing_proof_bundle(String, String, String, String, String, String, String, String, Int, String, Int, String, Bool) -> String
+pub fn audit_verify_inventory_listing_proof_bundle(String, String, String, String, String, String, String, String, Int32, String, Int32, String, Bool) -> String
 
-pub fn audit_verify_open_world_missing_slot_conflict(String, String, String, String, String, String, String, String, String, Int, String) -> String
+pub fn audit_verify_open_world_missing_slot_conflict(String, String, String, String, String, String, String, String, String, Int32, String) -> String
 
-pub fn audit_verify_open_world_missing_slot_proof(String, Int, Int, Int, Array[String], Array[String], Array[String], Array[String]) -> String
+pub fn audit_verify_open_world_missing_slot_proof(String, Int32, Int32, Int32, Array[String], Array[String], Array[String], Array[String]) -> String
 
 pub fn audit_verify_open_world_pve_replay_bundle(String, String, String, String, String, String, String, String, String, String) -> String
 

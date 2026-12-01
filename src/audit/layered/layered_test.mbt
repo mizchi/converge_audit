@@ -17,7 +17,7 @@ fn test_policy() -> @audit.VerifiedCheckpointPolicy {
 
 ///|
 fn test_builder(
-  max_pending_events? : Int = 16,
+  max_pending_events~ : Int32 = 16,
 ) -> @layered.LayeredCheckpointBuilder {
   match
     @layered.LayeredCheckpointBuilder::open(

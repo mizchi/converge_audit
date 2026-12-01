@@ -2,6 +2,4 @@ import {
   "moonbitlang/core/bench",
 }
 
-options(
-  "proof-enabled": true,
-)
+proof_enabled = true

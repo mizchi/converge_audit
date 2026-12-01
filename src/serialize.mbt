@@ -24,7 +24,7 @@ fn write_text(buf : StringBuilder, value : String) -> Unit {
 }
 
 ///|
-fn write_int(buf : StringBuilder, value : Int) -> Unit {
+fn write_int(buf : StringBuilder, value : Int32) -> Unit {
   write_text(buf, value.to_string())
 }
 
@@ -35,7 +35,7 @@ fn write_event_id(buf : StringBuilder, id : @types.EventId) -> Unit {
 }
 
 ///|
-fn compare_event_id(a : @types.EventId, b : @types.EventId) -> Int {
+fn compare_event_id(a : @types.EventId, b : @types.EventId) -> Int32 {
   let peer_order = a.peer.0.compare(b.peer.0)
   if peer_order == 0 {
     a.counter.compare(b.counter)

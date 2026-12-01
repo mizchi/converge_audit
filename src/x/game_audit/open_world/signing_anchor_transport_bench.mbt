@@ -3,7 +3,7 @@ fn bench_signing_anchor_envelope_chain(
   hasher : &@bft.Hasher,
   authority : &@bft.Signer,
   session : String,
-  envelope_count : Int,
+  envelope_count : Int32,
 ) -> Array[OpenWorldObserverSigningAnchorEnvelope] {
   let envelopes : Array[OpenWorldObserverSigningAnchorEnvelope] = []
   let mut previous = @bft.Digest("benchmark-wire-head-genesis")

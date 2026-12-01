@@ -2,8 +2,8 @@
 /// Helper: create a test event with given peer, counter, and lamport.
 fn make_event(
   peer : String,
-  counter : Int,
-  lamport : Int,
+  counter : Int32,
+  lamport : Int32,
   deps : Array[@types.EventId],
 ) -> @types.Event {
   {

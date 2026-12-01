@@ -14,7 +14,7 @@ import {
   audit_browser_ed25519_verify,
   audit_browser_merkle_root,
   audit_browser_sha256,
-} from "../../../_build/js/release/build/x/game_audit/browser_bridge/browser_bridge.js";
+} from "../../../_build/js/release/build/mizchi/converge_audit/x/game_audit/browser_bridge/browser_bridge.js";
 import {
   audit_benchmark_make_anchor_envelope,
   audit_benchmark_make_checkpoint_delivery_authentication,
@@ -27,7 +27,7 @@ import {
   audit_benchmark_make_pve_replay_bundle,
   audit_benchmark_make_pvp_replay_bundle,
   audit_experimental_sign_checkpoint_delivery_approval,
-} from "../../../_build/js/release/build/x/game_audit/worker_fixture/worker_fixture.js";
+} from "../../../_build/js/release/build/mizchi/converge_audit/x/game_audit/worker_fixture/worker_fixture.js";
 import worker, {
   checkpointDestinationObjectName,
   type CheckpointDeliveryJob,

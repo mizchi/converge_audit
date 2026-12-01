@@ -1,39 +1,43 @@
 ///|
+#derive(Eq, Debug)
 pub(all) enum AssetOwner {
   O1
   O2
   O3
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum AssetListingStatus {
   NeverListed
   Active
   Canceled
   Quarantined
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum AssetListingNonce {
   N1
   N2
   N3
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct AssetSnapshot {
   owner : AssetOwner
-  owner_version : Int
-  transfer_count : Int
+  owner_version : Int32
+  transfer_count : Int32
   listing_status : AssetListingStatus
   listing_owner : AssetOwner
-  listing_version : Int
+  listing_version : Int32
   listing_nonce : AssetListingNonce
-  canceled_nonce_mask : Int
-  revoked_version_mask : Int
-  verified_version_mask : Int
-  retained_anchor_version : Int
-  lineage_proof_count : Int
+  canceled_nonce_mask : Int32
+  revoked_version_mask : Int32
+  verified_version_mask : Int32
+  retained_anchor_version : Int32
+  lineage_proof_count : Int32
   lineage_clean : Bool
   last_transfer_lineage_clean : Bool
   last_sender_authenticated : Bool
@@ -41,7 +45,7 @@ pub(all) struct AssetSnapshot {
   last_lineage_proof_authenticated : Bool
   last_lineage_parent_matches : Bool
   last_lineage_terminal_matches : Bool
-} derive(Eq, Debug)
+}
 
 ///|
 pub struct AssetDriver {
@@ -77,8 +81,8 @@ fn initial_asset_snapshot() -> AssetSnapshot {
 
 ///|
 pub fn new_asset_driver(
-  broken_revocation? : Bool = false,
-  broken_lineage_registration? : Bool = false,
+  broken_revocation~ : Bool = false,
+  broken_lineage_registration~ : Bool = false,
 ) -> AssetDriver {
   {
     snapshot: initial_asset_snapshot(),
@@ -136,7 +140,7 @@ fn decode_nonce(
 }
 
 ///|
-fn nonce_bit(nonce : AssetListingNonce) -> Int {
+fn nonce_bit(nonce : AssetListingNonce) -> Int32 {
   match nonce {
     N1 => 1
     N2 => 2
@@ -145,7 +149,7 @@ fn nonce_bit(nonce : AssetListingNonce) -> Int {
 }
 
 ///|
-fn version_bit(version : Int) -> Result[Int, String] {
+fn version_bit(version : Int32) -> Result[Int32, String] {
   match version {
     0 => Ok(1)
     1 => Ok(2)
@@ -155,7 +159,7 @@ fn version_bit(version : Int) -> Result[Int, String] {
 }
 
 ///|
-fn version_prefix_mask(version : Int) -> Result[Int, String] {
+fn version_prefix_mask(version : Int32) -> Result[Int32, String] {
   match version {
     0 => Ok(1)
     1 => Ok(3)
@@ -170,7 +174,7 @@ fn required_pick(picks : Json, name : String) -> Result[Json, String] {
 }
 
 ///|
-fn decode_pick_int(picks : Json, name : String) -> Result[Int, String] {
+fn decode_pick_int(picks : Json, name : String) -> Result[Int32, String] {
   match required_pick(picks, name) {
     Ok(value) => @quint_connect.decode_itf_int(value)
     Err(reason) => Err(reason)
@@ -536,7 +540,7 @@ fn object_field(
 fn decode_state_int(
   fields : Map[String, Json],
   name : String,
-) -> Result[Int, String] {
+) -> Result[Int32, String] {
   match object_field(fields, name) {
     Ok(value) => @quint_connect.decode_itf_int(value)
     Err(reason) => Err(reason)
@@ -557,7 +561,7 @@ fn decode_state_bool(
 }
 
 ///|
-fn decode_nonce_set(value : Json) -> Result[Int, String] {
+fn decode_nonce_set(value : Json) -> Result[Int32, String] {
   guard value is Object(fields) && fields.get("#set") is Some(Array(items)) else {
     return Err("canceledListingNonces must be an ITF set")
   }
@@ -573,7 +577,7 @@ fn decode_nonce_set(value : Json) -> Result[Int, String] {
 }
 
 ///|
-fn decode_version_set(value : Json) -> Result[Int, String] {
+fn decode_version_set(value : Json) -> Result[Int32, String] {
   guard value is Object(fields) && fields.get("#set") is Some(Array(items)) else {
     return Err("revokedAncestors must be an ITF set")
   }
@@ -750,8 +754,8 @@ pub fn replay_asset_ownership(
 ///|
 pub fn replay_asset_ownership_suite(
   traces : Array[@quint_connect.ItfTrace],
-  broken_revocation? : Bool = false,
-  broken_lineage_registration? : Bool = false,
+  broken_revocation~ : Bool = false,
+  broken_lineage_registration~ : Bool = false,
 ) -> Result[@quint_connect.ReplaySuiteSummary, @quint_connect.SuiteError] {
   @quint_connect.replay_suite(
     traces,

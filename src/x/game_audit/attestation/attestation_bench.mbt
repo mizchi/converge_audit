@@ -13,7 +13,7 @@ fn bench_prepared() -> @checkpoint.PreparedCheckpoint {
 }
 
 ///|
-fn bench_roster(size : Int) -> (Array[@bft.MockSigner], Array[Participant]) {
+fn bench_roster(size : Int32) -> (Array[@bft.MockSigner], Array[Participant]) {
   let signers : Array[@bft.MockSigner] = []
   let roster : Array[Participant] = []
   for i in 0..<size {
@@ -92,7 +92,7 @@ fn bench_replay_witness_target(
   hasher : &@bft.Hasher,
   referee : &@bft.Signer,
   roster : Array[Participant],
-  max_faults : Int,
+  max_faults : Int32,
 ) -> @checkpoint.PreparedCheckpoint {
   let manifest = replay_witness_session_manifest(
     hasher,
@@ -125,8 +125,8 @@ fn bench_verified_referee_checkpoint(
 ///|
 fn bench_replay_witness_certificate(
   b : @bench.T,
-  witness_count : Int,
-  max_faults : Int,
+  witness_count : Int32,
+  max_faults : Int32,
 ) -> Unit {
   let hasher = @bft.FnvHasher::new()
   let verifier = @bft.MockVerifier::new()

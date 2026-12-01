@@ -1,14 +1,14 @@
 ///|
 /// Public command gate used by the deterministic PvP replay kernel.
 pub fn pvp_command_allowed(
-  actor_hp~ : Int,
+  actor_hp~ : Int32,
   equivocated~ : Bool,
-  tick~ : Int,
-  ticks_per_epoch~ : Int,
-  receipt_tick~ : Int,
-  max_late_ticks~ : Int,
-  move_distance~ : Int,
-  max_move_distance~ : Int,
+  tick~ : Int32,
+  ticks_per_epoch~ : Int32,
+  receipt_tick~ : Int32,
+  max_late_ticks~ : Int32,
+  move_distance~ : Int32,
+  max_move_distance~ : Int32,
   destination_in_arena~ : Bool,
 ) -> Bool where {
   proof_ensure: result => {
@@ -40,11 +40,11 @@ pub fn pvp_command_allowed(
 /// Award a team score exactly once for an enemy-caused alive-to-defeated
 /// transition. Invalid score configuration fails closed.
 pub fn pvp_elimination_score_delta(
-  target_hp_before~ : Int,
-  target_hp_after~ : Int,
+  target_hp_before~ : Int32,
+  target_hp_after~ : Int32,
   enemy_damage~ : Bool,
-  score_per_elimination~ : Int,
-) -> Int where {
+  score_per_elimination~ : Int32,
+) -> Int32 where {
   proof_ensure: result => {
     pvp_elimination_score_delta_post(
       target_hp_before, target_hp_after, enemy_damage, score_per_elimination, result,
@@ -69,10 +69,10 @@ pub fn pvp_elimination_score_delta(
 /// Public cooldown gate. A first attack is allowed, while later attacks must
 /// be monotonically timed and separated by the manifest-bound cooldown.
 pub fn pvp_attack_cooldown_allowed(
-  previous_tick~ : Int,
+  previous_tick~ : Int32,
   has_previous~ : Bool,
-  tick~ : Int,
-  cooldown_ticks~ : Int,
+  tick~ : Int32,
+  cooldown_ticks~ : Int32,
 ) -> Bool where {
   proof_ensure: result => {
     pvp_attack_cooldown_allowed_post(
@@ -100,10 +100,10 @@ pub fn pvp_attack_cooldown_allowed(
 /// Score a public objective only for exactly one occupying team. The caller
 /// evaluates this once per tick after simultaneous movement and damage.
 pub fn pvp_objective_score_delta(
-  occupying_team_count~ : Int,
+  occupying_team_count~ : Int32,
   team_occupies~ : Bool,
-  score_per_tick~ : Int,
-) -> Int where {
+  score_per_tick~ : Int32,
+) -> Int32 where {
   proof_ensure: result => {
     pvp_objective_score_delta_post(
       occupying_team_count, team_occupies, score_per_tick, result,

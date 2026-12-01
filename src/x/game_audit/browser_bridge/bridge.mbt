@@ -34,7 +34,7 @@ pub fn audit_browser_merkle_empty_payload() -> String {
 
 ///|
 pub fn audit_browser_merkle_root_payload(
-  leaf_count : Int,
+  leaf_count : Int32,
   content_root : String,
 ) -> String {
   @merkle.canonical_root_payload(leaf_count, @bft.Digest(content_root))
@@ -84,7 +84,7 @@ pub fn audit_browser_replay_witness_session_manifest_statement(
   referee_key : String,
   witness_ids : Array[String],
   witness_keys : Array[String],
-  max_faults : Int,
+  max_faults : Int32,
 ) -> String {
   if witness_ids.length() != witness_keys.length() {
     return ""
@@ -113,9 +113,9 @@ pub fn audit_browser_inventory_origin_receipt_statement(
   asset_id : String,
   recipient_id : String,
   item_type : String,
-  quantity : Int,
+  quantity : Int32,
   source_event : String,
-  output_index : Int,
+  output_index : Int32,
 ) -> String {
   let origin : @inventory_origin.InventoryOrigin = {
     asset_id,
@@ -154,7 +154,7 @@ pub fn audit_browser_inventory_lineage_transition_statement(
   origin_receipt_digest : String,
   from_owner : String,
   to_owner : String,
-  expected_version : Int,
+  expected_version : Int32,
   previous_event : String,
   source_event : String,
   previous_lineage_root : String,
@@ -182,11 +182,11 @@ pub fn audit_browser_inventory_record_statement(
   asset_id : String,
   owner_id : String,
   item_type : String,
-  quantity : Int,
+  quantity : Int32,
   origin_source_event : String,
-  origin_output_index : Int,
+  origin_output_index : Int32,
   origin_receipt_digest : String,
-  version : Int,
+  version : Int32,
   last_event : String,
   lineage_root : String,
 ) -> String {
@@ -233,7 +233,7 @@ pub fn audit_browser_authmap_empty_statement() -> String {
 
 ///|
 pub fn audit_browser_authmap_root_statement(
-  entry_count : Int,
+  entry_count : Int32,
   node_digest : String,
 ) -> String {
   if entry_count < 0 || node_digest == "" {

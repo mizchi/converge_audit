@@ -1,9 +1,10 @@
 ///|
 /// Identity committed into an adversarial replay-witness session manifest.
+#derive(Eq, Debug)
 pub(all) struct ReplayWitnessIdentity {
   id : String
   key : @bft.PublicKey
-} derive(Eq, Debug)
+}
 
 ///|
 fn append_field(buffer : StringBuilder, value : String) -> Unit {
@@ -20,7 +21,7 @@ pub fn serialize_replay_witness_session_manifest(
   game_manifest_digest~ : @bft.Digest,
   referee_key~ : @bft.PublicKey,
   witnesses~ : Array[ReplayWitnessIdentity],
-  max_faults~ : Int,
+  max_faults~ : Int32,
 ) -> String {
   let buffer = StringBuilder()
   append_field(buffer, "replay-witness-session-v1")
@@ -50,7 +51,7 @@ pub fn replay_witness_session_manifest(
   game_manifest_digest~ : @bft.Digest,
   referee_key~ : @bft.PublicKey,
   witnesses~ : Array[ReplayWitnessIdentity],
-  max_faults~ : Int,
+  max_faults~ : Int32,
 ) -> @bft.Digest {
   hasher.hash_string(
     serialize_replay_witness_session_manifest(

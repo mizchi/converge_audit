@@ -1,14 +1,14 @@
 ///|
 priv struct TestPvpCommand {
   player_id : String
-  counter : Int
-  tick : Int
-  to_x : Int
+  counter : Int32
+  tick : Int32
+  to_x : Int32
   target_id : String?
 }
 
 ///|
-fn pvp_config(damage? : Int = 6) -> @replay.PvpEpochConfig {
+fn pvp_config(damage~ : Int32 = 6) -> @replay.PvpEpochConfig {
   {
     match_id: "match-1",
     epoch: 1,
@@ -79,7 +79,7 @@ fn accept_pvp_event(
 ///|
 fn pvp_transcript(
   specs : Array[TestPvpCommand],
-  damage? : Int = 6,
+  damage~ : Int32 = 6,
 ) -> Array[@replay.PvpCommandEvidence] raise Error {
   let config = pvp_config(damage~)
   let hasher = @bft.FnvHasher::new()
@@ -142,7 +142,7 @@ fn pvp_transcript(
 ///|
 fn prepare_pvp(
   transcript : Array[@replay.PvpCommandEvidence],
-  damage? : Int = 6,
+  damage~ : Int32 = 6,
 ) -> @replay.PvpEpochCandidateResult {
   @replay.prepare_pvp_epoch(
     @bft.FnvHasher::new(),

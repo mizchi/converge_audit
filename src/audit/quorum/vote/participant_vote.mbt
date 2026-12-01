@@ -3,12 +3,13 @@
 ///
 /// This is a join-semilattice: duplicate delivery is idempotent, delivery
 /// order is irrelevant, and conflicting signed choices become equivocation.
+#derive(Eq, Debug)
 pub(all) enum ParticipantVote {
   NoVote
   ApproveVote
   ChallengeVote
   EquivocatedVote
-} derive(Eq, Debug)
+}
 
 ///|
 /// Merge two independently observed states for the same participant.

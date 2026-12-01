@@ -6,7 +6,7 @@ pub fn audit_browser_authmap_empty_statement() -> String
 
 pub fn audit_browser_authmap_node_statement(String, String, String, String) -> String
 
-pub fn audit_browser_authmap_root_statement(Int, String) -> String
+pub fn audit_browser_authmap_root_statement(Int32, String) -> String
 
 pub fn audit_browser_ed25519_public_key(String) -> String
 
@@ -14,13 +14,13 @@ pub fn audit_browser_ed25519_sign(String, String) -> String
 
 pub fn audit_browser_ed25519_verify(String, String, String) -> Bool
 
-pub fn audit_browser_inventory_lineage_transition_statement(String, String, String, String, Int, String, String, String) -> String
+pub fn audit_browser_inventory_lineage_transition_statement(String, String, String, String, Int32, String, String, String) -> String
 
 pub fn audit_browser_inventory_origin_lineage_statement(String) -> String
 
-pub fn audit_browser_inventory_origin_receipt_statement(String, String, String, Int, String, Int) -> String
+pub fn audit_browser_inventory_origin_receipt_statement(String, String, String, Int32, String, Int32) -> String
 
-pub fn audit_browser_inventory_record_statement(String, String, String, Int, String, Int, String, Int, String, String) -> String
+pub fn audit_browser_inventory_record_statement(String, String, String, Int32, String, Int32, String, Int32, String, String) -> String
 
 pub fn audit_browser_merkle_empty_payload() -> String
 
@@ -30,9 +30,9 @@ pub fn audit_browser_merkle_node_payload(String, String) -> String
 
 pub fn audit_browser_merkle_root(Array[String]) -> String
 
-pub fn audit_browser_merkle_root_payload(Int, String) -> String
+pub fn audit_browser_merkle_root_payload(Int32, String) -> String
 
-pub fn audit_browser_replay_witness_session_manifest_statement(String, String, Array[String], Array[String], Int) -> String
+pub fn audit_browser_replay_witness_session_manifest_statement(String, String, Array[String], Array[String], Int32) -> String
 
 pub fn audit_browser_sha256(String) -> String
 

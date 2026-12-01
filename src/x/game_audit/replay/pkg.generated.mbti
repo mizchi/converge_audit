@@ -24,29 +24,29 @@ pub fn finalize_dungeon_raid(DungeonRaidCandidate, @checkpoint.VerifiedCheckpoin
 
 pub fn finalize_pvp_epoch(PvpEpochCandidate, @checkpoint.VerifiedCheckpoint) -> PvpEpochFinalizeResult
 
-pub fn make_asset_effect_event(peer~ : @types.PeerId, counter~ : Int, lamport~ : Int, deps~ : Array[@types.EventId], effect~ : AssetEffect) -> @types.Event
+pub fn make_asset_effect_event(peer~ : @types.PeerId, counter~ : Int32, lamport~ : Int32, deps~ : Array[@types.EventId], effect~ : AssetEffect) -> @types.Event
 
-pub fn make_dungeon_dodge_event(peer~ : @types.PeerId, counter~ : Int, lamport~ : Int, deps~ : Array[@types.EventId], intent~ : DodgeIntent) -> @types.Event
+pub fn make_dungeon_dodge_event(peer~ : @types.PeerId, counter~ : Int32, lamport~ : Int32, deps~ : Array[@types.EventId], intent~ : DodgeIntent) -> @types.Event
 
-pub fn make_dungeon_player_attack_event(peer~ : @types.PeerId, counter~ : Int, lamport~ : Int, deps~ : Array[@types.EventId], intent~ : DungeonPlayerAttackIntent) -> @types.Event
+pub fn make_dungeon_player_attack_event(peer~ : @types.PeerId, counter~ : Int32, lamport~ : Int32, deps~ : Array[@types.EventId], intent~ : DungeonPlayerAttackIntent) -> @types.Event
 
-pub fn make_dungeon_player_attack_receipt_event(peer~ : @types.PeerId, counter~ : Int, lamport~ : Int, deps~ : Array[@types.EventId], receipt~ : DungeonPlayerAttackReceipt) -> @types.Event
+pub fn make_dungeon_player_attack_receipt_event(peer~ : @types.PeerId, counter~ : Int32, lamport~ : Int32, deps~ : Array[@types.EventId], receipt~ : DungeonPlayerAttackReceipt) -> @types.Event
 
-pub fn make_dungeon_receipt_event(peer~ : @types.PeerId, counter~ : Int, lamport~ : Int, deps~ : Array[@types.EventId], receipt~ : DodgeReceipt) -> @types.Event
+pub fn make_dungeon_receipt_event(peer~ : @types.PeerId, counter~ : Int32, lamport~ : Int32, deps~ : Array[@types.EventId], receipt~ : DodgeReceipt) -> @types.Event
 
-pub fn make_dungeon_telegraph_event(peer~ : @types.PeerId, counter~ : Int, lamport~ : Int, deps~ : Array[@types.EventId], attack~ : TelegraphedAttack) -> @types.Event
+pub fn make_dungeon_telegraph_event(peer~ : @types.PeerId, counter~ : Int32, lamport~ : Int32, deps~ : Array[@types.EventId], attack~ : TelegraphedAttack) -> @types.Event
 
-pub fn make_pvp_command_event(peer~ : @types.PeerId, counter~ : Int, lamport~ : Int, deps~ : Array[@types.EventId], intent~ : PvpCommandIntent) -> @types.Event
+pub fn make_pvp_command_event(peer~ : @types.PeerId, counter~ : Int32, lamport~ : Int32, deps~ : Array[@types.EventId], intent~ : PvpCommandIntent) -> @types.Event
 
-pub fn make_pvp_command_receipt_event(peer~ : @types.PeerId, counter~ : Int, lamport~ : Int, deps~ : Array[@types.EventId], receipt~ : PvpCommandReceipt) -> @types.Event
+pub fn make_pvp_command_receipt_event(peer~ : @types.PeerId, counter~ : Int32, lamport~ : Int32, deps~ : Array[@types.EventId], receipt~ : PvpCommandReceipt) -> @types.Event
 
 pub fn prepare_dungeon_encounter(&@converge_audit.Hasher, session_id~ : String, authority_key~ : @converge_audit.PublicKey, config~ : DungeonEncounterConfig, players~ : Array[DungeonPlayer], attacks~ : Array[DungeonEncounterAttack], transcripts~ : Array[DungeonAttackTranscript]) -> DungeonEncounterCandidateResult
 
 pub fn prepare_dungeon_raid(&@converge_audit.Hasher, session_id~ : String, authority_key~ : @converge_audit.PublicKey, encounter_config~ : DungeonEncounterConfig, raid_rules~ : DungeonRaidRules, players~ : Array[DungeonPlayer], attacks~ : Array[DungeonEncounterAttack], defense_transcripts~ : Array[DungeonAttackTranscript], player_attacks~ : Array[DungeonPlayerAttackEvidence]) -> DungeonRaidCandidateResult
 
-pub fn prepare_pvp_epoch(&@converge_audit.Hasher, session_id~ : String, referee_key~ : @converge_audit.PublicKey, config~ : PvpEpochConfig, teams~ : Array[PvpTeam], players~ : Array[PvpPlayer], transcript~ : Array[PvpCommandEvidence], witnesses~ : Array[@witness_manifest.ReplayWitnessIdentity], max_faults~ : Int, attack_cooldown_ticks? : Int, objective_rule? : PvpObjectiveRule?) -> PvpEpochCandidateResult
+pub fn prepare_pvp_epoch(&@converge_audit.Hasher, session_id~ : String, referee_key~ : @converge_audit.PublicKey, config~ : PvpEpochConfig, teams~ : Array[PvpTeam], players~ : Array[PvpPlayer], transcript~ : Array[PvpCommandEvidence], witnesses~ : Array[@witness_manifest.ReplayWitnessIdentity], max_faults~ : Int32, attack_cooldown_ticks? : Int32, objective_rule? : PvpObjectiveRule?) -> PvpEpochCandidateResult
 
-pub fn pvp_epoch_game_manifest(&@converge_audit.Hasher, String, @converge_audit.PublicKey, PvpEpochConfig, Array[PvpTeam], Array[PvpPlayer], attack_cooldown_ticks? : Int, objective_rule? : PvpObjectiveRule?) -> @converge_audit.Digest
+pub fn pvp_epoch_game_manifest(&@converge_audit.Hasher, String, @converge_audit.PublicKey, PvpEpochConfig, Array[PvpTeam], Array[PvpPlayer], attack_cooldown_ticks? : Int32, objective_rule? : PvpObjectiveRule?) -> @converge_audit.Digest
 
 pub fn pvp_epoch_transcript_root(&@converge_audit.Hasher, Array[PvpCommandEvidence]) -> @converge_audit.Digest
 
@@ -77,14 +77,16 @@ pub fn validate_asset_effect(AssetEffect) -> AssetEffectValidation
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub(all) enum AssetEffect {
-  Create(asset_id~ : String, recipient_id~ : String, item_type~ : String, quantity~ : Int, output_index~ : Int)
-  Transfer(asset_id~ : String, from_owner~ : String, to_owner~ : String, expected_version~ : Int)
-} derive(Eq, @debug.Debug)
+  Create(asset_id~ : String, recipient_id~ : String, item_type~ : String, quantity~ : Int32, output_index~ : Int32)
+  Transfer(asset_id~ : String, from_owner~ : String, to_owner~ : String, expected_version~ : Int32)
+}
 pub fn AssetEffect::equal(Self, Self) -> Bool
 pub fn AssetEffect::not_equal(Self, Self) -> Bool
 pub fn AssetEffect::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum AssetEffectValidation {
   EffectValid
   MissingAssetId
@@ -95,7 +97,7 @@ pub(all) enum AssetEffectValidation {
   MissingOwner
   SameOwner
   InvalidExpectedVersion
-} derive(Eq, @debug.Debug)
+}
 pub fn AssetEffectValidation::equal(Self, Self) -> Bool
 pub fn AssetEffectValidation::not_equal(Self, Self) -> Bool
 pub fn AssetEffectValidation::to_repr(Self) -> @debug.Repr
@@ -109,62 +111,69 @@ pub fn CanonicalAssetKernel::new(&@converge_audit.Hasher, effect_author~ : @conv
 pub fn CanonicalAssetKernel::replay(Self, @converge_audit.AuthenticatedEvent, AssetEffect) -> Bool
 pub impl AssetReplayKernel for CanonicalAssetKernel
 
+#derive(Eq, @debug.Debug)
 pub struct CheckpointReplayMatch {
   checkpoint_digest : @converge_audit.Digest
   authority_key : @converge_audit.PublicKey
-} derive(Eq, @debug.Debug)
+}
 pub fn CheckpointReplayMatch::authority_key(Self) -> @converge_audit.PublicKey
 pub fn CheckpointReplayMatch::checkpoint_digest(Self) -> @converge_audit.Digest
 pub fn CheckpointReplayMatch::equal(Self, Self) -> Bool
 pub fn CheckpointReplayMatch::not_equal(Self, Self) -> Bool
 pub fn CheckpointReplayMatch::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct DodgeEvidence {
   input : @converge_audit.AuthenticatedEvent
   receipt : @converge_audit.AuthenticatedEvent
   intent : DodgeIntent
   observed : DodgeReceipt
-} derive(Eq, @debug.Debug)
+}
 pub fn DodgeEvidence::equal(Self, Self) -> Bool
 pub fn DodgeEvidence::not_equal(Self, Self) -> Bool
 pub fn DodgeEvidence::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct DodgeIntent {
   attack_id : String
   player_id : String
   telegraph_digest : @converge_audit.Digest
-  client_tick : Int
-  to_x : Int
-} derive(Eq, @debug.Debug)
+  client_tick : Int32
+  to_x : Int32
+}
 pub fn DodgeIntent::equal(Self, Self) -> Bool
 pub fn DodgeIntent::not_equal(Self, Self) -> Bool
 pub fn DodgeIntent::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct DodgeReceipt {
   input_digest : @converge_audit.Digest
-  received_tick : Int
-} derive(Eq, @debug.Debug)
+  received_tick : Int32
+}
 pub fn DodgeReceipt::equal(Self, Self) -> Bool
 pub fn DodgeReceipt::not_equal(Self, Self) -> Bool
 pub fn DodgeReceipt::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct DungeonAttackTranscript {
   attack_id : String
   telegraph : @converge_audit.AuthenticatedEvent
   dodge_evidence : Array[DodgeEvidence]
-} derive(Eq, @debug.Debug)
+}
 pub fn DungeonAttackTranscript::equal(Self, Self) -> Bool
 pub fn DungeonAttackTranscript::not_equal(Self, Self) -> Bool
 pub fn DungeonAttackTranscript::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct DungeonEncounterAttack {
   attack : TelegraphedAttack
-  damage : Int
-} derive(Eq, @debug.Debug)
+  damage : Int32
+}
 pub fn DungeonEncounterAttack::equal(Self, Self) -> Bool
 pub fn DungeonEncounterAttack::not_equal(Self, Self) -> Bool
 pub fn DungeonEncounterAttack::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct DungeonEncounterCandidate {
   session : String
   authority : @converge_audit.PublicKey
@@ -177,9 +186,9 @@ pub struct DungeonEncounterCandidate {
   survivors : Array[String]
   defeated : Array[String]
   equivocators : Array[String]
-  accepted_dodges : Int
+  accepted_dodges : Int32
   cleared : Bool
-} derive(Eq, @debug.Debug)
+}
 pub fn DungeonEncounterCandidate::equal(Self, Self) -> Bool
 pub fn DungeonEncounterCandidate::event_root(Self) -> @converge_audit.Digest
 pub fn DungeonEncounterCandidate::manifest_digest(Self) -> @converge_audit.Digest
@@ -187,27 +196,30 @@ pub fn DungeonEncounterCandidate::not_equal(Self, Self) -> Bool
 pub fn DungeonEncounterCandidate::public_state_root(Self) -> @converge_audit.Digest
 pub fn DungeonEncounterCandidate::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum DungeonEncounterCandidateResult {
   CandidateReady(DungeonEncounterCandidate)
   Refused(DungeonEncounterRefusal)
-} derive(Eq, @debug.Debug)
+}
 pub fn DungeonEncounterCandidateResult::equal(Self, Self) -> Bool
 pub fn DungeonEncounterCandidateResult::not_equal(Self, Self) -> Bool
 pub fn DungeonEncounterCandidateResult::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct DungeonEncounterConfig {
   encounter_id : String
-  player_max_hp : Int
+  player_max_hp : Int32
   attack_rules : TelegraphDungeonConfig
-} derive(Eq, @debug.Debug)
+}
 pub fn DungeonEncounterConfig::equal(Self, Self) -> Bool
 pub fn DungeonEncounterConfig::not_equal(Self, Self) -> Bool
 pub fn DungeonEncounterConfig::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum DungeonEncounterFinalizeResult {
   EncounterFinalized(DungeonEncounterResolution)
   Refused(DungeonEncounterRefusal)
-} derive(Eq, @debug.Debug)
+}
 pub fn DungeonEncounterFinalizeResult::equal(Self, Self) -> Bool
 pub fn DungeonEncounterFinalizeResult::not_equal(Self, Self) -> Bool
 pub fn DungeonEncounterFinalizeResult::to_repr(Self) -> @debug.Repr
@@ -224,15 +236,17 @@ pub fn DungeonEncounterLootKernel::manifest_digest(Self) -> @converge_audit.Dige
 pub fn DungeonEncounterLootKernel::replay(Self, @converge_audit.AuthenticatedEvent, AssetEffect) -> Bool
 pub impl AssetReplayKernel for DungeonEncounterLootKernel
 
+#derive(Eq, @debug.Debug)
 pub(all) struct DungeonEncounterPlayerState {
   player_id : String
-  position_x : Int
-  hp : Int
-} derive(Eq, @debug.Debug)
+  position_x : Int32
+  hp : Int32
+}
 pub fn DungeonEncounterPlayerState::equal(Self, Self) -> Bool
 pub fn DungeonEncounterPlayerState::not_equal(Self, Self) -> Bool
 pub fn DungeonEncounterPlayerState::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum DungeonEncounterRefusal {
   InvalidEncounterConfiguration
   InvalidAttackPlan
@@ -246,16 +260,17 @@ pub(all) enum DungeonEncounterRefusal {
   CheckpointManifestMismatch
   CheckpointEventRootMismatch
   CheckpointPublicStateRootMismatch
-} derive(Eq, @debug.Debug)
+}
 pub fn DungeonEncounterRefusal::equal(Self, Self) -> Bool
 pub fn DungeonEncounterRefusal::not_equal(Self, Self) -> Bool
 pub fn DungeonEncounterRefusal::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct DungeonEncounterResolution {
   candidate : DungeonEncounterCandidate
   checkpoint_digest : @converge_audit.Digest
-} derive(Eq, @debug.Debug)
-pub fn DungeonEncounterResolution::accepted_dodge_count(Self) -> Int
+}
+pub fn DungeonEncounterResolution::accepted_dodge_count(Self) -> Int32
 pub fn DungeonEncounterResolution::cleared(Self) -> Bool
 pub fn DungeonEncounterResolution::defeated_ids(Self) -> Array[String]
 pub fn DungeonEncounterResolution::equal(Self, Self) -> Bool
@@ -282,54 +297,59 @@ pub fn DungeonLootKernel::manifest_digest(Self) -> @converge_audit.Digest
 pub fn DungeonLootKernel::replay(Self, @converge_audit.AuthenticatedEvent, AssetEffect) -> Bool
 pub impl AssetReplayKernel for DungeonLootKernel
 
+#derive(Eq, @debug.Debug)
 pub(all) struct DungeonPlayer {
   player_id : String
   public_key : @converge_audit.PublicKey
-  initial_x : Int
-} derive(Eq, @debug.Debug)
+  initial_x : Int32
+}
 pub fn DungeonPlayer::equal(Self, Self) -> Bool
 pub fn DungeonPlayer::not_equal(Self, Self) -> Bool
 pub fn DungeonPlayer::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct DungeonPlayerAttackEvidence {
   input : @converge_audit.AuthenticatedEvent
   receipt : @converge_audit.AuthenticatedEvent
   intent : DungeonPlayerAttackIntent
   observed : DungeonPlayerAttackReceipt
-} derive(Eq, @debug.Debug)
+}
 pub fn DungeonPlayerAttackEvidence::equal(Self, Self) -> Bool
 pub fn DungeonPlayerAttackEvidence::not_equal(Self, Self) -> Bool
 pub fn DungeonPlayerAttackEvidence::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct DungeonPlayerAttackIntent {
   encounter_id : String
   player_id : String
-  tick : Int
-} derive(Eq, @debug.Debug)
+  tick : Int32
+}
 pub fn DungeonPlayerAttackIntent::equal(Self, Self) -> Bool
 pub fn DungeonPlayerAttackIntent::not_equal(Self, Self) -> Bool
 pub fn DungeonPlayerAttackIntent::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct DungeonPlayerAttackReceipt {
   input_digest : @converge_audit.Digest
-  received_tick : Int
-} derive(Eq, @debug.Debug)
+  received_tick : Int32
+}
 pub fn DungeonPlayerAttackReceipt::equal(Self, Self) -> Bool
 pub fn DungeonPlayerAttackReceipt::not_equal(Self, Self) -> Bool
 pub fn DungeonPlayerAttackReceipt::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct DungeonRaidCandidate {
   defense : DungeonEncounterCandidate
   manifest : @converge_audit.Digest
   event_root : @converge_audit.Digest
   public_state_root : @converge_audit.Digest
-  boss_hp_value : Int
-  accepted_player_attacks_value : Int
+  boss_hp_value : Int32
+  accepted_player_attacks_value : Int32
   cooldown_violators_value : Array[String]
   cleared_value : Bool
-} derive(Eq, @debug.Debug)
-pub fn DungeonRaidCandidate::accepted_player_attack_count(Self) -> Int
-pub fn DungeonRaidCandidate::boss_hp(Self) -> Int
+}
+pub fn DungeonRaidCandidate::accepted_player_attack_count(Self) -> Int32
+pub fn DungeonRaidCandidate::boss_hp(Self) -> Int32
 pub fn DungeonRaidCandidate::cleared(Self) -> Bool
 pub fn DungeonRaidCandidate::cooldown_violator_ids(Self) -> Array[String]
 pub fn DungeonRaidCandidate::equal(Self, Self) -> Bool
@@ -339,26 +359,29 @@ pub fn DungeonRaidCandidate::not_equal(Self, Self) -> Bool
 pub fn DungeonRaidCandidate::public_state_root(Self) -> @converge_audit.Digest
 pub fn DungeonRaidCandidate::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum DungeonRaidCandidateResult {
   RaidCandidateReady(DungeonRaidCandidate)
   RaidCandidateRefused(DungeonRaidRefusal)
-} derive(Eq, @debug.Debug)
+}
 pub fn DungeonRaidCandidateResult::equal(Self, Self) -> Bool
 pub fn DungeonRaidCandidateResult::not_equal(Self, Self) -> Bool
 pub fn DungeonRaidCandidateResult::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum DungeonRaidFinalizeResult {
   RaidFinalized(DungeonRaidResolution)
   RaidFinalizeRefused(DungeonRaidRefusal)
-} derive(Eq, @debug.Debug)
+}
 pub fn DungeonRaidFinalizeResult::equal(Self, Self) -> Bool
 pub fn DungeonRaidFinalizeResult::not_equal(Self, Self) -> Bool
 pub fn DungeonRaidFinalizeResult::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum DungeonRaidRefusal {
   InvalidRaidRules
   DefensePhaseRefused(DungeonEncounterRefusal)
-  InvalidPlayerAttackEvidence(Int)
+  InvalidPlayerAttackEvidence(Int32)
   ConflictingPlayerAttackReceipt(@converge_audit.Digest)
   EmptyRaidManifest
   RaidCheckpointAuthorityMismatch
@@ -367,16 +390,17 @@ pub(all) enum DungeonRaidRefusal {
   RaidCheckpointEventRootMismatch
   RaidCheckpointPublicStateRootMismatch
   RaidCheckpointHiddenStatePresent
-} derive(Eq, @debug.Debug)
+}
 pub fn DungeonRaidRefusal::equal(Self, Self) -> Bool
 pub fn DungeonRaidRefusal::not_equal(Self, Self) -> Bool
 pub fn DungeonRaidRefusal::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct DungeonRaidResolution {
   candidate : DungeonRaidCandidate
   checkpoint_digest : @converge_audit.Digest
-} derive(Eq, @debug.Debug)
-pub fn DungeonRaidResolution::boss_hp(Self) -> Int
+}
+pub fn DungeonRaidResolution::boss_hp(Self) -> Int32
 pub fn DungeonRaidResolution::checkpoint_digest(Self) -> @converge_audit.Digest
 pub fn DungeonRaidResolution::cleared(Self) -> Bool
 pub fn DungeonRaidResolution::equal(Self, Self) -> Bool
@@ -384,17 +408,19 @@ pub fn DungeonRaidResolution::not_equal(Self, Self) -> Bool
 pub fn DungeonRaidResolution::survivor_ids(Self) -> Array[String]
 pub fn DungeonRaidResolution::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct DungeonRaidRules {
-  boss_max_hp : Int
-  player_attack_damage : Int
-  player_attack_cooldown_ticks : Int
-  damage_phase_start_tick : Int
-  enrage_tick : Int
-} derive(Eq, @debug.Debug)
+  boss_max_hp : Int32
+  player_attack_damage : Int32
+  player_attack_cooldown_ticks : Int32
+  damage_phase_start_tick : Int32
+  enrage_tick : Int32
+}
 pub fn DungeonRaidRules::equal(Self, Self) -> Bool
 pub fn DungeonRaidRules::not_equal(Self, Self) -> Bool
 pub fn DungeonRaidRules::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum DungeonReplayRefusal {
   InvalidConfiguration
   InvalidRoster
@@ -404,19 +430,21 @@ pub(all) enum DungeonReplayRefusal {
   CheckpointSessionMismatch
   CheckpointManifestMismatch
   CheckpointEventRootMismatch
-} derive(Eq, @debug.Debug)
+}
 pub fn DungeonReplayRefusal::equal(Self, Self) -> Bool
 pub fn DungeonReplayRefusal::not_equal(Self, Self) -> Bool
 pub fn DungeonReplayRefusal::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum DungeonReplayResult {
   Resolved(DungeonResolution)
   Refused(DungeonReplayRefusal)
-} derive(Eq, @debug.Debug)
+}
 pub fn DungeonReplayResult::equal(Self, Self) -> Bool
 pub fn DungeonReplayResult::not_equal(Self, Self) -> Bool
 pub fn DungeonReplayResult::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct DungeonResolution {
   session : String
   authority : @converge_audit.PublicKey
@@ -426,9 +454,9 @@ pub struct DungeonResolution {
   survivors : Array[String]
   hit : Array[String]
   equivocators : Array[String]
-  accepted_dodges : Int
-} derive(Eq, @debug.Debug)
-pub fn DungeonResolution::accepted_dodge_count(Self) -> Int
+  accepted_dodges : Int32
+}
+pub fn DungeonResolution::accepted_dodge_count(Self) -> Int32
 pub fn DungeonResolution::equal(Self, Self) -> Bool
 pub fn DungeonResolution::equivocator_ids(Self) -> Array[String]
 pub fn DungeonResolution::hit_ids(Self) -> Array[String]
@@ -439,37 +467,41 @@ pub fn DungeonResolution::not_equal(Self, Self) -> Bool
 pub fn DungeonResolution::survivor_ids(Self) -> Array[String]
 pub fn DungeonResolution::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct PvpCommandEvidence {
   input : @converge_audit.AuthenticatedEvent
   receipt : @converge_audit.AuthenticatedEvent
   intent : PvpCommandIntent
   observed : PvpCommandReceipt
-} derive(Eq, @debug.Debug)
+}
 pub fn PvpCommandEvidence::equal(Self, Self) -> Bool
 pub fn PvpCommandEvidence::not_equal(Self, Self) -> Bool
 pub fn PvpCommandEvidence::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct PvpCommandIntent {
   match_id : String
-  epoch : Int
+  epoch : Int32
   base_checkpoint_digest : @converge_audit.Digest
-  tick : Int
+  tick : Int32
   player_id : String
-  move_to_x : Int
+  move_to_x : Int32
   attack_target_id : String?
-} derive(Eq, @debug.Debug)
+}
 pub fn PvpCommandIntent::equal(Self, Self) -> Bool
 pub fn PvpCommandIntent::not_equal(Self, Self) -> Bool
 pub fn PvpCommandIntent::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct PvpCommandReceipt {
   command_digest : @converge_audit.Digest
-  received_tick : Int
-} derive(Eq, @debug.Debug)
+  received_tick : Int32
+}
 pub fn PvpCommandReceipt::equal(Self, Self) -> Bool
 pub fn PvpCommandReceipt::not_equal(Self, Self) -> Bool
 pub fn PvpCommandReceipt::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct PvpEpochCandidate {
   session : String
   referee : @converge_audit.PublicKey
@@ -483,8 +515,8 @@ pub struct PvpEpochCandidate {
   team_states : Array[PvpTeamState]
   equivocators : Array[String]
   cooldown_violators : Array[String]
-  accepted_commands : Int
-} derive(Eq, @debug.Debug)
+  accepted_commands : Int32
+}
 pub fn PvpEpochCandidate::asset_delta_root(Self) -> @converge_audit.Digest
 pub fn PvpEpochCandidate::equal(Self, Self) -> Bool
 pub fn PvpEpochCandidate::event_root(Self) -> @converge_audit.Digest
@@ -494,47 +526,51 @@ pub fn PvpEpochCandidate::not_equal(Self, Self) -> Bool
 pub fn PvpEpochCandidate::public_state_root(Self) -> @converge_audit.Digest
 pub fn PvpEpochCandidate::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum PvpEpochCandidateResult {
   PvpCandidateReady(PvpEpochCandidate)
   PvpCandidateRefused(PvpEpochRefusal)
-} derive(Eq, @debug.Debug)
+}
 pub fn PvpEpochCandidateResult::equal(Self, Self) -> Bool
 pub fn PvpEpochCandidateResult::not_equal(Self, Self) -> Bool
 pub fn PvpEpochCandidateResult::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct PvpEpochConfig {
   match_id : String
-  epoch : Int
+  epoch : Int32
   previous_checkpoint : @converge_audit.Digest
-  player_max_hp : Int
-  ticks_per_epoch : Int
-  max_late_ticks : Int
-  max_move_distance : Int
-  arena_min_x : Int
-  arena_max_x : Int
-  attack_range : Int
-  attack_damage : Int
-  score_per_elimination : Int
-} derive(Eq, @debug.Debug)
+  player_max_hp : Int32
+  ticks_per_epoch : Int32
+  max_late_ticks : Int32
+  max_move_distance : Int32
+  arena_min_x : Int32
+  arena_max_x : Int32
+  attack_range : Int32
+  attack_damage : Int32
+  score_per_elimination : Int32
+}
 pub fn PvpEpochConfig::equal(Self, Self) -> Bool
 pub fn PvpEpochConfig::not_equal(Self, Self) -> Bool
 pub fn PvpEpochConfig::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum PvpEpochFinalizeResult {
   PvpEpochFinalized(PvpEpochResolution)
   PvpFinalizeRefused(PvpEpochRefusal)
-} derive(Eq, @debug.Debug)
+}
 pub fn PvpEpochFinalizeResult::equal(Self, Self) -> Bool
 pub fn PvpEpochFinalizeResult::not_equal(Self, Self) -> Bool
 pub fn PvpEpochFinalizeResult::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum PvpEpochRefusal {
   InvalidEpochConfiguration
   InvalidTeamRoster
   InvalidPlayerRoster
   InvalidWitnessRoster
   TooManyCommands
-  InvalidCommandEvidence(Int)
+  InvalidCommandEvidence(Int32)
   ConflictingCommandReceipt(@converge_audit.Digest)
   EmptyGameManifest
   CheckpointRefereeMismatch
@@ -546,16 +582,17 @@ pub(all) enum PvpEpochRefusal {
   CheckpointPublicStateRootMismatch
   CheckpointAssetDeltaRootMismatch
   CheckpointHiddenStatePresent
-} derive(Eq, @debug.Debug)
+}
 pub fn PvpEpochRefusal::equal(Self, Self) -> Bool
 pub fn PvpEpochRefusal::not_equal(Self, Self) -> Bool
 pub fn PvpEpochRefusal::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct PvpEpochResolution {
   candidate : PvpEpochCandidate
   checkpoint_digest : @converge_audit.Digest
-} derive(Eq, @debug.Debug)
-pub fn PvpEpochResolution::accepted_command_count(Self) -> Int
+}
+pub fn PvpEpochResolution::accepted_command_count(Self) -> Int32
 pub fn PvpEpochResolution::cooldown_violator_ids(Self) -> Array[String]
 pub fn PvpEpochResolution::equal(Self, Self) -> Bool
 pub fn PvpEpochResolution::equivocator_ids(Self) -> Array[String]
@@ -566,48 +603,53 @@ pub fn PvpEpochResolution::replay_match(Self) -> CheckpointReplayMatch
 pub fn PvpEpochResolution::team_states(Self) -> Array[PvpTeamState]
 pub fn PvpEpochResolution::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct PvpObjectiveRule {
-  center_x : Int
-  radius : Int
-  score_per_tick : Int
-} derive(Eq, @debug.Debug)
+  center_x : Int32
+  radius : Int32
+  score_per_tick : Int32
+}
 pub fn PvpObjectiveRule::equal(Self, Self) -> Bool
 pub fn PvpObjectiveRule::not_equal(Self, Self) -> Bool
 pub fn PvpObjectiveRule::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct PvpPlayer {
   player_id : String
   public_key : @converge_audit.PublicKey
   team_id : String
-  initial_x : Int
-  initial_hp : Int
-} derive(Eq, @debug.Debug)
+  initial_x : Int32
+  initial_hp : Int32
+}
 pub fn PvpPlayer::equal(Self, Self) -> Bool
 pub fn PvpPlayer::not_equal(Self, Self) -> Bool
 pub fn PvpPlayer::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct PvpPlayerState {
   player_id : String
   team_id : String
-  position_x : Int
-  hp : Int
-} derive(Eq, @debug.Debug)
+  position_x : Int32
+  hp : Int32
+}
 pub fn PvpPlayerState::equal(Self, Self) -> Bool
 pub fn PvpPlayerState::not_equal(Self, Self) -> Bool
 pub fn PvpPlayerState::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct PvpTeam {
   team_id : String
-  initial_score : Int
-} derive(Eq, @debug.Debug)
+  initial_score : Int32
+}
 pub fn PvpTeam::equal(Self, Self) -> Bool
 pub fn PvpTeam::not_equal(Self, Self) -> Bool
 pub fn PvpTeam::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct PvpTeamState {
   team_id : String
-  score : Int
-} derive(Eq, @debug.Debug)
+  score : Int32
+}
 pub fn PvpTeamState::equal(Self, Self) -> Bool
 pub fn PvpTeamState::not_equal(Self, Self) -> Bool
 pub fn PvpTeamState::to_repr(Self) -> @debug.Repr
@@ -619,29 +661,32 @@ pub struct ReplayEngine {
 pub fn ReplayEngine::new(&AssetReplayKernel, session_id~ : String) -> Self
 pub fn ReplayEngine::replay(Self, @converge_audit.AuthenticatedEvent, AssetEffect) -> ReplayResult
 
+#derive(Eq, @debug.Debug)
 pub(all) enum ReplayRefusal {
   SessionMismatch
   InvalidEffect
   InvalidManifest
   KernelRejected
-} derive(Eq, @debug.Debug)
+}
 pub fn ReplayRefusal::equal(Self, Self) -> Bool
 pub fn ReplayRefusal::not_equal(Self, Self) -> Bool
 pub fn ReplayRefusal::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum ReplayResult {
   Replayed(ReplayedAssetEffect)
   Refused(ReplayRefusal)
-} derive(Eq, @debug.Debug)
+}
 pub fn ReplayResult::equal(Self, Self) -> Bool
 pub fn ReplayResult::not_equal(Self, Self) -> Bool
 pub fn ReplayResult::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub struct ReplayedAssetEffect {
   source : @converge_audit.AuthenticatedEvent
   manifest : @converge_audit.Digest
   effect : AssetEffect
-} derive(Eq, @debug.Debug)
+}
 pub fn ReplayedAssetEffect::effect(Self) -> AssetEffect
 pub fn ReplayedAssetEffect::equal(Self, Self) -> Bool
 pub fn ReplayedAssetEffect::manifest_digest(Self) -> @converge_audit.Digest
@@ -651,25 +696,27 @@ pub fn ReplayedAssetEffect::session_id(Self) -> String
 pub fn ReplayedAssetEffect::source_digest(Self) -> @converge_audit.Digest
 pub fn ReplayedAssetEffect::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct TelegraphDungeonConfig {
-  min_reaction_ticks : Int
-  max_backdate_ticks : Int
-  max_dodge_distance : Int
-  arena_min_x : Int
-  arena_max_x : Int
+  min_reaction_ticks : Int32
+  max_backdate_ticks : Int32
+  max_dodge_distance : Int32
+  arena_min_x : Int32
+  arena_max_x : Int32
   loot_item_type : String
-} derive(Eq, @debug.Debug)
+}
 pub fn TelegraphDungeonConfig::equal(Self, Self) -> Bool
 pub fn TelegraphDungeonConfig::not_equal(Self, Self) -> Bool
 pub fn TelegraphDungeonConfig::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct TelegraphedAttack {
   attack_id : String
-  visible_tick : Int
-  resolve_tick : Int
-  center_x : Int
-  radius : Int
-} derive(Eq, @debug.Debug)
+  visible_tick : Int32
+  resolve_tick : Int32
+  center_x : Int32
+  radius : Int32
+}
 pub fn TelegraphedAttack::equal(Self, Self) -> Bool
 pub fn TelegraphedAttack::not_equal(Self, Self) -> Bool
 pub fn TelegraphedAttack::to_repr(Self) -> @debug.Repr

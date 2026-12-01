@@ -1,7 +1,7 @@
 ///|
 fn benchmark_replayed_effects(
   effects : Array[@replay.AssetEffect],
-  counter_offset : Int,
+  counter_offset : Int32,
 ) -> (Array[@bft.AuthenticatedEvent], Array[@replay.ReplayedAssetEffect]) {
   let adapter = @bft.AuditAdapter::new(
     @bft.FnvHasher::new(),
@@ -45,7 +45,7 @@ fn benchmark_replayed_effects(
 
 ///|
 fn benchmark_creations(
-  size : Int,
+  size : Int32,
 ) -> (@market.ReceiptBatch, Array[@replay.ReplayedAssetEffect]) {
   let effects : Array[@replay.AssetEffect] = []
   for index in 0..<size {
@@ -79,8 +79,8 @@ fn benchmark_creations(
 
 ///|
 fn benchmark_transfers(
-  asset_indices : Array[Int],
-  counter_offset : Int,
+  asset_indices : Array[Int32],
+  counter_offset : Int32,
 ) -> (Array[AssetTransfer], Array[@replay.ReplayedAssetEffect]) {
   let effects : Array[@replay.AssetEffect] = []
   for asset_index in asset_indices {
@@ -120,7 +120,7 @@ fn benchmark_inventory() -> InventoryIndex {
 fn benchmark_finalize(
   inventory : InventoryIndex,
   plan : InventoryPlan,
-  epoch : Int,
+  epoch : Int32,
 ) -> @attestation.FinalizedCheckpoint {
   let hasher = @bft.FnvHasher::new()
   let verifier = @bft.MockVerifier::new()
@@ -175,7 +175,7 @@ fn benchmark_finalize(
 }
 
 ///|
-fn benchmark_populated_inventory(size : Int) -> InventoryIndex {
+fn benchmark_populated_inventory(size : Int32) -> InventoryIndex {
   let inventory = benchmark_inventory()
   let (creations, effects) = benchmark_creations(size)
   let plan = match inventory.plan(creations, [], effects~) {
@@ -200,7 +200,7 @@ test "bench: plan 1000 asset creations" (b : @bench.T) {
 test "bench: plan 1000 transfers in 10000 assets" (b : @bench.T) {
   let inventory = benchmark_populated_inventory(10000)
   let empty = benchmark_creations(0).0
-  let asset_indices : Array[Int] = []
+  let asset_indices : Array[Int32] = []
   for index in 0..<1000 {
     asset_indices.push(index)
   }
@@ -211,8 +211,8 @@ test "bench: plan 1000 transfers in 10000 assets" (b : @bench.T) {
 ///|
 fn benchmark_single_transfer_plan(
   b : @bench.T,
-  inventory_size : Int,
-  asset_index : Int,
+  inventory_size : Int32,
+  asset_index : Int32,
 ) -> Unit {
   let inventory = benchmark_populated_inventory(inventory_size)
   let empty = benchmark_creations(0).0

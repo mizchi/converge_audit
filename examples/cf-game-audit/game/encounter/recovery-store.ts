@@ -25,7 +25,7 @@ export class SqliteEncounterRecovery {
     if (ticket.unit !== unit || ticket.ownerPublicKey !== owner ||
         !await verifyEncounterTermination(ticket, termination, this.o.trustedKey, this.o.backend)) throw new Error("invalid recovery authority or owner");
     const { audit_encounter_recovery_release_allowed: releaseAllowed, audit_encounter_recovery_forget_allowed: forgetAllowed } =
-      await import("../../../../_build/js/release/build/x/game_audit/worker/worker.js");
+      await import("../../../../_build/js/release/build/mizchi/converge_audit/x/game_audit/worker/worker.js");
     return this.o.transaction(() => {
       const current = this.o.currentGeneration(unit); const old = (ticket.generation ?? 0) < current; const now = this.o.now();
       if (!isTime(now) || now < termination.statement.retentionUntil || (ticket.generation ?? 0) > current) throw new Error("recovery retention still open");

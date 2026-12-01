@@ -1,10 +1,11 @@
 ///|
+#derive(Eq, Debug)
 pub(all) enum OpenWorldObserverSigningDecision {
   SignNewObservation
   ReuseExistingObservation
   RejectConflictingObservation
   RejectInvalidObservation
-} derive(Eq, Debug)
+}
 
 ///|
 /// Decide whether a local observer may sign one registration target.

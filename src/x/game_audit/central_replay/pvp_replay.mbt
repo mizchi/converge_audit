@@ -1,4 +1,5 @@
 ///|
+#derive(Eq, Debug)
 pub(all) enum PvpCentralReplayRefusal {
   PvpWireReplayRefused(@wire.PvpReplayWireError)
   PvpExpectedSessionMismatch
@@ -15,30 +16,32 @@ pub(all) enum PvpCentralReplayRefusal {
   PvpWitnessEvidenceRefused(@attestation.EvidenceAlertKind)
   PvpWitnessCheckpointMismatch
   PvpWitnessRefereeMismatch
-  PvpWitnessQuorumPending(Int, Int)
-} derive(Eq, Debug)
+  PvpWitnessQuorumPending(Int32, Int32)
+}
 
 ///|
 /// Summary produced only after event authentication, deterministic replay,
 /// exact referee checkpoint matching, and an n-f witness certificate.
+#derive(Eq, Debug)
 pub struct PvpCentralReplayVerified {
   session_id : String
   checkpoint_digest : @bft.Digest
   referee_key : @bft.PublicKey
-  epoch : Int
-  accepted_commands : Int
-  approval_count : Int
-  required_approvals : Int
+  epoch : Int32
+  accepted_commands : Int32
+  approval_count : Int32
+  required_approvals : Int32
   player_states : Array[@replay.PvpPlayerState]
   team_states : Array[@replay.PvpTeamState]
   equivocators : Array[String]
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum PvpCentralReplayResult {
   PvpReplayVerified(PvpCentralReplayVerified)
   PvpReplayRefused(PvpCentralReplayRefusal)
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn PvpCentralReplayVerified::session_id(
@@ -62,28 +65,30 @@ pub fn PvpCentralReplayVerified::referee_key(
 }
 
 ///|
-pub fn PvpCentralReplayVerified::epoch(self : PvpCentralReplayVerified) -> Int {
+pub fn PvpCentralReplayVerified::epoch(
+  self : PvpCentralReplayVerified,
+) -> Int32 {
   self.epoch
 }
 
 ///|
 pub fn PvpCentralReplayVerified::accepted_command_count(
   self : PvpCentralReplayVerified,
-) -> Int {
+) -> Int32 {
   self.accepted_commands
 }
 
 ///|
 pub fn PvpCentralReplayVerified::approval_count(
   self : PvpCentralReplayVerified,
-) -> Int {
+) -> Int32 {
   self.approval_count
 }
 
 ///|
 pub fn PvpCentralReplayVerified::required_approvals(
   self : PvpCentralReplayVerified,
-) -> Int {
+) -> Int32 {
   self.required_approvals
 }
 

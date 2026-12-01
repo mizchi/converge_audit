@@ -1,4 +1,5 @@
 ///|
+#derive(Eq, Debug)
 pub(all) enum OpenWorldWireAdmissionDecision {
   AdmitOpenWorldWirePayload
   RejectOpenWorldWireByteBudget
@@ -8,7 +9,7 @@ pub(all) enum OpenWorldWireAdmissionDecision {
   RejectOpenWorldWireTextBudget
   RejectOpenWorldWireProofBudget
   RejectOpenWorldWireItemBudget
-} derive(Eq, Debug)
+}
 
 ///|
 /// Pure fail-closed policy mirrored by the staged wire decoder.

@@ -144,7 +144,7 @@ pub fn PublishedOpenWorldObserverSigningAnchor::log_session_id(
 ///|
 pub fn PublishedOpenWorldObserverSigningAnchor::log_epoch(
   self : PublishedOpenWorldObserverSigningAnchor,
-) -> Int {
+) -> Int32 {
   self.log_epoch
 }
 

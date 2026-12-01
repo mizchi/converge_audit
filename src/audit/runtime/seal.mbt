@@ -4,45 +4,50 @@
 /// head, required outbox entries, and consumed closure in the same committed
 /// transaction footprint. `outbox_entry_count` counts only pending/in-flight
 /// entries; acknowledged evidence may remain durable without using capacity.
+#derive(Eq, Debug)
 pub(all) struct CheckpointSealStorageSnapshot {
   boundary : AuditBoundary
-  current_epoch : Int
+  current_epoch : Int32
   current_digest : @commitment.AuditDigest
   incoming_epoch_known : Bool
   known_digest_matches : Bool
   known_seal_complete : Bool
   closure_consumed : Bool
-  outbox_entry_count : Int
-  outbox_capacity : Int
-  next_created_order : Int
-} derive(Eq, Debug)
+  outbox_entry_count : Int32
+  outbox_capacity : Int32
+  next_created_order : Int32
+}
 
 ///|
 /// Canonical checkpoint prepared by a game-specific adapter. The digest must
 /// commit to the canonical envelope, including its boundary, epoch, and parent.
+#derive(Eq, Debug)
 pub(all) struct CheckpointSealDraft {
   boundary : AuditBoundary
-  epoch : Int
+  epoch : Int32
   previous_checkpoint : @commitment.AuditDigest
   checkpoint_digest : @commitment.AuditDigest
   canonical_envelope : String
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct CheckpointSealHead {
   boundary : AuditBoundary
-  epoch : Int
+  epoch : Int32
   checkpoint_digest : @commitment.AuditDigest
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum CheckpointSealConflictReason {
   SealSameEpochFork
   SealParentFork
   SealIncompleteKnownCommit
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum CheckpointSealRefusal {
   SealInvalidStorageSnapshot
   SealInvalidCheckpointDraft
@@ -56,28 +61,30 @@ pub(all) enum CheckpointSealRefusal {
   SealDestinationDuplicate
   SealOutboxCapacityExceeded
   SealCreatedOrderOverflow
-} derive(Eq, Debug)
+}
 
 ///|
 /// Opaque write set. A persistence adapter must apply all represented changes
 /// in one transaction and compare the expected snapshot before commit.
+#derive(Eq, Debug)
 pub struct AtomicCheckpointSealPlan {
   expected_snapshot_value : CheckpointSealStorageSnapshot
   checkpoint_value : CheckpointSealDraft
   next_head_value : CheckpointSealHead
   outbox_entries_value : Array[CheckpointOutboxEntry]
-  consumed_closure_epoch_value : Int
-  next_outbox_entry_count_value : Int
-  next_created_order_value : Int
-} derive(Eq, Debug)
+  consumed_closure_epoch_value : Int32
+  next_outbox_entry_count_value : Int32
+  next_created_order_value : Int32
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum AtomicCheckpointSealResult {
   AtomicCheckpointSealPrepared(AtomicCheckpointSealPlan)
   CheckpointSealAlreadyCommitted
   CheckpointSealConflict(CheckpointSealConflictReason)
   CheckpointSealRefused(CheckpointSealRefusal)
-} derive(Eq, Debug)
+}
 
 ///|
 fn seal_snapshot_valid(snapshot : CheckpointSealStorageSnapshot) -> Bool {
@@ -283,20 +290,20 @@ pub fn AtomicCheckpointSealPlan::outbox_entries(
 ///|
 pub fn AtomicCheckpointSealPlan::consumed_closure_epoch(
   self : AtomicCheckpointSealPlan,
-) -> Int {
+) -> Int32 {
   self.consumed_closure_epoch_value
 }
 
 ///|
 pub fn AtomicCheckpointSealPlan::next_outbox_entry_count(
   self : AtomicCheckpointSealPlan,
-) -> Int {
+) -> Int32 {
   self.next_outbox_entry_count_value
 }
 
 ///|
 pub fn AtomicCheckpointSealPlan::next_created_order(
   self : AtomicCheckpointSealPlan,
-) -> Int {
+) -> Int32 {
   self.next_created_order_value
 }

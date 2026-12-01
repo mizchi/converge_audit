@@ -3,7 +3,7 @@ fn signing_anchor_envelope_for_transport_test(
   hasher : &@bft.Hasher,
   authority : &@bft.Signer,
   log_session_id : String,
-  epoch : Int,
+  epoch : Int32,
   previous_checkpoint : @bft.Digest,
   anchor : @open_world.OpenWorldObserverSigningAnchor,
 ) -> @open_world.OpenWorldObserverSigningAnchorEnvelope raise Error {
@@ -369,7 +369,7 @@ test "gap recovery authenticates the complete page before mutating the tracker" 
       max_items=2,
     ) {
     ObserverSigningAnchorGapRecoveryBatchRefused(
-      SigningAnchorHeadBatchForkDetected(index, evidence)
+      SigningAnchorHeadBatchForkDetected(index, evidence),
     ) => {
       assert_eq(index, 1)
       assert_eq(evidence.kind(), WrongParentSigningAnchorCheckpoint)

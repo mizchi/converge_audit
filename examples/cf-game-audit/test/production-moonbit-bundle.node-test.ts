@@ -4,7 +4,7 @@ import { test } from "node:test";
 
 test("production MoonBit bridge exports no seed-backed producer", async () => {
   const audit = await import(
-    "../../../_build/js/release/build/x/game_audit/worker/worker.js"
+    "../../../_build/js/release/build/mizchi/converge_audit/x/game_audit/worker/worker.js"
   );
   const forbidden = Object.keys(audit).filter((name) =>
     name.startsWith("audit_benchmark_make_") ||

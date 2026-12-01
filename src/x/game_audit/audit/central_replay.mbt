@@ -3,6 +3,7 @@
 /// Queue delivery and an authenticated anchor are necessary but never
 /// sufficient: verification requires a complete transcript, an authenticated
 /// link to the game checkpoint, and a matching kernel replay.
+#derive(Eq, Debug)
 pub(all) enum CentralReplayArtifactDecision {
   RejectReplayBoundary
   AwaitReplayTranscript
@@ -10,7 +11,7 @@ pub(all) enum CentralReplayArtifactDecision {
   RejectReplayIncomplete
   RejectReplayMismatch
   VerifyCentralReplay
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn classify_central_replay_artifacts(

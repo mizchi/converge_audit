@@ -2,9 +2,9 @@
 /// Pure claim guard shared by durable scheduler adapters. `lease_available`
 /// means either no attempt is running or its persisted lease has expired.
 pub fn player_local_evidence_poll_claim_allowed(
-  now_ms : Int,
-  deadline_at_ms : Int,
-  next_poll_at_ms : Int,
+  now_ms : Int32,
+  deadline_at_ms : Int32,
+  next_poll_at_ms : Int32,
   lease_available : Bool,
 ) -> Bool {
   now_ms >= 0 &&
@@ -16,10 +16,10 @@ pub fn player_local_evidence_poll_claim_allowed(
 ///|
 /// Deadline-capped lease expiry. `-1` denotes an invalid request.
 pub fn player_local_evidence_poll_lease_expiry(
-  now_ms : Int,
-  deadline_at_ms : Int,
-  lease_duration_ms : Int,
-) -> Int {
+  now_ms : Int32,
+  deadline_at_ms : Int32,
+  lease_duration_ms : Int32,
+) -> Int32 {
   if now_ms < 0 || deadline_at_ms <= now_ms || lease_duration_ms <= 0 {
     return -1
   }
@@ -37,10 +37,10 @@ pub fn player_local_evidence_poll_lease_expiry(
 /// Exponential retry delay capped before multiplication can overflow. `-1`
 /// denotes invalid configuration.
 pub fn player_local_evidence_poll_backoff_delay(
-  failures : Int,
-  base_backoff_ms : Int,
-  max_backoff_ms : Int,
-) -> Int {
+  failures : Int32,
+  base_backoff_ms : Int32,
+  max_backoff_ms : Int32,
+) -> Int32 {
   if failures < 0 || base_backoff_ms <= 0 || max_backoff_ms < base_backoff_ms {
     return -1
   }
@@ -60,12 +60,12 @@ pub fn player_local_evidence_poll_backoff_delay(
 ///|
 /// Deadline-capped retry instant. `-1` denotes invalid input or overflow.
 pub fn player_local_evidence_poll_next_retry_at(
-  now_ms : Int,
-  deadline_at_ms : Int,
-  failures : Int,
-  base_backoff_ms : Int,
-  max_backoff_ms : Int,
-) -> Int {
+  now_ms : Int32,
+  deadline_at_ms : Int32,
+  failures : Int32,
+  base_backoff_ms : Int32,
+  max_backoff_ms : Int32,
+) -> Int32 {
   if now_ms < 0 || deadline_at_ms <= now_ms {
     return -1
   }

@@ -1,7 +1,7 @@
 ///|
 fn proof_or_fail(
   tree : @merkle.MerkleTree,
-  index : Int,
+  index : Int32,
 ) -> @merkle.MerkleProof raise Error {
   match tree.proof(index) {
     Some(proof) => proof

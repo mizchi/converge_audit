@@ -560,7 +560,7 @@ fn bench_published_signing_anchor_head(
   verifier : &@bft.Verifier,
   authority : &@bft.Signer,
   log_session_id : String,
-  epoch : Int,
+  epoch : Int32,
   previous_checkpoint : @bft.Digest,
   root_label : String,
 ) -> PublishedOpenWorldObserverSigningAnchor {
@@ -609,7 +609,7 @@ fn bench_published_signing_anchor_chain(
   verifier : &@bft.Verifier,
   authority : &@bft.Signer,
   session : String,
-  head_count : Int,
+  head_count : Int32,
 ) -> Array[PublishedOpenWorldObserverSigningAnchor] {
   let heads : Array[PublishedOpenWorldObserverSigningAnchor] = []
   let mut previous = @bft.Digest("benchmark-head-genesis")

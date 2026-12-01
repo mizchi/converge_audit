@@ -1,47 +1,51 @@
 ///|
 /// Current authenticated state for one durable asset.
+#derive(Eq, Debug)
 pub(all) struct AssetRecord {
   asset_id : String
   owner_id : String
   item_type : String
-  quantity : Int
+  quantity : Int32
   origin_source_event : @bft.Digest
-  origin_output_index : Int
+  origin_output_index : Int32
   origin_receipt_digest : @bft.Digest
-  version : Int
+  version : Int32
   last_event : @bft.Digest
   /// Cumulative commitment from the origin receipt through every accepted
   /// ownership transition. Historical slices must end at this exact root.
   lineage_root : @bft.Digest
-} derive(Eq, Debug)
+}
 
 ///|
 /// Ownership transition referencing a game or marketplace event. Planning
 /// separately requires a matching replayed-effect capability.
+#derive(Eq, Debug)
 pub(all) struct AssetTransfer {
   asset_id : String
   from_owner : String
   to_owner : String
-  expected_version : Int
+  expected_version : Int32
   source_event : @bft.Digest
-} derive(Eq, Debug)
+}
 
 ///|
 /// Canonical parent-bound transition committed into `AssetRecord.lineage_root`.
 /// The next root is intentionally derived rather than carried by the wire so a
 /// prover cannot choose it independently of the transition semantics.
+#derive(Eq, Debug)
 pub(all) struct AssetLineageTransition {
   asset_id : String
   origin_receipt_digest : @bft.Digest
   from_owner : String
   to_owner : String
-  expected_version : Int
+  expected_version : Int32
   previous_event : @bft.Digest
   source_event : @bft.Digest
   previous_lineage_root : @bft.Digest
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum TransferValidation {
   UnknownAsset
   OwnerMismatch
@@ -49,15 +53,16 @@ pub(all) enum TransferValidation {
   InvalidRecipient
   SameOwner
   UnreplayedSourceEvent
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum InventoryPlanError {
   DuplicateAsset(String)
-  UnreplayedCreation(Int)
+  UnreplayedCreation(Int32)
   ReplayManifestConflict
-  InvalidTransfer(Int, TransferValidation)
-} derive(Eq, Debug)
+  InvalidTransfer(Int32, TransferValidation)
+}
 
 ///|
 pub(all) enum InventoryPlanResult {
@@ -66,6 +71,7 @@ pub(all) enum InventoryPlanResult {
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum InventoryCommitResult {
   Committed
   AlreadyCommitted
@@ -76,13 +82,14 @@ pub(all) enum InventoryCommitResult {
   ReplayManifestMismatch
   AssetDeltaRootMismatch
   PublicStateRootMismatch
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct InventoryProof {
   record : AssetRecord
   map_proof : @authmap.AuthMapProof
-} derive(Eq, Debug)
+}
 
 ///|
 /// Local-first authenticated inventory state.
@@ -92,7 +99,7 @@ pub struct InventoryIndex {
   records : Map[String, AssetRecord]
   mut state_map : @authmap.AuthenticatedMap
   mut checkpoint_digest : @bft.Digest
-  mut checkpoint_epoch : Int
+  mut checkpoint_epoch : Int32
 }
 
 ///|
@@ -100,7 +107,7 @@ pub struct InventoryIndex {
 pub struct InventoryPlan {
   base_root : @bft.Digest
   base_checkpoint : @bft.Digest
-  base_epoch : Int
+  base_epoch : Int32
   record_updates : Map[String, AssetRecord]
   next_state_map : @authmap.AuthenticatedMap
   resulting_root : @bft.Digest
@@ -112,12 +119,13 @@ pub struct InventoryPlan {
 /// The two hash stages needed to independently verify one item's origin. The
 /// host executes the statements with its production hash backend; MoonBit owns
 /// their framing and expected dependency.
+#derive(Eq, Debug)
 pub(all) struct InventoryOriginVerificationPlan {
   receipt_statement : String
   receipt_digest : @bft.Digest
   lineage_statement : String
   lineage_root : @bft.Digest
-} derive(Eq, Debug)
+}
 
 ///|
 fn append_field(buffer : StringBuilder, value : String) -> Unit {
@@ -281,7 +289,7 @@ pub fn InventoryIndex::root(self : InventoryIndex) -> @bft.Digest {
 }
 
 ///|
-pub fn InventoryIndex::size(self : InventoryIndex) -> Int {
+pub fn InventoryIndex::size(self : InventoryIndex) -> Int32 {
   self.state_map.size()
 }
 
@@ -291,7 +299,7 @@ pub fn InventoryIndex::last_checkpoint(self : InventoryIndex) -> @bft.Digest {
 }
 
 ///|
-pub fn InventoryIndex::last_epoch(self : InventoryIndex) -> Int {
+pub fn InventoryIndex::last_epoch(self : InventoryIndex) -> Int32 {
   self.checkpoint_epoch
 }
 

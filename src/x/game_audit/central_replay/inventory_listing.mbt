@@ -1,4 +1,5 @@
 ///|
+#derive(Eq, Debug)
 pub(all) enum InventoryListingCentralRefusal {
   InventoryListingWireRefused(@wire.InventoryListingWireError)
   InventoryExpectedSessionMismatch
@@ -10,36 +11,38 @@ pub(all) enum InventoryListingCentralRefusal {
   InventoryWitnessEvidenceRefused(@attestation.EvidenceAlertKind)
   InventoryWitnessCheckpointMismatch
   InventoryWitnessAuthorityMismatch
-  InventoryWitnessQuorumPending(Int, Int)
+  InventoryWitnessQuorumPending(Int32, Int32)
   InventoryWitnessFinalizationMismatch
   InventoryOriginMismatch
   InventoryCurrentOwnerProofRefused
-} derive(Eq, Debug)
+}
 
 ///|
 /// Capability summary issued only after an authority checkpoint, n-f replay
 /// witness certificate, origin receipt and current-state membership proof agree.
+#derive(Eq, Debug)
 pub struct InventoryListingCentralVerified {
   session_id : String
   checkpoint_digest : @bft.Digest
   previous_checkpoint : @bft.Digest
   authority_key : @bft.PublicKey
-  epoch : Int
+  epoch : Int32
   public_state_root : @bft.Digest
   asset_id : String
   current_owner_id : String
-  version : Int
+  version : Int32
   last_event : @bft.Digest
   lineage_root : @bft.Digest
-  approval_count : Int
-  required_approvals : Int
-} derive(Eq, Debug)
+  approval_count : Int32
+  required_approvals : Int32
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum InventoryListingCentralResult {
   InventoryListingVerified(InventoryListingCentralVerified)
   InventoryListingRefused(InventoryListingCentralRefusal)
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn InventoryListingCentralVerified::session_id(
@@ -72,7 +75,7 @@ pub fn InventoryListingCentralVerified::authority_key(
 ///|
 pub fn InventoryListingCentralVerified::epoch(
   self : InventoryListingCentralVerified,
-) -> Int {
+) -> Int32 {
   self.epoch
 }
 
@@ -100,7 +103,7 @@ pub fn InventoryListingCentralVerified::current_owner_id(
 ///|
 pub fn InventoryListingCentralVerified::version(
   self : InventoryListingCentralVerified,
-) -> Int {
+) -> Int32 {
   self.version
 }
 
@@ -121,14 +124,14 @@ pub fn InventoryListingCentralVerified::lineage_root(
 ///|
 pub fn InventoryListingCentralVerified::approval_count(
   self : InventoryListingCentralVerified,
-) -> Int {
+) -> Int32 {
   self.approval_count
 }
 
 ///|
 pub fn InventoryListingCentralVerified::required_approvals(
   self : InventoryListingCentralVerified,
-) -> Int {
+) -> Int32 {
   self.required_approvals
 }
 

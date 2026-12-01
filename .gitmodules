@@ -1,0 +1,6 @@
+[submodule "vendor/converge"]
+	path = vendor/converge
+	url = https://github.com/mizchi/converge.git
+[submodule "vendor/quint"]
+	path = vendor/quint
+	url = https://github.com/mizchi/quint-connect-moonbit.git

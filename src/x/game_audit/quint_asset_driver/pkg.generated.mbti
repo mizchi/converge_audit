@@ -22,47 +22,51 @@ pub struct AssetDriver {
   broken_lineage_registration : Bool
 }
 
+#derive(Eq, @debug.Debug)
 pub(all) enum AssetListingNonce {
   N1
   N2
   N3
-} derive(Eq, @debug.Debug)
+}
 pub fn AssetListingNonce::equal(Self, Self) -> Bool
 pub fn AssetListingNonce::not_equal(Self, Self) -> Bool
 pub fn AssetListingNonce::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum AssetListingStatus {
   NeverListed
   Active
   Canceled
   Quarantined
-} derive(Eq, @debug.Debug)
+}
 pub fn AssetListingStatus::equal(Self, Self) -> Bool
 pub fn AssetListingStatus::not_equal(Self, Self) -> Bool
 pub fn AssetListingStatus::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum AssetOwner {
   O1
   O2
   O3
-} derive(Eq, @debug.Debug)
+}
 pub fn AssetOwner::equal(Self, Self) -> Bool
 pub fn AssetOwner::not_equal(Self, Self) -> Bool
 pub fn AssetOwner::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct AssetSnapshot {
   owner : AssetOwner
-  owner_version : Int
-  transfer_count : Int
+  owner_version : Int32
+  transfer_count : Int32
   listing_status : AssetListingStatus
   listing_owner : AssetOwner
-  listing_version : Int
+  listing_version : Int32
   listing_nonce : AssetListingNonce
-  canceled_nonce_mask : Int
-  revoked_version_mask : Int
-  verified_version_mask : Int
-  retained_anchor_version : Int
-  lineage_proof_count : Int
+  canceled_nonce_mask : Int32
+  revoked_version_mask : Int32
+  verified_version_mask : Int32
+  retained_anchor_version : Int32
+  lineage_proof_count : Int32
   lineage_clean : Bool
   last_transfer_lineage_clean : Bool
   last_sender_authenticated : Bool
@@ -70,7 +74,7 @@ pub(all) struct AssetSnapshot {
   last_lineage_proof_authenticated : Bool
   last_lineage_parent_matches : Bool
   last_lineage_terminal_matches : Bool
-} derive(Eq, @debug.Debug)
+}
 pub fn AssetSnapshot::equal(Self, Self) -> Bool
 pub fn AssetSnapshot::not_equal(Self, Self) -> Bool
 pub fn AssetSnapshot::to_repr(Self) -> @debug.Repr

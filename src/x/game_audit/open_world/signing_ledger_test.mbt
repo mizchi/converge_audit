@@ -2,7 +2,7 @@
 fn observer_signing_ledger(
   hasher : &@bft.Hasher,
   signer : &@bft.Signer,
-  observer_id? : String = "observer-1",
+  observer_id~ : String = "observer-1",
 ) -> @open_world.OpenWorldObserverSigningLedger raise Error {
   match
     @open_world.OpenWorldObserverSigningLedger::new(

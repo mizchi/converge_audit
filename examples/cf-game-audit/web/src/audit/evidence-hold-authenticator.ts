@@ -1,7 +1,7 @@
 import {
   audit_browser_ed25519_verify,
   audit_browser_sha256,
-} from "../../../../../_build/js/release/build/x/game_audit/browser_bridge/browser_bridge.js";
+} from "../../../../../_build/js/release/build/mizchi/converge_audit/x/game_audit/browser_bridge/browser_bridge.js";
 import type {
   PlayerLocalEvidenceHoldAuthenticator,
 } from "../../../../player-local-runtime/evidence-hold-wire.ts";

@@ -8,7 +8,7 @@ let dungeon_dodge_table : String = "converge.dungeon.dodge.v1"
 let dungeon_receipt_table : String = "converge.dungeon.receipt.v1"
 
 ///|
-fn append_int_field(buffer : StringBuilder, value : Int) -> Unit {
+fn append_int_field(buffer : StringBuilder, value : Int32) -> Unit {
   append_field(buffer, value.to_string())
 }
 
@@ -48,8 +48,8 @@ pub fn serialize_dodge_receipt(receipt : DodgeReceipt) -> String {
 ///|
 pub fn make_dungeon_telegraph_event(
   peer~ : @types.PeerId,
-  counter~ : Int,
-  lamport~ : Int,
+  counter~ : Int32,
+  lamport~ : Int32,
   deps~ : Array[@types.EventId],
   attack~ : TelegraphedAttack,
 ) -> @types.Event {
@@ -70,8 +70,8 @@ pub fn make_dungeon_telegraph_event(
 ///|
 pub fn make_dungeon_dodge_event(
   peer~ : @types.PeerId,
-  counter~ : Int,
-  lamport~ : Int,
+  counter~ : Int32,
+  lamport~ : Int32,
   deps~ : Array[@types.EventId],
   intent~ : DodgeIntent,
 ) -> @types.Event {
@@ -90,8 +90,8 @@ pub fn make_dungeon_dodge_event(
 ///|
 pub fn make_dungeon_receipt_event(
   peer~ : @types.PeerId,
-  counter~ : Int,
-  lamport~ : Int,
+  counter~ : Int32,
+  lamport~ : Int32,
   deps~ : Array[@types.EventId],
   receipt~ : DodgeReceipt,
 ) -> @types.Event {
@@ -205,7 +205,7 @@ fn telegraph_source_valid(
 }
 
 ///|
-fn distance(a : Int, b : Int) -> Int {
+fn distance(a : Int32, b : Int32) -> Int32 {
   if a >= b {
     a - b
   } else {
@@ -349,7 +349,7 @@ fn replay_attack_step(
   }
   let sorted_players = players.copy()
   sorted_players.sort_by(fn(a, b) { b.player_id.compare(a.player_id) })
-  let positions : Map[String, Int] = Map([])
+  let positions : Map[String, Int32] = Map([])
   let hit : Array[String] = []
   let equivocated : Array[String] = []
   for player in sorted_players {
@@ -529,7 +529,9 @@ pub fn DungeonResolution::equivocator_ids(
 }
 
 ///|
-pub fn DungeonResolution::accepted_dodge_count(self : DungeonResolution) -> Int {
+pub fn DungeonResolution::accepted_dodge_count(
+  self : DungeonResolution,
+) -> Int32 {
   self.accepted_dodges
 }
 
@@ -631,7 +633,7 @@ pub impl AssetReplayKernel for DungeonLootKernel with fn replay(
       recipient_id~,
       item_type~,
       quantity~,
-      output_index~
+      output_index~,
     ) =>
       self.eligible.contains(recipient_id) &&
       asset_id ==

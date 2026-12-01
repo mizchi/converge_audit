@@ -5,7 +5,7 @@
 pub fn asset_lineage_use_allowed(
   creation_verified~ : Bool,
   current_head_verified~ : Bool,
-  open_revocations~ : Int,
+  open_revocations~ : Int32,
 ) -> Bool where {
   proof_ensure: result => {
     asset_lineage_use_allowed_post(

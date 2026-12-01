@@ -112,7 +112,7 @@ fn encounter_public_state_root(
   encounter_id : String,
   states : Array[DungeonEncounterPlayerState],
   cleared : Bool,
-  accepted_dodges : Int,
+  accepted_dodges : Int32,
   equivocators : Array[String],
 ) -> @bft.Digest {
   let buffer = StringBuilder()
@@ -188,8 +188,8 @@ pub fn prepare_dungeon_encounter(
   if manifest.0 == "" {
     return Refused(EmptyEncounterManifest)
   }
-  let positions : Map[String, Int] = Map([])
-  let hit_points : Map[String, Int] = Map([])
+  let positions : Map[String, Int32] = Map([])
+  let hit_points : Map[String, Int32] = Map([])
   for player in players {
     positions[player.player_id] = player.initial_x
     hit_points[player.player_id] = config.player_max_hp
@@ -418,7 +418,7 @@ pub fn DungeonEncounterResolution::equivocator_ids(
 ///|
 pub fn DungeonEncounterResolution::accepted_dodge_count(
   self : DungeonEncounterResolution,
-) -> Int {
+) -> Int32 {
   self.candidate.accepted_dodges
 }
 
@@ -530,7 +530,7 @@ pub impl AssetReplayKernel for DungeonEncounterLootKernel with fn replay(
       recipient_id~,
       item_type~,
       quantity~,
-      output_index~
+      output_index~,
     ) =>
       self.eligible.contains(recipient_id) &&
       asset_id ==

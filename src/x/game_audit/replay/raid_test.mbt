@@ -12,8 +12,8 @@ fn raid_rules() -> @replay.DungeonRaidRules {
 ///|
 fn raid_player_attack(
   player_id : String,
-  tick : Int,
-  counter : Int,
+  tick : Int32,
+  counter : Int32,
 ) -> @replay.DungeonPlayerAttackEvidence raise Error {
   let adapter = @bft.AuditAdapter::new(
     @bft.FnvHasher::new(),

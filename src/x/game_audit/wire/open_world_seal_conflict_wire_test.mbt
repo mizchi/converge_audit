@@ -75,8 +75,8 @@ test "compact open-world seal conflict wire enforces the absence path budget" {
     Err(
       @wire.OpenWorldMissingSlotConflictWireError::MissingSlotProofTooLong(
         0,
-        -1
-      )
+        -1,
+      ),
     ) => ()
     _ => fail("expected compact absence path budget refusal")
   }

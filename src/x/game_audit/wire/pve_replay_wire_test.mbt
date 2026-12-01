@@ -2,7 +2,7 @@
 fn pve_wire_signed_event(
   session_id : String,
   peer_id : String,
-  counter : Int,
+  counter : Int32,
   digest : String,
   dependencies : Array[(@types.EventId, @bft.Digest)],
 ) -> @bft.SignedEvent {

@@ -84,8 +84,8 @@ fn asset_lineage_fixture() -> AssetLineageFixture {
 ///|
 fn verify_asset_lineage_fixture(
   fixture : AssetLineageFixture,
-  slice? : @inventory.AssetLineageSlice = fixture.slice,
-  current? : @inventory.AssetRecord = fixture.current,
+  slice~ : @inventory.AssetLineageSlice = fixture.slice,
+  current~ : @inventory.AssetRecord = fixture.current,
 ) -> @inventory.AssetLineageVerificationResult {
   @inventory.verify_asset_lineage_slice(
     @bft.FnvHasher::new(),

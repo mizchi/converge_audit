@@ -1,5 +1,5 @@
 ///|
-const PVE_REPLAY_WIRE_VERSION : Int = 2
+const PVE_REPLAY_WIRE_VERSION : Int32 = 2
 
 ///|
 /// A signed dodge pair as transported to a deterministic PvE replay worker.
@@ -43,17 +43,18 @@ pub(all) struct PveReplayBundle {
 
 ///|
 /// Receiver-side resource budgets checked before authentication and replay.
+#derive(Eq, Debug)
 pub(all) struct PveReplayWireLimits {
-  max_bundle_bytes : Int
-  max_text_bytes : Int
-  max_players : Int
-  max_attacks : Int
-  max_transcripts : Int
-  max_total_dodge_evidence : Int
-  max_asset_effects : Int
-  max_dependencies_per_event : Int
-  max_values_per_operation : Int
-} derive(Eq, Debug)
+  max_bundle_bytes : Int32
+  max_text_bytes : Int32
+  max_players : Int32
+  max_attacks : Int32
+  max_transcripts : Int32
+  max_total_dodge_evidence : Int32
+  max_asset_effects : Int32
+  max_dependencies_per_event : Int32
+  max_values_per_operation : Int32
+}
 
 ///|
 pub fn PveReplayWireLimits::default() -> PveReplayWireLimits {
@@ -71,25 +72,26 @@ pub fn PveReplayWireLimits::default() -> PveReplayWireLimits {
 }
 
 ///|
+#derive(Eq, Debug)
 pub suberror PveReplayWireError {
-  PveWireInputTooLarge(Int, Int)
-  PveWireTextTooLarge(Int, Int)
-  PveWirePlayersTooMany(Int, Int)
-  PveWireAttacksTooMany(Int, Int)
-  PveWireTranscriptsTooMany(Int, Int)
-  PveWireDodgeEvidenceTooMany(Int, Int)
-  PveWireAssetEffectsTooMany(Int, Int)
-  PveWireDependenciesTooMany(Int, Int)
-  PveWireValuesTooMany(Int, Int)
-  PveWireUnsupportedVersion(Int)
+  PveWireInputTooLarge(Int32, Int32)
+  PveWireTextTooLarge(Int32, Int32)
+  PveWirePlayersTooMany(Int32, Int32)
+  PveWireAttacksTooMany(Int32, Int32)
+  PveWireTranscriptsTooMany(Int32, Int32)
+  PveWireDodgeEvidenceTooMany(Int32, Int32)
+  PveWireAssetEffectsTooMany(Int32, Int32)
+  PveWireDependenciesTooMany(Int32, Int32)
+  PveWireValuesTooMany(Int32, Int32)
+  PveWireUnsupportedVersion(Int32)
   PveWireNonCanonicalEncoding
   PveWireMalformedCbor
   PveWireInvalidShape
   PveWireIntegerOutOfRange
-} derive(Eq, Debug)
+}
 
 ///|
-fn pve_wire_int(value : Int) -> @cbor.CborValue {
+fn pve_wire_int(value : Int32) -> @cbor.CborValue {
   if value >= 0 {
     @cbor.CborValue::Uint(value.to_uint64())
   } else {
@@ -98,7 +100,9 @@ fn pve_wire_int(value : Int) -> @cbor.CborValue {
 }
 
 ///|
-fn decode_pve_wire_int(value : @cbor.CborValue) -> Int raise PveReplayWireError {
+fn decode_pve_wire_int(
+  value : @cbor.CborValue,
+) -> Int32 raise PveReplayWireError {
   match value {
     @cbor.CborValue::Uint(encoded) => {
       if encoded > 0x7FFFFFFFUL {
@@ -119,7 +123,7 @@ fn decode_pve_wire_int(value : @cbor.CborValue) -> Int raise PveReplayWireError 
 ///|
 fn decode_pve_wire_array(
   value : @cbor.CborValue,
-  expected_length : Int,
+  expected_length : Int32,
 ) -> Array[@cbor.CborValue] raise PveReplayWireError {
   match value {
     @cbor.CborValue::Array(items) => {
@@ -161,9 +165,9 @@ fn decode_pve_wire_text(
 
 ///|
 fn pve_check_count(
-  actual : Int,
-  maximum : Int,
-  error : (Int, Int) -> PveReplayWireError,
+  actual : Int32,
+  maximum : Int32,
+  error : (Int32, Int32) -> PveReplayWireError,
 ) -> Unit raise PveReplayWireError {
   if actual > maximum {
     raise error(actual, maximum)

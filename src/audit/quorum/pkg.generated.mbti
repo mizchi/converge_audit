@@ -20,34 +20,38 @@ pub(all) struct QuorumEvidence {
   challenged : Bool
 }
 
+#derive(Eq, @debug.Debug)
 pub(all) struct QuorumMember {
   member_id : String
   member_key : @converge_audit.PublicKey
-} derive(Eq, @debug.Debug)
+}
 pub fn QuorumMember::equal(Self, Self) -> Bool
 pub fn QuorumMember::not_equal(Self, Self) -> Bool
 pub fn QuorumMember::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct SignedVote {
   statement : VoteStatement
   digest : @converge_audit.Digest
   signature : @converge_audit.Signature
   signer_key : @converge_audit.PublicKey
-} derive(Eq, @debug.Debug)
+}
 pub fn SignedVote::equal(Self, Self) -> Bool
 pub fn SignedVote::not_equal(Self, Self) -> Bool
 pub fn SignedVote::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct VoteAlert {
   kind : VoteAlertKind
   member_id : String
   digest : @converge_audit.Digest
   detail : String
-} derive(Eq, @debug.Debug)
+}
 pub fn VoteAlert::equal(Self, Self) -> Bool
 pub fn VoteAlert::not_equal(Self, Self) -> Bool
 pub fn VoteAlert::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum VoteAlertKind {
   VoteInvalidRoster
   VoteHashMismatch
@@ -57,15 +61,16 @@ pub(all) enum VoteAlertKind {
   VoteWrongSubject
   VoteWrongDomain
   VoteEquivocation
-} derive(Eq, @debug.Debug)
+}
 pub fn VoteAlertKind::equal(Self, Self) -> Bool
 pub fn VoteAlertKind::not_equal(Self, Self) -> Bool
 pub fn VoteAlertKind::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum VoteChoice {
   ApproveChoice
   ChallengeChoice
-} derive(Eq, @debug.Debug)
+}
 pub fn VoteChoice::equal(Self, Self) -> Bool
 pub fn VoteChoice::not_equal(Self, Self) -> Bool
 pub fn VoteChoice::to_repr(Self) -> @debug.Repr
@@ -76,7 +81,7 @@ pub struct VoteCollector {
   subject_digest_value : @converge_audit.Digest
   domain_value : String
   member_keys : Map[String, @converge_audit.PublicKey]
-  member_indices : Map[String, Int]
+  member_indices : Map[String, Int32]
   votes : Array[@vote.ParticipantVote]
   roster_valid_value : Bool
 }
@@ -87,21 +92,23 @@ pub fn VoteCollector::is_roster_valid(Self) -> Bool
 pub fn VoteCollector::new(&@converge_audit.Hasher, &@converge_audit.Verifier, @converge_audit.Digest, String, Array[QuorumMember]) -> Self
 pub fn VoteCollector::subject_digest(Self) -> @converge_audit.Digest
 
+#derive(Eq, @debug.Debug)
 pub(all) enum VoteDeliveryResult {
   VoteAccepted
   VoteDuplicate
   VoteRejected(VoteAlert)
-} derive(Eq, @debug.Debug)
+}
 pub fn VoteDeliveryResult::equal(Self, Self) -> Bool
 pub fn VoteDeliveryResult::not_equal(Self, Self) -> Bool
 pub fn VoteDeliveryResult::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct VoteStatement {
   subject_digest : @converge_audit.Digest
   member_id : String
   domain : String
   choice : VoteChoice
-} derive(Eq, @debug.Debug)
+}
 pub fn VoteStatement::equal(Self, Self) -> Bool
 pub fn VoteStatement::not_equal(Self, Self) -> Bool
 pub fn VoteStatement::to_repr(Self) -> @debug.Repr

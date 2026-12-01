@@ -4,13 +4,13 @@
 /// transaction; this pure guard does not make concurrent writes atomic.
 /// Subtractions follow non-negative bounds so no capacity addition can overflow.
 pub fn player_local_payload_admission_allowed(
-  current_bytes : Int,
-  current_items : Int,
-  incoming_bytes : Int,
-  max_bytes : Int,
-  max_items : Int,
-  max_item_bytes : Int,
-  reserved_bytes : Int,
+  current_bytes : Int32,
+  current_items : Int32,
+  incoming_bytes : Int32,
+  max_bytes : Int32,
+  max_items : Int32,
+  max_item_bytes : Int32,
+  reserved_bytes : Int32,
 ) -> Bool where {
   proof_ensure: result => {
     player_local_payload_admission_post(

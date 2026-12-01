@@ -24,7 +24,7 @@ fn ready_local_store() -> @runtime.PlayerLocalAuditStore {
 
 ///|
 fn local_event(
-  counter : Int,
+  counter : Int32,
   digest : String,
 ) -> @runtime.PlayerLocalAuditEvent {
   {
@@ -43,7 +43,7 @@ fn local_closure() -> @runtime.TrustedEpochClosure {
 }
 
 ///|
-fn local_closure_at(epoch : Int) -> @runtime.TrustedEpochClosure {
+fn local_closure_at(epoch : Int32) -> @runtime.TrustedEpochClosure {
   match
     @runtime.open_trusted_epoch_closure(
       {
@@ -69,7 +69,7 @@ fn local_draft() -> @runtime.CheckpointSealDraft {
 
 ///|
 fn local_draft_at(
-  epoch : Int,
+  epoch : Int32,
   previous_checkpoint : String,
   checkpoint_digest : String,
 ) -> @runtime.CheckpointSealDraft {

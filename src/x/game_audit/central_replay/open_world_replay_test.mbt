@@ -15,8 +15,8 @@ priv struct OpenWorldCentralReplayFixture {
 
 ///|
 fn open_world_central_replay_fixture(
-  observation_count? : Int = 3,
-  omit_registry_slot? : Bool = false,
+  observation_count~ : Int32 = 3,
+  omit_registry_slot~ : Bool = false,
 ) -> OpenWorldCentralReplayFixture raise Error {
   let hasher = @bft.FnvHasher::new()
   let verifier = @bft.MockVerifier::new()

@@ -1,6 +1,6 @@
 ///|
 fn replay_witness_roster(
-  size : Int,
+  size : Int32,
 ) -> (Array[@bft.MockSigner], Array[@attestation.Participant]) {
   let signers : Array[@bft.MockSigner] = []
   let roster : Array[@attestation.Participant] = []
@@ -18,8 +18,8 @@ fn replay_witness_prepared(
   hasher : &@bft.Hasher,
   referee : &@bft.Signer,
   roster : Array[@attestation.Participant],
-  max_faults : Int,
-  event_root? : String = "pvp-events",
+  max_faults : Int32,
+  event_root~ : String = "pvp-events",
 ) -> @checkpoint.PreparedCheckpoint {
   let manifest = @attestation.replay_witness_session_manifest(
     hasher,
@@ -62,7 +62,7 @@ fn replay_witness_collector_or_fail(
   prepared : @checkpoint.PreparedCheckpoint,
   referee : &@bft.Signer,
   roster : Array[@attestation.Participant],
-  max_faults : Int,
+  max_faults : Int32,
 ) -> @attestation.ReplayWitnessCollector raise Error {
   match
     @attestation.ReplayWitnessCollector::new(

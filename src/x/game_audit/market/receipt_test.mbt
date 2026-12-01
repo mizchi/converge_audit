@@ -1,11 +1,11 @@
 ///|
 fn receipt(
-  asset_id? : String = "asset-1",
-  recipient_id? : String = "alice",
-  item_type? : String = "rare-sword",
-  quantity? : Int = 1,
-  source_event? : @bft.Digest = @bft.Digest("unauthenticated-source"),
-  output_index? : Int = 0,
+  asset_id~ : String = "asset-1",
+  recipient_id~ : String = "alice",
+  item_type~ : String = "rare-sword",
+  quantity~ : Int32 = 1,
+  source_event~ : @bft.Digest = @bft.Digest("unauthenticated-source"),
+  output_index~ : Int32 = 0,
 ) -> @market.ItemReceipt {
   { asset_id, recipient_id, item_type, quantity, source_event, output_index, }
 }
@@ -33,13 +33,13 @@ fn proof_or_fail(
 
 ///|
 fn replayed_receipt(
-  asset_id? : String = "authenticated-asset",
-  recipient_id? : String = "alice",
-  item_type? : String = "rare-sword",
-  quantity? : Int = 1,
-  output_index? : Int = 0,
-  session_id? : String = "dungeon-42",
-  counter? : Int = 0,
+  asset_id~ : String = "authenticated-asset",
+  recipient_id~ : String = "alice",
+  item_type~ : String = "rare-sword",
+  quantity~ : Int32 = 1,
+  output_index~ : Int32 = 0,
+  session_id~ : String = "dungeon-42",
+  counter~ : Int32 = 0,
 ) -> (@market.ItemReceipt, @replay.ReplayedAssetEffect) raise Error {
   let effect = @replay.AssetEffect::Create(
     asset_id~,
@@ -93,7 +93,7 @@ fn replayed_receipt(
 ///|
 fn finalized_for(
   batch : @market.ReceiptBatch,
-  manifest_override? : @bft.Digest? = None,
+  manifest_override~ : @bft.Digest? = None,
 ) -> @attestation.FinalizedCheckpoint raise Error {
   let hasher = @bft.FnvHasher::new()
   let verifier = @bft.MockVerifier::new()

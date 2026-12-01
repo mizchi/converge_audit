@@ -1,6 +1,6 @@
 ///|
 fn observer_roster(
-  size : Int,
+  size : Int32,
 ) -> (Array[@bft.MockSigner], Array[@attestation.Participant]) {
   let signers : Array[@bft.MockSigner] = []
   let observers : Array[@attestation.Participant] = []
@@ -19,7 +19,7 @@ fn sign_observation_for_test(
   signer : &@bft.Signer,
   audit_checkpoint_digest~ : @bft.Digest,
   observer_id~ : String,
-  registration_index~ : Int,
+  registration_index~ : Int32,
   encounter_digest~ : @bft.Digest,
 ) -> @open_world.SignedOpenWorldRegistrationObservation raise Error {
   let ledger = match
@@ -48,8 +48,8 @@ fn observer_plan(
   verifier : &@bft.Verifier,
   authority : &@bft.Signer,
   observers : Array[@attestation.Participant],
-  max_faults : Int,
-  world_id? : String = "observed-world",
+  max_faults : Int32,
+  world_id~ : String = "observed-world",
 ) -> @checkpoint.VerifiedCheckpoint raise Error {
   let observer_manifest = @open_world.open_world_observer_manifest(
     hasher,
@@ -98,9 +98,9 @@ fn observer_collector(
   verifier : &@bft.Verifier,
   plan : @checkpoint.VerifiedCheckpoint,
   observers : Array[@attestation.Participant],
-  max_faults : Int,
-  registration_index? : Int = 7,
-  encounter_digest? : @bft.Digest = @bft.Digest("encounter-seven"),
+  max_faults : Int32,
+  registration_index~ : Int32 = 7,
+  encounter_digest~ : @bft.Digest = @bft.Digest("encounter-seven"),
 ) -> @open_world.OpenWorldRegistrationObserverCollector raise Error {
   match
     @open_world.OpenWorldRegistrationObserverCollector::new(
@@ -344,7 +344,7 @@ fn observer_certificate(
   plan : @checkpoint.VerifiedCheckpoint,
   signers : Array[@bft.MockSigner],
   observers : Array[@attestation.Participant],
-  registration_index : Int,
+  registration_index : Int32,
   encounter_digest : @bft.Digest,
 ) -> @open_world.OpenWorldRegistrationCertificate raise Error {
   let collector = observer_collector(
@@ -384,7 +384,7 @@ fn revealed_observer_epoch(
   plan : @checkpoint.VerifiedCheckpoint,
   observer_manifest_digest : @bft.Digest,
   registry : @authmap.AuthenticatedMap,
-  registered_count : Int,
+  registered_count : Int32,
 ) -> @open_world.RevealedOpenWorldAuditEpoch raise Error {
   let eligible = @merkle.MerkleTree::build(hasher, [])
   let prepared = @checkpoint.prepare_checkpoint(hasher, {

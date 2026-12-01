@@ -2,22 +2,24 @@
 /// Lightweight origin data used by browser and server bridges. This package is
 /// deliberately independent of inventory state, authenticated maps and bench
 /// support so importing its serializers cannot initialize runtime state.
+#derive(Eq, Debug)
 pub(all) struct InventoryOrigin {
   asset_id : String
   recipient_id : String
   item_type : String
-  quantity : Int
+  quantity : Int32
   source_event : @bft.Digest
-  output_index : Int
-} derive(Eq, Debug)
+  output_index : Int32
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct InventoryOriginVerificationPlan {
   receipt_statement : String
   receipt_digest : @bft.Digest
   lineage_statement : String
   lineage_root : @bft.Digest
-} derive(Eq, Debug)
+}
 
 ///|
 fn append_field(buffer : StringBuilder, value : String) -> Unit {

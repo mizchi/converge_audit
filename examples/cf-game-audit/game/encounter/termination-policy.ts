@@ -1,9 +1,9 @@
 import { isTime } from "./wire.ts";
-type WorkerModule = typeof import("../../../../_build/js/release/build/x/game_audit/worker/worker.js");
+type WorkerModule = typeof import("../../../../_build/js/release/build/mizchi/converge_audit/x/game_audit/worker/worker.js");
 let workerModule: Promise<WorkerModule> | undefined;
 // This generated package also initializes its random module. Worker permits
 // that initialization inside a handler, never during global module evaluation.
-const load = () => workerModule ??= import("../../../../_build/js/release/build/x/game_audit/worker/worker.js");
+const load = () => workerModule ??= import("../../../../_build/js/release/build/mizchi/converge_audit/x/game_audit/worker/worker.js");
 
 /** Preserve the ordering of checked JS safe-integer clocks using 0/1. Absolute
 UNIX milliseconds never get narrowed to MoonBit Int or wrapped modulo 2^32. */

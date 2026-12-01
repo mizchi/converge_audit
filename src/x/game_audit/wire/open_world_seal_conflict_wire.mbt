@@ -1,45 +1,48 @@
 ///|
-const OPEN_WORLD_MISSING_SLOT_CONFLICT_WIRE_VERSION : Int = 1
+const OPEN_WORLD_MISSING_SLOT_CONFLICT_WIRE_VERSION : Int32 = 1
 
 ///|
 /// The compact left-hand evidence carried by a missing-slot accusation.
+#derive(Eq, Debug)
 pub(all) enum OpenWorldMissingSlotEvidence {
   AuthoritySignedEncounter(@checkpoint.SignedCheckpoint)
   ObserverQuorum(
-    Int,
+    Int32,
     @bft.Digest,
-    Array[@open_world.SignedOpenWorldRegistrationObservation]
+    Array[@open_world.SignedOpenWorldRegistrationObservation],
   )
-} derive(Eq, Debug)
+}
 
 ///|
 /// Canonical evidence needed to open a missing-slot conflict. Full encounter
 /// events, deterministic replay state, and item receipts are deliberately not
 /// part of this wire contract.
+#derive(Eq, Debug)
 pub(all) struct OpenWorldMissingSlotConflictBundle {
   signed_audit_checkpoint : @checkpoint.SignedCheckpoint
   signed_anchor_seal_checkpoint : @checkpoint.SignedCheckpoint
   audit_transparency : @open_world.OpenWorldAuditTransparencyEnvelope
   game_manifest_digest : @bft.Digest
-  sample_numerator : Int
-  sample_denominator : Int
-  registered_count : Int
+  sample_numerator : Int32
+  sample_denominator : Int32
+  registered_count : Int32
   seed : String
   observers : Array[@attestation.Participant]
-  max_faults : Int
+  max_faults : Int32
   source : OpenWorldMissingSlotEvidence
   missing_registration : @authmap.AuthMapAbsenceProof
-} derive(Eq, Debug)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct OpenWorldMissingSlotConflictWireLimits {
-  max_bundle_bytes : Int
-  max_text_bytes : Int
-  max_observers : Int
-  max_observations : Int
-  max_absence_proof_steps : Int
-  max_transparency_proof_steps : Int
-} derive(Eq, Debug)
+  max_bundle_bytes : Int32
+  max_text_bytes : Int32
+  max_observers : Int32
+  max_observations : Int32
+  max_absence_proof_steps : Int32
+  max_transparency_proof_steps : Int32
+}
 
 ///|
 pub fn OpenWorldMissingSlotConflictWireLimits::default() -> OpenWorldMissingSlotConflictWireLimits {
@@ -54,14 +57,15 @@ pub fn OpenWorldMissingSlotConflictWireLimits::default() -> OpenWorldMissingSlot
 }
 
 ///|
+#derive(Eq, Debug)
 pub suberror OpenWorldMissingSlotConflictWireError {
-  MissingSlotInputTooLarge(Int, Int)
-  MissingSlotObserversTooMany(Int, Int)
-  MissingSlotObservationsTooMany(Int, Int)
-  MissingSlotProofTooLong(Int, Int)
-  MissingSlotUnsupportedVersion(Int)
+  MissingSlotInputTooLarge(Int32, Int32)
+  MissingSlotObserversTooMany(Int32, Int32)
+  MissingSlotObservationsTooMany(Int32, Int32)
+  MissingSlotProofTooLong(Int32, Int32)
+  MissingSlotUnsupportedVersion(Int32)
   MissingSlotCodecRefused(OpenWorldAuditWireError)
-} derive(Eq, Debug)
+}
 
 ///|
 fn missing_slot_wire_limits(
@@ -80,7 +84,7 @@ fn missing_slot_wire_limits(
 ///|
 fn missing_slot_array(
   value : @cbor.CborValue,
-  expected_length : Int,
+  expected_length : Int32,
 ) -> Array[@cbor.CborValue] raise OpenWorldMissingSlotConflictWireError {
   decode_wire_array(value, expected_length) catch {
     error => raise MissingSlotCodecRefused(error)
@@ -100,7 +104,7 @@ fn missing_slot_items(
 ///|
 fn missing_slot_int(
   value : @cbor.CborValue,
-) -> Int raise OpenWorldMissingSlotConflictWireError {
+) -> Int32 raise OpenWorldMissingSlotConflictWireError {
   decode_wire_int(value) catch {
     error => raise MissingSlotCodecRefused(error)
   }

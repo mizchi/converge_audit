@@ -3,7 +3,7 @@ import { SELF, evictDurableObject, runInDurableObject } from "cloudflare:test";
 import { expect, it } from "vitest";
 import type { Env } from "../src/index.ts";
 import { createStandardWebCryptoBackend } from "../../player-local-runtime/crypto-backend.ts";
-import { audit_browser_ed25519_sign, audit_browser_sha256 } from "../../../_build/js/release/build/x/game_audit/browser_bridge/browser_bridge.js";
+import { audit_browser_ed25519_sign, audit_browser_sha256 } from "../../../_build/js/release/build/mizchi/converge_audit/x/game_audit/browser_bridge/browser_bridge.js";
 import { EncounterAuthority, SqliteEncounterLedger, createEncounterChunks, signEncounterCommit, signEncounterListing } from "../game/encounter/index.ts";
 import { signEncounterRequest, wireChunks, type EncounterCommand } from "../game/encounter/http-wire.ts";
 import { evidenceLineageCaseReferenceDigest, type EvidenceLineageCaseReference } from "../../player-local-runtime/evidence-lineage-case.ts";

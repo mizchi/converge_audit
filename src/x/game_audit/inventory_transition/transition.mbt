@@ -2,16 +2,17 @@
 /// Lightweight canonical input for one parent-bound inventory transition.
 /// This package deliberately excludes inventory state and authenticated maps
 /// so browser and Worker bridges can share framing without global state.
+#derive(Eq, Debug)
 pub(all) struct InventoryLineageTransition {
   asset_id : String
   origin_receipt_digest : @bft.Digest
   from_owner : String
   to_owner : String
-  expected_version : Int
+  expected_version : Int32
   previous_event : @bft.Digest
   source_event : @bft.Digest
   previous_lineage_root : @bft.Digest
-} derive(Eq, Debug)
+}
 
 ///|
 fn append_field(buffer : StringBuilder, value : String) -> Unit {

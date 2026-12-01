@@ -1,17 +1,19 @@
 ///|
 /// One authenticated sibling in a Merkle inclusion path.
+#derive(Eq, Debug)
 pub(all) enum MerkleStep {
   SiblingLeft(@bft.Digest)
   SiblingRight(@bft.Digest)
-} derive(Eq, Debug)
+}
 
 ///|
 /// Inclusion path plus the position and total leaf count bound by the root.
+#derive(Eq, Debug)
 pub(all) struct MerkleProof {
-  leaf_index : Int
-  leaf_count : Int
+  leaf_index : Int32
+  leaf_count : Int32
   path : Array[MerkleStep]
-} derive(Eq, Debug)
+}
 
 ///|
 /// Game-neutral immutable Merkle tree. Payloads are represented only by their
@@ -62,7 +64,7 @@ pub fn canonical_empty_payload() -> String {
 ///|
 /// Canonical preimage binding a content root to its exact leaf count.
 pub fn canonical_root_payload(
-  leaf_count : Int,
+  leaf_count : Int32,
   content_root : @bft.Digest,
 ) -> String {
   let buffer = StringBuilder()
@@ -94,7 +96,7 @@ fn hash_empty(hasher : &@bft.Hasher) -> @bft.Digest {
 ///|
 fn hash_root(
   hasher : &@bft.Hasher,
-  leaf_count : Int,
+  leaf_count : Int32,
   content_root : @bft.Digest,
 ) -> @bft.Digest {
   hasher.hash_string(canonical_root_payload(leaf_count, content_root))
@@ -147,13 +149,13 @@ pub fn MerkleTree::root(self : MerkleTree) -> @bft.Digest {
 }
 
 ///|
-pub fn MerkleTree::leaf_count(self : MerkleTree) -> Int {
+pub fn MerkleTree::leaf_count(self : MerkleTree) -> Int32 {
   self.leaf_hashes.length()
 }
 
 ///|
 /// Produce an O(log n) proof for a valid leaf index.
-pub fn MerkleTree::proof(self : MerkleTree, leaf_index : Int) -> MerkleProof? {
+pub fn MerkleTree::proof(self : MerkleTree, leaf_index : Int32) -> MerkleProof? {
   if leaf_index < 0 || leaf_index >= self.leaf_hashes.length() {
     return None
   }

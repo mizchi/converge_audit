@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { audit_browser_sha256 } from "../../../_build/js/release/build/x/game_audit/browser_bridge/browser_bridge.js";
+import { audit_browser_sha256 } from "../../../_build/js/release/build/mizchi/converge_audit/x/game_audit/browser_bridge/browser_bridge.js";
 import { createStandardWebCryptoBackend } from "../../player-local-runtime/crypto-backend";
 import {
   inventoryLineageProofDigest,
