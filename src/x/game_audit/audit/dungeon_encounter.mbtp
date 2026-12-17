@@ -195,3 +195,61 @@ pub lemma living_boss_prevents_raid_clear(
   proof_ensure: allowed == false,
 } {
 }
+
+///|
+predicate raid_loot_allowed_post(
+  raid_cleared : Bool,
+  player_hp : Int,
+  cooldown_violator : Bool,
+  equivocator : Bool,
+  result : Bool,
+) {
+  if raid_cleared {
+    if 0 < player_hp {
+      if cooldown_violator {
+        result == false
+      } else {
+        if equivocator {
+          result == false
+        } else {
+          result == true
+        }
+      }
+    } else {
+      result == false
+    }
+  } else {
+    result == false
+  }
+}
+
+///|
+pub lemma raid_loot_requires_clear_life_and_clean_record(
+  raid_cleared : Bool,
+  player_hp : Int,
+  cooldown_violator : Bool,
+  equivocator : Bool,
+) where {
+  proof_require: raid_loot_allowed_post(
+    raid_cleared, player_hp, cooldown_violator, equivocator, true,
+  ),
+  proof_ensure: raid_cleared == true,
+  proof_ensure: 0 < player_hp,
+  proof_ensure: cooldown_violator == false,
+  proof_ensure: equivocator == false,
+} {
+}
+
+///|
+pub lemma cooldown_violator_cannot_receive_raid_loot(
+  raid_cleared : Bool,
+  player_hp : Int,
+  equivocator : Bool,
+  allowed : Bool,
+) where {
+  proof_require: raid_loot_allowed_post(
+    raid_cleared, player_hp, true, equivocator, allowed,
+  ),
+  proof_ensure: allowed == false,
+} {
+}

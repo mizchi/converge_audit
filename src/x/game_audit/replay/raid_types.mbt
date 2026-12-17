@@ -83,3 +83,14 @@ pub(all) enum DungeonRaidFinalizeResult {
   RaidFinalized(DungeonRaidResolution)
   RaidFinalizeRefused(DungeonRaidRefusal)
 }
+
+///|
+/// Sealed asset kernel constructed only from a finalized raid.
+pub struct DungeonRaidLootKernel {
+  session : String
+  authority : @bft.PublicKey
+  encounter_id : String
+  loot_item_type : String
+  manifest : @bft.Digest
+  eligible : Map[String, Bool]
+}

@@ -72,3 +72,30 @@ pub fn raid_boss_clear_allowed(
   )
   result
 }
+
+///|
+/// Raid loot is fail-closed on raid clear, survival, and both misbehavior
+/// markers. A cooldown violator or equivocator keeps the party's clear but
+/// loses only its own loot, so one player's spam cannot revoke everyone's
+/// reward.
+pub fn raid_loot_allowed(
+  raid_cleared~ : Bool,
+  player_hp~ : Int32,
+  cooldown_violator~ : Bool,
+  equivocator~ : Bool,
+) -> Bool where {
+  proof_ensure: result => {
+    raid_loot_allowed_post(
+      raid_cleared, player_hp, cooldown_violator, equivocator, result,
+    )
+  },
+} {
+  let result = raid_cleared &&
+    player_hp > 0 &&
+    !cooldown_violator &&
+    !equivocator
+  proof_assert raid_loot_allowed_post(
+    raid_cleared, player_hp, cooldown_violator, equivocator, result,
+  )
+  result
+}
