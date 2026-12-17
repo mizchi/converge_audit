@@ -19,6 +19,8 @@ quint typecheck formal/quint/ObserverSigningStore.qnt
 quint typecheck formal/quint/ObserverSigningStoreModels.qnt
 quint typecheck formal/quint/EvidenceResolutionRelay.qnt
 quint typecheck formal/quint/EvidenceResolutionRelayModels.qnt
+quint typecheck formal/quint/AuthorityHandoff.qnt
+quint typecheck formal/quint/AuthorityHandoffModels.qnt
 
 quint verify formal/quint/CheckpointDeliveryModels.qnt \
   --backend=tlc \
@@ -162,4 +164,15 @@ quint verify formal/quint/EvidenceResolutionRelayModels.qnt \
     publishedBeforeCursorAckIsDurable \
     failedAttemptHasDurableRetry \
     cursorAdvanceUsesCurrentLeaseAttempt \
+  --verbosity=1
+
+quint verify formal/quint/AuthorityHandoffModels.qnt \
+  --backend=tlc \
+  --main=authorityHandoffSafety \
+  --invariants \
+    typeOk \
+    registerAdvancedOnlyByCurrentOwner \
+    receiverHistoryIsExactChain \
+    knownHandoffFencesOldAuthority \
+    newTermExtendsCertifiedHead \
   --verbosity=1

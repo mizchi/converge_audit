@@ -10,6 +10,7 @@ quint typecheck formal/quint/KeyLifecycleTests.qnt
 quint typecheck formal/quint/KeyAuthenticationMigrationTests.qnt
 quint typecheck formal/quint/ObserverSigningStoreTests.qnt
 quint typecheck formal/quint/EvidenceResolutionRelayTests.qnt
+quint typecheck formal/quint/AuthorityHandoffTests.qnt
 
 quint test formal/quint/CheckpointDeliveryTests.qnt \
   --main=checkpointDeliveryTests \
@@ -59,4 +60,9 @@ quint test formal/quint/EvidenceResolutionRelayTests.qnt \
 quint test formal/quint/KeyLifecycleTests.qnt \
   --main=keyLifecycleHistoryRetentionTests \
   --match='^droppingOldKeyMakesHistoricalVerificationUnavailable$' \
+  --verbosity=1
+
+quint test formal/quint/AuthorityHandoffTests.qnt \
+  --main=authorityHandoffTests \
+  --match='^(handoffContinuesTheCertifiedChain|staleAuthorityIsFencedByTheRegister|laggingReceiverCatchesUpThroughRetainedOldKey|knownHandoffRefusesStaleContinuation|knownHandoffRefusesOldForkBelowCertifiedHead|newTermFromAnOlderHeadIsRefused|prunedReceiverRefusesReplayFromGenesis|prunedReceiverRefusesForkFromGenesis|prunedReceiverStillExtendsFromAnchor|unawareReceiverFollowsStaleAuthorityThenStalls)$' \
   --verbosity=1
