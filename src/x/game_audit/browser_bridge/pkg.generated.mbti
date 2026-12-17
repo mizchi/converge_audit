@@ -30,9 +30,13 @@ pub fn audit_browser_merkle_node_payload(String, String) -> String
 
 pub fn audit_browser_merkle_root(Array[String]) -> String
 
+pub fn audit_browser_merkle_root_ffi(FixedArray[String]) -> String
+
 pub fn audit_browser_merkle_root_payload(Int32, String) -> String
 
 pub fn audit_browser_replay_witness_session_manifest_statement(String, String, Array[String], Array[String], Int32) -> String
+
+pub fn audit_browser_replay_witness_session_manifest_statement_ffi(String, String, FixedArray[String], FixedArray[String], Int32) -> String
 
 pub fn audit_browser_sha256(String) -> String
 

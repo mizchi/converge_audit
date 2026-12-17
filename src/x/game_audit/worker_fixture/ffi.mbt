@@ -1,6 +1,6 @@
 ///|
-#cfg(target="js")
-pub fn audit_benchmark_make_checkpoint_delivery_authentication_js(
+#export_name("audit_benchmark_make_checkpoint_delivery_authentication")
+pub fn audit_benchmark_make_checkpoint_delivery_authentication_ffi(
   producer_seed_hex : String,
   producer_id : String,
   witness_seed_hexes : FixedArray[String],
@@ -39,8 +39,8 @@ pub fn audit_benchmark_make_checkpoint_delivery_authentication_js(
 }
 
 ///|
-#cfg(target="js")
-pub fn audit_benchmark_make_inventory_checkpoint_proof_bundle_js(
+#export_name("audit_benchmark_make_inventory_checkpoint_proof_bundle")
+pub fn audit_benchmark_make_inventory_checkpoint_proof_bundle_ffi(
   authority_seed_hex : String,
   participant_seed_hex : String,
   session_id : String,

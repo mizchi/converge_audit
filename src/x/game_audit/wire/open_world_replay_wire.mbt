@@ -373,31 +373,27 @@ pub fn encode_open_world_pve_replay_bundle(
 pub fn decode_open_world_pve_replay_bundle(
   input : Bytes,
   limits~ : OpenWorldPveReplayWireLimits,
-) -> Result[OpenWorldPveReplayBundle, OpenWorldPveReplayWireError] {
+) -> OpenWorldPveReplayBundle raise OpenWorldPveReplayWireError {
   if input.length() > limits.max_bundle_bytes {
-    return Err(
-      OpenWorldReplayInputTooLarge(input.length(), limits.max_bundle_bytes),
-    )
+    raise OpenWorldReplayInputTooLarge(input.length(), limits.max_bundle_bytes)
   }
   preflight_cbor(input) catch {
-    _ => return Err(OpenWorldReplayMalformedCbor)
+    _ => raise OpenWorldReplayMalformedCbor
   }
   let value = @cbor.decode(input) catch {
-    _ => return Err(OpenWorldReplayMalformedCbor)
+    _ => raise OpenWorldReplayMalformedCbor
   }
   if @cbor.encode(value) != input {
-    return Err(OpenWorldReplayNonCanonicalEncoding)
+    raise OpenWorldReplayNonCanonicalEncoding
   }
   let fields = decode_pve_wire_array(value, 14) catch {
-    error => return Err(OpenWorldReplayPveCodecRefused(error))
+    error => raise OpenWorldReplayPveCodecRefused(error)
   }
   let version = decode_pve_wire_int(fields[0]) catch {
-    error => return Err(OpenWorldReplayPveCodecRefused(error))
+    error => raise OpenWorldReplayPveCodecRefused(error)
   }
   if version != OPEN_WORLD_PVE_REPLAY_WIRE_VERSION {
-    return Err(OpenWorldReplayUnsupportedVersion(version))
+    raise OpenWorldReplayUnsupportedVersion(version)
   }
-  Ok(decode_open_world_pve_replay_fields(fields, limits)) catch {
-    error => Err(error)
-  }
+  decode_open_world_pve_replay_fields(fields, limits)
 }

@@ -1,6 +1,6 @@
 ///|
-#cfg(target="js")
-pub fn audit_prepare_atomic_checkpoint_seal_js(
+#export_name("audit_prepare_atomic_checkpoint_seal")
+pub fn audit_prepare_atomic_checkpoint_seal_ffi(
   protocol_version : Int32,
   purpose : String,
   manifest_digest : String,
@@ -53,8 +53,8 @@ pub fn audit_prepare_atomic_checkpoint_seal_js(
 }
 
 ///|
-#cfg(target="js")
-pub fn audit_select_peer_checkpoint_response_js(
+#export_name("audit_select_peer_checkpoint_response")
+pub fn audit_select_peer_checkpoint_response_ffi(
   peer_ids : FixedArray[String],
   checkpoint_digests : FixedArray[String],
   authenticated : FixedArray[Bool],
@@ -71,8 +71,8 @@ pub fn audit_select_peer_checkpoint_response_js(
 }
 
 ///|
-#cfg(target="js")
-pub fn audit_select_peer_delivery_batch_js(
+#export_name("audit_select_peer_delivery_batch")
+pub fn audit_select_peer_delivery_batch_ffi(
   peer_ids : FixedArray[String],
   available : FixedArray[Bool],
   quarantined : FixedArray[Bool],

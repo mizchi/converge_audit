@@ -88,13 +88,13 @@ pub fn DeliveryResult::to_repr(Self) -> @debug.Repr
 pub(all) struct Digest(String)
 pub fn Digest::compare(Self, Self) -> Int32
 pub fn Digest::equal(Self, Self) -> Bool
+pub fn Digest::ge(Self, Self) -> Bool
+pub fn Digest::gt(Self, Self) -> Bool
 pub fn Digest::hash(Self) -> Int32
 pub fn Digest::hash_combine(Self, @builtin.Hasher) -> Unit
+pub fn Digest::le(Self, Self) -> Bool
+pub fn Digest::lt(Self, Self) -> Bool
 pub fn Digest::not_equal(Self, Self) -> Bool
-pub fn Digest::op_ge(Self, Self) -> Bool
-pub fn Digest::op_gt(Self, Self) -> Bool
-pub fn Digest::op_le(Self, Self) -> Bool
-pub fn Digest::op_lt(Self, Self) -> Bool
 pub fn Digest::to_repr(Self) -> @debug.Repr
 
 pub(all) struct FnvHasher {

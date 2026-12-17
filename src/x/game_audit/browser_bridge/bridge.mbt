@@ -1,6 +1,7 @@
 ///|
 /// Minimal JavaScript boundary for browser-side audit commitments. Hashing and
 /// Merkle framing stay in the MoonBit implementation used by the verifier.
+#export_name("audit_browser_sha256")
 pub fn audit_browser_sha256(value : String) -> String {
   let hasher = @crypto.ExperimentalSha256Hasher::new()
   hasher.hash_string(value).0
@@ -15,11 +16,13 @@ pub fn audit_browser_merkle_root(payloads : Array[String]) -> String {
 
 ///|
 /// Expose MoonBit-owned Merkle framing for asynchronous platform hashers.
+#export_name("audit_browser_merkle_leaf_payload")
 pub fn audit_browser_merkle_leaf_payload(payload : String) -> String {
   @merkle.canonical_leaf_payload(payload)
 }
 
 ///|
+#export_name("audit_browser_merkle_node_payload")
 pub fn audit_browser_merkle_node_payload(
   left : String,
   right : String,
@@ -28,11 +31,13 @@ pub fn audit_browser_merkle_node_payload(
 }
 
 ///|
+#export_name("audit_browser_merkle_empty_payload")
 pub fn audit_browser_merkle_empty_payload() -> String {
   @merkle.canonical_empty_payload()
 }
 
 ///|
+#export_name("audit_browser_merkle_root_payload")
 pub fn audit_browser_merkle_root_payload(
   leaf_count : Int32,
   content_root : String,
@@ -43,6 +48,7 @@ pub fn audit_browser_merkle_root_payload(
 ///|
 /// Derive the lower-hex Ed25519 public key for a 32-byte lower/uppercase hex
 /// seed. Empty string is the JavaScript-boundary refusal value.
+#export_name("audit_browser_ed25519_public_key")
 pub fn audit_browser_ed25519_public_key(seed_hex : String) -> String {
   match @crypto.ExperimentalEd25519Signer::from_seed_hex(seed_hex) {
     Some(signer) => signer.public_key().0
@@ -53,6 +59,7 @@ pub fn audit_browser_ed25519_public_key(seed_hex : String) -> String {
 ///|
 /// Sign the UTF-8 bytes of a digest string with a hex Ed25519 seed. Empty
 /// string is the JavaScript-boundary refusal value.
+#export_name("audit_browser_ed25519_sign")
 pub fn audit_browser_ed25519_sign(seed_hex : String, digest : String) -> String {
   match @crypto.ExperimentalEd25519Signer::from_seed_hex(seed_hex) {
     Some(signer) => signer.sign(@bft.Digest(digest)).0
@@ -62,6 +69,7 @@ pub fn audit_browser_ed25519_sign(seed_hex : String, digest : String) -> String 
 
 ///|
 /// Strictly verify the lower-hex Ed25519 wire form used by the reference game.
+#export_name("audit_browser_ed25519_verify")
 pub fn audit_browser_ed25519_verify(
   public_key : String,
   digest : String,
@@ -109,6 +117,7 @@ pub fn audit_browser_replay_witness_session_manifest_statement(
 /// plan construction stays outside this browser bridge because MoonBit's JSON
 /// object runtime initializes a random hash seed at module load, which is not
 /// allowed in a Cloudflare Worker global scope.
+#export_name("audit_browser_inventory_origin_receipt_statement")
 pub fn audit_browser_inventory_origin_receipt_statement(
   asset_id : String,
   recipient_id : String,
@@ -135,6 +144,7 @@ pub fn audit_browser_inventory_origin_receipt_statement(
 /// Expose the second origin statement after the host hashes the receipt
 /// statement. This keeps the dependency explicit without duplicating framing
 /// in TypeScript.
+#export_name("audit_browser_inventory_origin_lineage_statement")
 pub fn audit_browser_inventory_origin_lineage_statement(
   receipt_digest : String,
 ) -> String {
@@ -149,6 +159,7 @@ pub fn audit_browser_inventory_origin_lineage_statement(
 ///|
 /// Expose the canonical statement for one parent-bound lineage transition.
 /// Hash execution remains in the host WebCrypto adapter.
+#export_name("audit_browser_inventory_lineage_transition_statement")
 pub fn audit_browser_inventory_lineage_transition_statement(
   asset_id : String,
   origin_receipt_digest : String,
@@ -178,6 +189,7 @@ pub fn audit_browser_inventory_lineage_transition_statement(
 ///|
 /// Expose the canonical current inventory record without importing stateful
 /// inventory maps into the browser bridge.
+#export_name("audit_browser_inventory_record_statement")
 pub fn audit_browser_inventory_record_statement(
   asset_id : String,
   owner_id : String,
@@ -209,6 +221,7 @@ pub fn audit_browser_inventory_record_statement(
 }
 
 ///|
+#export_name("audit_browser_authmap_node_statement")
 pub fn audit_browser_authmap_node_statement(
   key : String,
   value : String,
@@ -227,11 +240,13 @@ pub fn audit_browser_authmap_node_statement(
 }
 
 ///|
+#export_name("audit_browser_authmap_empty_statement")
 pub fn audit_browser_authmap_empty_statement() -> String {
   @authmap.serialize_authmap_empty()
 }
 
 ///|
+#export_name("audit_browser_authmap_root_statement")
 pub fn audit_browser_authmap_root_statement(
   entry_count : Int32,
   node_digest : String,

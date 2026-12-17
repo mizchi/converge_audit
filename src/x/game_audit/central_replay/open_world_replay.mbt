@@ -421,10 +421,8 @@ pub fn verify_open_world_pve_replay_bundle(
   expected_encounter_checkpoint_digest~ : @bft.Digest,
   limits~ : @wire.OpenWorldPveReplayWireLimits,
 ) -> OpenWorldPveCentralReplayResult {
-  let bundle = match
-    @wire.decode_open_world_pve_replay_bundle(bundle_bytes, limits~) {
-    Ok(value) => value
-    Err(reason) =>
+  let bundle = @wire.decode_open_world_pve_replay_bundle(bundle_bytes, limits~) catch {
+    reason =>
       return OpenWorldPveReplayRefused(OpenWorldWireReplayRefused(reason))
   }
   let boundary = match
@@ -609,10 +607,11 @@ pub fn verify_open_world_missing_slot_conflict_bundle(
   expected_registration_index~ : Int32,
   limits~ : @wire.OpenWorldMissingSlotConflictWireLimits,
 ) -> OpenWorldMissingSlotConflictResult {
-  let bundle = match
-    @wire.decode_open_world_missing_slot_conflict_bundle(bundle_bytes, limits~) {
-    Ok(value) => value
-    Err(reason) =>
+  let bundle = @wire.decode_open_world_missing_slot_conflict_bundle(
+    bundle_bytes,
+    limits~,
+  ) catch {
+    reason =>
       return OpenWorldMissingSlotConflictRefused(MissingSlotWireRefused(reason))
   }
   let boundary = match

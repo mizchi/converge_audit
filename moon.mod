@@ -19,5 +19,5 @@ import {
   "mizchi/experimental_crypto@0.0.2",
   "mizchi/quint_connect@0.1.1",
   "moonbitlang/async@0.22.11",
-  "moonbitlang/x@0.5.9",
+  "moonbitlang/x@0.5.10",
 }

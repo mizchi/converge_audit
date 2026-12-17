@@ -77,13 +77,11 @@ test "observer anchor envelope has a canonical versioned wire round trip" {
   let encoded = @wire.encode_open_world_observer_signing_anchor_envelope(
     envelope,
   )
-  let decoded = match
-    @wire.decode_open_world_observer_signing_anchor_envelope(
-      encoded,
-      limits=@wire.OpenWorldAuditWireLimits::default(),
-    ) {
-    Ok(decoded) => decoded
-    Err(_) => fail("expected canonical envelope decode")
+  let decoded = @wire.decode_open_world_observer_signing_anchor_envelope(
+    encoded,
+    limits=@wire.OpenWorldAuditWireLimits::default(),
+  ) catch {
+    _ => fail("expected canonical envelope decode")
   }
   assert_eq(decoded, envelope)
   assert_eq(
@@ -106,21 +104,27 @@ test "wire decoder rejects noncanonical and unsupported versions" {
   let encoded = @wire.encode_open_world_observer_signing_anchor_envelope(
     envelope,
   )
-  match
+  try
     @wire.decode_open_world_observer_signing_anchor_envelope(
       make_noncanonical_version(encoded),
       limits=@wire.OpenWorldAuditWireLimits::default(),
-    ) {
-    Err(@wire.OpenWorldAuditWireError::WireNonCanonicalEncoding) => ()
+    )
+  catch {
+    @wire.OpenWorldAuditWireError::WireNonCanonicalEncoding => ()
+    _ => fail("expected noncanonical envelope refusal")
+  } noraise {
     _ => fail("expected noncanonical envelope refusal")
   }
-  match
+  try
     @wire.decode_open_world_observer_signing_anchor_envelope(
       replace_canonical_version(encoded, b'\x02'),
       limits=@wire.OpenWorldAuditWireLimits::default(),
-    ) {
-    Err(@wire.OpenWorldAuditWireError::WireUnsupportedVersion(version)) =>
+    )
+  catch {
+    @wire.OpenWorldAuditWireError::WireUnsupportedVersion(version) =>
       assert_eq(version, 2)
+    _ => fail("expected unsupported wire version refusal")
+  } noraise {
     _ => fail("expected unsupported wire version refusal")
   }
 }
@@ -140,31 +144,40 @@ test "wire decoder enforces byte text and proof budgets before capability use" {
     envelope,
   )
   let default_limits = @wire.OpenWorldAuditWireLimits::default()
-  match
+  try
     @wire.decode_open_world_observer_signing_anchor_envelope(encoded, limits={
       ..default_limits,
       max_envelope_bytes: encoded.length() - 1,
-    }) {
-    Err(@wire.OpenWorldAuditWireError::WireInputTooLarge(actual, maximum)) => {
+    })
+  catch {
+    @wire.OpenWorldAuditWireError::WireInputTooLarge(actual, maximum) => {
       assert_eq(actual, encoded.length())
       assert_eq(maximum, encoded.length() - 1)
     }
     _ => fail("expected envelope byte-budget refusal")
+  } noraise {
+    _ => fail("expected envelope byte-budget refusal")
   }
-  match
+  try
     @wire.decode_open_world_observer_signing_anchor_envelope(encoded, limits={
       ..default_limits,
       max_text_bytes: 3,
-    }) {
-    Err(@wire.OpenWorldAuditWireError::WireTextTooLarge(_, 3)) => ()
+    })
+  catch {
+    @wire.OpenWorldAuditWireError::WireTextTooLarge(_, 3) => ()
+    _ => fail("expected text-budget refusal")
+  } noraise {
     _ => fail("expected text-budget refusal")
   }
-  match
+  try
     @wire.decode_open_world_observer_signing_anchor_envelope(encoded, limits={
       ..default_limits,
       max_proof_steps: -1,
-    }) {
-    Err(@wire.OpenWorldAuditWireError::WireProofTooLong(_, -1)) => ()
+    })
+  catch {
+    @wire.OpenWorldAuditWireError::WireProofTooLong(_, -1) => ()
+    _ => fail("expected proof-budget refusal")
+  } noraise {
     _ => fail("expected proof-budget refusal")
   }
 }
@@ -189,21 +202,24 @@ test "gap request and response round trip under independent budgets" {
       request_bytes,
       limits=@wire.OpenWorldAuditWireLimits::default(),
     ),
-    Ok(request),
+    request,
   )
   let oversized_request = {
     ..request,
     max_items: @wire.OpenWorldAuditWireLimits::default().max_gap_response_items +
     1,
   }
-  match
+  try
     @wire.decode_open_world_observer_signing_anchor_gap_request(
       @wire.encode_open_world_observer_signing_anchor_gap_request(
         oversized_request,
       ),
       limits=@wire.OpenWorldAuditWireLimits::default(),
-    ) {
-    Err(@wire.OpenWorldAuditWireError::WireGapItemsTooMany(257, 256)) => ()
+    )
+  catch {
+    @wire.OpenWorldAuditWireError::WireGapItemsTooMany(257, 256) => ()
+    _ => fail("expected request-item-budget refusal")
+  } noraise {
     _ => fail("expected request-item-budget refusal")
   }
   let envelope = wire_anchor_envelope_for_test(
@@ -224,37 +240,46 @@ test "gap request and response round trip under independent budgets" {
       response_bytes,
       limits=@wire.OpenWorldAuditWireLimits::default(),
     ),
-    Ok(response),
+    response,
   )
-  match
+  try
     @wire.decode_open_world_observer_signing_anchor_gap_response(
       response_bytes,
       limits={
         ..@wire.OpenWorldAuditWireLimits::default(),
         max_gap_response_items: 1,
       },
-    ) {
-    Err(@wire.OpenWorldAuditWireError::WireGapItemsTooMany(2, 1)) => ()
+    )
+  catch {
+    @wire.OpenWorldAuditWireError::WireGapItemsTooMany(2, 1) => ()
+    _ => fail("expected response-item-budget refusal")
+  } noraise {
     _ => fail("expected response-item-budget refusal")
   }
 }
 
 ///|
 test "wire decoder rejects malformed and truncated CBOR" {
-  match
+  try
     @wire.decode_open_world_observer_signing_anchor_envelope(
       b"\x84\x01",
       limits=@wire.OpenWorldAuditWireLimits::default(),
-    ) {
-    Err(@wire.OpenWorldAuditWireError::WireMalformedCbor) => ()
+    )
+  catch {
+    @wire.OpenWorldAuditWireError::WireMalformedCbor => ()
+    _ => fail("expected malformed CBOR refusal")
+  } noraise {
     _ => fail("expected malformed CBOR refusal")
   }
-  match
+  try
     @wire.decode_open_world_observer_signing_anchor_envelope(
       b"\x7a\x7f\xff\xff\xff",
       limits=@wire.OpenWorldAuditWireLimits::default(),
-    ) {
-    Err(@wire.OpenWorldAuditWireError::WireMalformedCbor) => ()
+    )
+  catch {
+    @wire.OpenWorldAuditWireError::WireMalformedCbor => ()
+    _ => fail("expected impossible declared CBOR length refusal")
+  } noraise {
     _ => fail("expected impossible declared CBOR length refusal")
   }
 }

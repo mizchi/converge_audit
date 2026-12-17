@@ -1,5 +1,5 @@
 ///|
-pub extend AuditDigest with Compare::{op_lt, op_le, op_ge, compare, op_gt}
+pub extend AuditDigest with Compare::{lt, le, ge, compare, gt}
 
 ///|
 pub extend AuditDigest with Debug::{to_repr}

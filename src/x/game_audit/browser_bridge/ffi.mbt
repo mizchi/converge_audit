@@ -1,6 +1,6 @@
 ///|
-#cfg(target="js")
-pub fn audit_browser_replay_witness_session_manifest_statement_js(
+#export_name("audit_browser_replay_witness_session_manifest_statement")
+pub fn audit_browser_replay_witness_session_manifest_statement_ffi(
   game_manifest_digest : String,
   referee_key : String,
   witness_ids : FixedArray[String],
@@ -17,7 +17,7 @@ pub fn audit_browser_replay_witness_session_manifest_statement_js(
 }
 
 ///|
-#cfg(target="js")
-pub fn audit_browser_merkle_root_js(leaves : FixedArray[String]) -> String {
+#export_name("audit_browser_merkle_root")
+pub fn audit_browser_merkle_root_ffi(leaves : FixedArray[String]) -> String {
   audit_browser_merkle_root(Array::from_fixed_array(leaves))
 }
