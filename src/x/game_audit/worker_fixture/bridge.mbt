@@ -1,6 +1,7 @@
 ///|
 /// Test/benchmark-only seed-backed fixture bridge. Production code must import
 /// `x/game_audit/worker`, whose linked exports exclude every function here.
+#export_name("audit_experimental_sign_checkpoint_delivery_approval")
 pub fn audit_experimental_sign_checkpoint_delivery_approval(
   witness_seed_hex : String,
   witness_id : String,
@@ -38,6 +39,7 @@ pub fn audit_benchmark_make_checkpoint_delivery_authentication(
 }
 
 ///|
+#export_name("audit_benchmark_make_anchor_envelope")
 pub fn audit_benchmark_make_anchor_envelope(
   authority_seed_hex : String,
   log_session_id : String,
@@ -51,6 +53,7 @@ pub fn audit_benchmark_make_anchor_envelope(
 }
 
 ///|
+#export_name("audit_benchmark_make_pve_replay_bundle")
 pub fn audit_benchmark_make_pve_replay_bundle(
   authority_seed_hex : String,
   player_seed_hex : String,
@@ -62,6 +65,7 @@ pub fn audit_benchmark_make_pve_replay_bundle(
 }
 
 ///|
+#export_name("audit_benchmark_make_pvp_replay_bundle")
 pub fn audit_benchmark_make_pvp_replay_bundle(
   referee_seed_hex : String,
   participant_seed_hex : String,
@@ -73,6 +77,7 @@ pub fn audit_benchmark_make_pvp_replay_bundle(
 }
 
 ///|
+#export_name("audit_benchmark_make_open_world_pve_replay_bundle")
 pub fn audit_benchmark_make_open_world_pve_replay_bundle(
   authority_seed_hex : String,
   participant_seed_hex : String,
@@ -85,6 +90,7 @@ pub fn audit_benchmark_make_open_world_pve_replay_bundle(
 }
 
 ///|
+#export_name("audit_benchmark_make_open_world_multi_asset_pve_replay_bundle")
 pub fn audit_benchmark_make_open_world_multi_asset_pve_replay_bundle(
   authority_seed_hex : String,
   participant_seed_hex : String,
@@ -98,6 +104,7 @@ pub fn audit_benchmark_make_open_world_multi_asset_pve_replay_bundle(
 }
 
 ///|
+#export_name("audit_benchmark_make_open_world_missing_slot_conflict_bundle")
 pub fn audit_benchmark_make_open_world_missing_slot_conflict_bundle(
   authority_seed_hex : String,
   participant_seed_hex : String,
@@ -111,6 +118,7 @@ pub fn audit_benchmark_make_open_world_missing_slot_conflict_bundle(
 }
 
 ///|
+#export_name("audit_benchmark_make_open_world_missing_slot_proof")
 pub fn audit_benchmark_make_open_world_missing_slot_proof(
   registered_count : Int32,
   registration_index : Int32,
@@ -121,6 +129,7 @@ pub fn audit_benchmark_make_open_world_missing_slot_proof(
 }
 
 ///|
+#export_name("audit_benchmark_make_inventory_listing_proof_bundle")
 pub fn audit_benchmark_make_inventory_listing_proof_bundle(
   authority_seed_hex : String,
   participant_seed_hex : String,
@@ -144,6 +153,7 @@ pub fn audit_benchmark_make_inventory_listing_proof_bundle(
 }
 
 ///|
+#export_name("audit_benchmark_make_inventory_lineage_proof_bundle")
 pub fn audit_benchmark_make_inventory_lineage_proof_bundle(
   authority_seed_hex : String,
   participant_seed_hex : String,

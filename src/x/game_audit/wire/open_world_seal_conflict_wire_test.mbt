@@ -39,13 +39,11 @@ test "compact open-world seal conflict wire round trips both evidence sources" {
     ] {
     let bundle = open_world_seal_conflict_wire_bundle(source)
     let encoded = @wire.encode_open_world_missing_slot_conflict_bundle(bundle)
-    let decoded = match
-      @wire.decode_open_world_missing_slot_conflict_bundle(
-        encoded,
-        limits=@wire.OpenWorldMissingSlotConflictWireLimits::default(),
-      ) {
-      Ok(value) => value
-      Err(_) => fail("expected compact conflict wire round trip")
+    let decoded = @wire.decode_open_world_missing_slot_conflict_bundle(
+      encoded,
+      limits=@wire.OpenWorldMissingSlotConflictWireLimits::default(),
+    ) catch {
+      _ => fail("expected compact conflict wire round trip")
     }
     assert_eq(decoded, bundle)
     assert_eq(
@@ -67,17 +65,16 @@ test "compact open-world seal conflict wire enforces the absence path budget" {
     ..@wire.OpenWorldMissingSlotConflictWireLimits::default(),
     max_absence_proof_steps: -1,
   }
-  match
+  try
     @wire.decode_open_world_missing_slot_conflict_bundle(
       @wire.encode_open_world_missing_slot_conflict_bundle(bundle),
       limits=limited,
-    ) {
-    Err(
-      @wire.OpenWorldMissingSlotConflictWireError::MissingSlotProofTooLong(
-        0,
-        -1,
-      ),
-    ) => ()
+    )
+  catch {
+    @wire.OpenWorldMissingSlotConflictWireError::MissingSlotProofTooLong(0, -1) =>
+      ()
+    _ => fail("expected compact absence path budget refusal")
+  } noraise {
     _ => fail("expected compact absence path budget refusal")
   }
 }
@@ -92,20 +89,26 @@ test "compact open-world seal conflict wire rejects noncanonical and unsupported
       ),
     ),
   )
-  match
+  try
     @wire.decode_open_world_missing_slot_conflict_bundle(
       make_noncanonical_version(encoded),
       limits=@wire.OpenWorldMissingSlotConflictWireLimits::default(),
-    ) {
-    Err(MissingSlotCodecRefused(WireNonCanonicalEncoding)) => ()
+    )
+  catch {
+    MissingSlotCodecRefused(WireNonCanonicalEncoding) => ()
+    _ => fail("expected noncanonical compact conflict refusal")
+  } noraise {
     _ => fail("expected noncanonical compact conflict refusal")
   }
-  match
+  try
     @wire.decode_open_world_missing_slot_conflict_bundle(
       replace_canonical_version(encoded, b'\x02'),
       limits=@wire.OpenWorldMissingSlotConflictWireLimits::default(),
-    ) {
-    Err(MissingSlotUnsupportedVersion(2)) => ()
+    )
+  catch {
+    MissingSlotUnsupportedVersion(2) => ()
+    _ => fail("expected unsupported compact conflict version refusal")
+  } noraise {
     _ => fail("expected unsupported compact conflict version refusal")
   }
 }
@@ -124,13 +127,15 @@ test "compact open-world seal conflict wire enforces its byte budget" {
     ..@wire.OpenWorldMissingSlotConflictWireLimits::default(),
     max_bundle_bytes: encoded.length() - 1,
   }
-  match
+  try
     @wire.decode_open_world_missing_slot_conflict_bundle(
       encoded,
       limits=limited,
-    ) {
-    Err(MissingSlotInputTooLarge(actual, maximum)) =>
-      assert_eq(actual, maximum + 1)
+    )
+  catch {
+    MissingSlotInputTooLarge(actual, maximum) => assert_eq(actual, maximum + 1)
+    _ => fail("expected compact conflict byte budget refusal")
+  } noraise {
     _ => fail("expected compact conflict byte budget refusal")
   }
 }

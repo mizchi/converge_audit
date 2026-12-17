@@ -94,6 +94,7 @@ fn worker_checkpoint_delivery_statement(
 /// Serialize the exact destination-specific statement bytes defined by the
 /// MoonBit delivery-authentication contract. WebCrypto callers hash these
 /// bytes instead of maintaining an independent TypeScript encoding.
+#export_name("audit_serialize_checkpoint_delivery_statement")
 pub fn audit_serialize_checkpoint_delivery_statement(
   protocol_version : Int32,
   purpose : String,
@@ -117,6 +118,7 @@ pub fn audit_serialize_checkpoint_delivery_statement(
 ///|
 /// Serialize a witness approval with the same framing used by the MoonBit
 /// verifier.
+#export_name("audit_serialize_checkpoint_delivery_approval")
 pub fn audit_serialize_checkpoint_delivery_approval(
   statement_digest : String,
   witness_id : String,
@@ -489,6 +491,7 @@ pub fn audit_benchmark_make_anchor_envelope(
 ///|
 /// Decode, authenticate, and open one wire envelope. Success returns only
 /// metadata derived from the opaque published-anchor capability.
+#export_name("audit_verify_anchor_envelope")
 pub fn audit_verify_anchor_envelope(
   envelope_hex : String,
   expected_authority_key : String,
@@ -498,13 +501,11 @@ pub fn audit_verify_anchor_envelope(
     Some(input) => input
     None => return worker_error("invalid_envelope_hex")
   }
-  let envelope = match
-    @wire.decode_open_world_observer_signing_anchor_envelope(
-      input,
-      limits=@wire.OpenWorldAuditWireLimits::default(),
-    ) {
-    Ok(envelope) => envelope
-    Err(_) => return worker_error("wire_refused")
+  let envelope = @wire.decode_open_world_observer_signing_anchor_envelope(
+    input,
+    limits=@wire.OpenWorldAuditWireLimits::default(),
+  ) catch {
+    _ => return worker_error("wire_refused")
   }
   let hasher = @crypto.ExperimentalSha256Hasher::new()
   let verifier = @crypto.ExperimentalEd25519Verifier::new()
@@ -525,6 +526,7 @@ pub fn audit_verify_anchor_envelope(
 
 ///|
 /// Stable string bridge to the MoonBit-proved head transition classifier.
+#export_name("audit_classify_anchor_head")
 pub fn audit_classify_anchor_head(
   boundary_matches : Bool,
   epoch_known : Bool,
@@ -556,6 +558,7 @@ pub fn audit_classify_anchor_head(
 ///|
 /// Stable bridge for persisting only closure evidence that can mint the
 /// generic runtime's opaque `TrustedEpochClosure` capability.
+#export_name("audit_open_checkpoint_closure")
 pub fn audit_open_checkpoint_closure(
   protocol_version : Int32,
   purpose : String,
@@ -872,6 +875,7 @@ pub fn audit_select_peer_delivery_batch(
 }
 
 ///|
+#export_name("audit_record_peer_delivery_failure")
 pub fn audit_record_peer_delivery_failure(
   peer_id : String,
   available : Bool,
@@ -905,6 +909,7 @@ pub fn audit_record_peer_delivery_failure(
 }
 
 ///|
+#export_name("audit_record_peer_delivery_success")
 pub fn audit_record_peer_delivery_success(
   peer_id : String,
   available : Bool,
@@ -1038,6 +1043,7 @@ fn worker_outbox_ack_refusal_code(
 /// Stable primitive-only bridge used by the Worker transaction adapter. The
 /// adapter authenticates its internal ACK channel, while this function enforces
 /// exact authority/boundary/epoch/digest binding and the success-decision set.
+#export_name("audit_acknowledge_checkpoint_outbox")
 pub fn audit_acknowledge_checkpoint_outbox(
   protocol_version : Int32,
   purpose : String,
@@ -1119,6 +1125,7 @@ pub fn audit_acknowledge_checkpoint_outbox(
 
 ///|
 /// Stable string bridge to the proved central replay artifact classifier.
+#export_name("audit_classify_central_replay")
 pub fn audit_classify_central_replay(
   anchor_matches_job : Bool,
   transcript_present : Bool,
@@ -1145,6 +1152,7 @@ pub fn audit_classify_central_replay(
 
 ///|
 /// Primitive bridge to the game-layer indexed empty receipt retirement guard.
+#export_name("audit_encounter_empty_receipt_retire_allowed")
 pub fn audit_encounter_empty_receipt_retire_allowed(
   settled : Bool,
   assetless_receipt : Bool,
@@ -1160,6 +1168,7 @@ pub fn audit_encounter_empty_receipt_retire_allowed(
 
 ///|
 /// Primitive bridge to the game-layer forfeited recovery release guard.
+#export_name("audit_encounter_recovery_release_allowed")
 pub fn audit_encounter_recovery_release_allowed(
   forfeited : Bool,
   retention_released : Bool,
@@ -1173,6 +1182,7 @@ pub fn audit_encounter_recovery_release_allowed(
 
 ///|
 /// Primitive bridge to the game-layer old-generation recovery forget guard.
+#export_name("audit_encounter_recovery_forget_allowed")
 pub fn audit_encounter_recovery_forget_allowed(
   forfeited : Bool,
   retention_released : Bool,
@@ -1188,6 +1198,7 @@ pub fn audit_encounter_recovery_forget_allowed(
 
 ///|
 /// Primitive bridge to the game-layer generation retirement guard.
+#export_name("audit_encounter_generation_roll_allowed")
 pub fn audit_encounter_generation_roll_allowed(
   expected_matches : Bool,
   can_advance : Bool,
@@ -1201,6 +1212,7 @@ pub fn audit_encounter_generation_roll_allowed(
 
 ///|
 /// Primitive bridge to the game-layer encounter termination guard.
+#export_name("audit_encounter_termination_allowed")
 pub fn audit_encounter_termination_allowed(
   settled : Bool,
   already_terminated : Bool,
@@ -1216,6 +1228,7 @@ pub fn audit_encounter_termination_allowed(
 
 ///|
 /// Primitive bridge to the game-layer terminal evidence cleanup guard.
+#export_name("audit_encounter_terminal_cleanup_allowed")
 pub fn audit_encounter_terminal_cleanup_allowed(
   terminated : Bool,
   now : Int32,
@@ -1229,6 +1242,7 @@ pub fn audit_encounter_terminal_cleanup_allowed(
 
 ///|
 /// Stable bridge to the proved Worker marketplace persistence gate.
+#export_name("audit_marketplace_creation_persist_allowed")
 pub fn audit_marketplace_creation_persist_allowed(
   open_world_boundary : Bool,
   central_replay_verified : Bool,
@@ -1247,6 +1261,7 @@ pub fn audit_marketplace_creation_persist_allowed(
 
 ///|
 /// Stable bridge to the proved missing-slot pre-mutation conjunction.
+#export_name("audit_open_world_missing_slot_persist_allowed")
 pub fn audit_open_world_missing_slot_persist_allowed(
   conflict_capability_issued : Bool,
   standard_non_membership_verified : Bool,
@@ -1260,6 +1275,7 @@ pub fn audit_open_world_missing_slot_persist_allowed(
 }
 
 ///|
+#export_name("audit_inventory_head_advance_allowed")
 pub fn audit_inventory_head_advance_allowed(
   creation_eligible : Bool,
   proof_verified : Bool,
@@ -1279,6 +1295,7 @@ pub fn audit_inventory_head_advance_allowed(
 }
 
 ///|
+#export_name("audit_asset_lineage_use_allowed")
 pub fn audit_asset_lineage_use_allowed(
   creation_verified : Bool,
   current_head_verified : Bool,
@@ -1292,6 +1309,7 @@ pub fn audit_asset_lineage_use_allowed(
 }
 
 ///|
+#export_name("audit_asset_lineage_decision_allowed")
 pub fn audit_asset_lineage_decision_allowed(
   asset_exists : Bool,
   ancestor_in_lineage : Bool,
@@ -1309,6 +1327,7 @@ pub fn audit_asset_lineage_decision_allowed(
 }
 
 ///|
+#export_name("audit_asset_lineage_certificate_allowed")
 pub fn audit_asset_lineage_certificate_allowed(
   certificate_authenticated : Bool,
   arbiter_known : Bool,
@@ -1332,6 +1351,7 @@ pub fn audit_asset_lineage_certificate_allowed(
 }
 
 ///|
+#export_name("audit_evidence_lineage_case_admission_allowed")
 pub fn audit_evidence_lineage_case_admission_allowed(
   active_hold : Bool,
   boundary_matches : Bool,
@@ -1347,6 +1367,7 @@ pub fn audit_evidence_lineage_case_admission_allowed(
 }
 
 ///|
+#export_name("audit_evidence_lineage_case_decision_allowed")
 pub fn audit_evidence_lineage_case_decision_allowed(
   case_open : Bool,
   asset_matches : Bool,
@@ -1359,6 +1380,7 @@ pub fn audit_evidence_lineage_case_decision_allowed(
 }
 
 ///|
+#export_name("audit_evidence_lineage_case_dismissal_allowed")
 pub fn audit_evidence_lineage_case_dismissal_allowed(
   case_open : Bool,
   case_id_matches : Bool,
@@ -1371,6 +1393,7 @@ pub fn audit_evidence_lineage_case_dismissal_allowed(
 }
 
 ///|
+#export_name("audit_evidence_case_source_resolution_allowed")
 pub fn audit_evidence_case_source_resolution_allowed(
   case_resolved : Bool,
   resolution_matches : Bool,
@@ -1385,6 +1408,7 @@ pub fn audit_evidence_case_source_resolution_allowed(
 ///|
 /// Stable host bridge to the proved single-slot observer signing decision.
 /// Storage owns presence/matching facts; MoonBit owns their interpretation.
+#export_name("audit_classify_open_world_observer_signing")
 pub fn audit_classify_open_world_observer_signing(
   target_valid : Bool,
   previous_observation_present : Bool,
@@ -1405,6 +1429,7 @@ pub fn audit_classify_open_world_observer_signing(
 
 ///|
 /// Canonical durable-store key for one exact audit-plan registration slot.
+#export_name("audit_open_world_observer_signing_key")
 pub fn audit_open_world_observer_signing_key(
   audit_checkpoint_digest : String,
   registration_index : Int32,
@@ -1707,6 +1732,7 @@ fn worker_pve_refusal_complete(
 ///|
 /// Production bridge: strict Ed25519/SHA-256 verification followed by the
 /// deterministic PvE kernel and checkpoint-root comparison.
+#export_name("audit_verify_pve_replay_bundle")
 pub fn audit_verify_pve_replay_bundle(
   bundle_hex : String,
   expected_session_id : String,
@@ -2035,6 +2061,7 @@ fn worker_pvp_refusal_complete(
 ///|
 /// Production bridge: strict Ed25519/SHA-256 verification, deterministic PvP
 /// replay, exact checkpoint matching, and replay-witness certification.
+#export_name("audit_verify_pvp_replay_bundle")
 pub fn audit_verify_pvp_replay_bundle(
   bundle_hex : String,
   expected_session_id : String,
@@ -2702,6 +2729,7 @@ pub fn audit_benchmark_make_open_world_missing_slot_proof(
 
 ///|
 /// Return the MoonBit-owned canonical key for an in-range registration index.
+#export_name("audit_open_world_encounter_registration_key")
 pub fn audit_open_world_encounter_registration_key(
   registration_index : Int32,
 ) -> String {
@@ -2927,6 +2955,7 @@ fn worker_open_world_missing_slot_conflict_transcript(
 /// Success means the signed seal, selected left evidence source, and exact
 /// AuthMap absence proof were checked together. The returned hash plan is for
 /// an independent standard host-crypto recomputation before mutation.
+#export_name("audit_verify_open_world_missing_slot_conflict")
 pub fn audit_verify_open_world_missing_slot_conflict(
   bundle_hex : String,
   expected_world_id : String,
@@ -3054,6 +3083,7 @@ fn worker_open_world_refusal_complete(
 
 ///|
 /// Production bridge for the complete open-world selective replay boundary.
+#export_name("audit_verify_open_world_pve_replay_bundle")
 pub fn audit_verify_open_world_pve_replay_bundle(
   bundle_hex : String,
   expected_world_id : String,
@@ -3678,6 +3708,7 @@ fn worker_inventory_membership_transcript(
 
 ///|
 /// Production bridge for the current-owner marketplace proof boundary.
+#export_name("audit_verify_inventory_listing_proof_bundle")
 pub fn audit_verify_inventory_listing_proof_bundle(
   bundle_hex : String,
   expected_session_id : String,
@@ -4014,6 +4045,7 @@ fn worker_inventory_lineage_authentication_checks(
 ///|
 /// Verify a bounded historical suffix against an explicit server-retained
 /// anchor and the exact monotonic inventory checkpoint boundary.
+#export_name("audit_verify_inventory_lineage_proof_bundle")
 pub fn audit_verify_inventory_lineage_proof_bundle(
   bundle_hex : String,
   expected_session_id : String,

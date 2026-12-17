@@ -894,20 +894,16 @@ pub fn encode_pve_replay_bundle(bundle : PveReplayBundle) -> Bytes {
 pub fn decode_pve_replay_bundle(
   input : Bytes,
   limits~ : PveReplayWireLimits,
-) -> Result[PveReplayBundle, PveReplayWireError] {
-  try {
-    if input.length() > limits.max_bundle_bytes {
-      raise PveWireInputTooLarge(input.length(), limits.max_bundle_bytes)
-    }
-    preflight_cbor(input) catch {
-      _ => raise PveWireMalformedCbor
-    }
-    let value = @cbor.decode(input) catch { _ => raise PveWireMalformedCbor }
-    if @cbor.encode(value) != input {
-      raise PveWireNonCanonicalEncoding
-    }
-    decode_pve_bundle_value(value, limits) |> Ok
-  } catch {
-    error => Err(error)
+) -> PveReplayBundle raise PveReplayWireError {
+  if input.length() > limits.max_bundle_bytes {
+    raise PveWireInputTooLarge(input.length(), limits.max_bundle_bytes)
   }
+  preflight_cbor(input) catch {
+    _ => raise PveWireMalformedCbor
+  }
+  let value = @cbor.decode(input) catch { _ => raise PveWireMalformedCbor }
+  if @cbor.encode(value) != input {
+    raise PveWireNonCanonicalEncoding
+  }
+  decode_pve_bundle_value(value, limits)
 }

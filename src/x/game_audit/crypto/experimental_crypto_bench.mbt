@@ -97,10 +97,11 @@ test "bench: decode and open one real-crypto wire anchor envelope" (
   let encoded = benchmark_real_crypto_wire_envelope(hasher, signer, session)
   let limits = @wire.OpenWorldAuditWireLimits::default()
   b.bench(fn() {
-    let decoded = match
-      @wire.decode_open_world_observer_signing_anchor_envelope(encoded, limits~) {
-      Ok(envelope) => envelope
-      Err(_) => abort("benchmark wire decode failed")
+    let decoded = @wire.decode_open_world_observer_signing_anchor_envelope(
+      encoded,
+      limits~,
+    ) catch {
+      _ => abort("benchmark wire decode failed")
     }
     b.keep(
       @open_world.open_open_world_observer_signing_anchor_envelope(

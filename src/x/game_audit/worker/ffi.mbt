@@ -1,6 +1,6 @@
 ///|
-#cfg(target="js")
-pub fn audit_open_world_observer_signing_store_snapshot_js(
+#export_name("audit_open_world_observer_signing_store_snapshot")
+pub fn audit_open_world_observer_signing_store_snapshot_ffi(
   signing_keys : FixedArray[String],
   encounter_digests : FixedArray[String],
 ) -> String {
@@ -11,8 +11,8 @@ pub fn audit_open_world_observer_signing_store_snapshot_js(
 }
 
 ///|
-#cfg(target="js")
-pub fn audit_prepare_atomic_checkpoint_seal_js(
+#export_name("audit_prepare_atomic_checkpoint_seal")
+pub fn audit_prepare_atomic_checkpoint_seal_ffi(
   protocol_version : Int32,
   purpose : String,
   manifest_digest : String,
@@ -65,8 +65,8 @@ pub fn audit_prepare_atomic_checkpoint_seal_js(
 }
 
 ///|
-#cfg(target="js")
-pub fn audit_select_peer_checkpoint_response_js(
+#export_name("audit_select_peer_checkpoint_response")
+pub fn audit_select_peer_checkpoint_response_ffi(
   peer_ids : FixedArray[String],
   checkpoint_digests : FixedArray[String],
   authenticated : FixedArray[Bool],
@@ -83,8 +83,8 @@ pub fn audit_select_peer_checkpoint_response_js(
 }
 
 ///|
-#cfg(target="js")
-pub fn audit_select_peer_delivery_batch_js(
+#export_name("audit_select_peer_delivery_batch")
+pub fn audit_select_peer_delivery_batch_ffi(
   peer_ids : FixedArray[String],
   available : FixedArray[Bool],
   quarantined : FixedArray[Bool],
@@ -111,8 +111,8 @@ pub fn audit_select_peer_delivery_batch_js(
 }
 
 ///|
-#cfg(target="js")
-pub fn audit_verify_checkpoint_delivery_authentication_js(
+#export_name("audit_verify_checkpoint_delivery_authentication")
+pub fn audit_verify_checkpoint_delivery_authentication_ffi(
   protocol_version : Int32,
   purpose : String,
   manifest_digest : String,
@@ -167,8 +167,8 @@ pub fn audit_verify_checkpoint_delivery_authentication_js(
 }
 
 ///|
-#cfg(target="js")
-pub fn audit_verify_inventory_checkpoint_proof_bundle_js(
+#export_name("audit_verify_inventory_checkpoint_proof_bundle")
+pub fn audit_verify_inventory_checkpoint_proof_bundle_ffi(
   bundle_hex : String,
   expected_session_id : String,
   expected_authority_key : String,
@@ -209,8 +209,8 @@ pub fn audit_verify_inventory_checkpoint_proof_bundle_js(
 }
 
 ///|
-#cfg(target="js")
-pub fn audit_verify_open_world_missing_slot_proof_js(
+#export_name("audit_verify_open_world_missing_slot_proof")
+pub fn audit_verify_open_world_missing_slot_proof_ffi(
   expected_registry_root : String,
   registered_count : Int32,
   registration_index : Int32,

@@ -411,9 +411,8 @@ pub fn verify_pve_replay_bundle(
   expected_checkpoint_digest~ : @bft.Digest,
   limits~ : @wire.PveReplayWireLimits,
 ) -> PveCentralReplayResult {
-  let bundle = match @wire.decode_pve_replay_bundle(bundle_bytes, limits~) {
-    Ok(bundle) => bundle
-    Err(reason) => return ReplayRefused(WireReplayRefused(reason))
+  let bundle = @wire.decode_pve_replay_bundle(bundle_bytes, limits~) catch {
+    reason => return ReplayRefused(WireReplayRefused(reason))
   }
   match
     open_decoded_pve_replay_bundle(

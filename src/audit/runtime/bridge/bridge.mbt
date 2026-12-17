@@ -17,6 +17,7 @@ fn bridge_boundary(
 
 ///|
 /// Stable primitive-only bridge to the proof-checked head classifier.
+#export_name("audit_classify_checkpoint_head")
 pub fn audit_classify_checkpoint_head(
   boundary_matches : Bool,
   epoch_known : Bool,
@@ -47,6 +48,7 @@ pub fn audit_classify_checkpoint_head(
 
 ///|
 /// Primitive bridge for the proof-checked one-step pruning guard.
+#export_name("audit_player_local_checkpoint_prunable")
 pub fn audit_player_local_checkpoint_prunable(
   candidate_epoch : Int32,
   retention_anchor_epoch : Int32,
@@ -63,6 +65,7 @@ pub fn audit_player_local_checkpoint_prunable(
 ///|
 /// Primitive bridge for registering one bounded payload scope, even when its
 /// queue is empty. Registration and its count must use one storage transaction.
+#export_name("audit_player_local_payload_scope_registration_allowed")
 pub fn audit_player_local_payload_scope_registration_allowed(
   current_scopes : Int32,
   max_scopes : Int32,
@@ -75,6 +78,7 @@ pub fn audit_player_local_payload_scope_registration_allowed(
 ///|
 /// Primitive bridge for the payload budget guard. Counters must come from the
 /// same storage transaction as the prospective write.
+#export_name("audit_player_local_payload_admission_allowed")
 pub fn audit_player_local_payload_admission_allowed(
   current_bytes : Int32,
   current_items : Int32,
@@ -93,6 +97,7 @@ pub fn audit_player_local_payload_admission_allowed(
 ///|
 /// Primitive bridge for bulk payload capacity reservations. Outstanding
 /// reservations and protected headroom are separate byte budgets.
+#export_name("audit_player_local_payload_reservation_allowed")
 pub fn audit_player_local_payload_reservation_allowed(
   used_bytes : Int32,
   used_items : Int32,
@@ -113,6 +118,7 @@ pub fn audit_player_local_payload_reservation_allowed(
 ///|
 /// Primitive bridge for trusted payload pruning facts. A transport ACK alone
 /// does not establish gameplay finality or authorize deletion.
+#export_name("audit_player_local_payload_prunable")
 pub fn audit_player_local_payload_prunable(
   delivery_acknowledged : Bool,
   gameplay_finalized : Bool,
@@ -126,6 +132,7 @@ pub fn audit_player_local_payload_prunable(
 
 ///|
 /// Primitive bridge for authenticated durable evidence-hold admission.
+#export_name("audit_player_local_evidence_hold_admission_allowed")
 pub fn audit_player_local_evidence_hold_admission_allowed(
   boundary_matches : Bool,
   checkpoint_matches : Bool,
@@ -138,6 +145,7 @@ pub fn audit_player_local_evidence_hold_admission_allowed(
 
 ///|
 /// Primitive bridge for authenticated durable evidence-hold resolution.
+#export_name("audit_player_local_evidence_hold_resolution_allowed")
 pub fn audit_player_local_evidence_hold_resolution_allowed(
   boundary_matches : Bool,
   epoch_matches : Bool,
@@ -154,6 +162,7 @@ pub fn audit_player_local_evidence_hold_resolution_allowed(
 
 ///|
 /// Primitive bridge for one proof-checked evidence inbox hash-chain step.
+#export_name("audit_player_local_evidence_inbox_advance_allowed")
 pub fn audit_player_local_evidence_inbox_advance_allowed(
   current_sequence : Int32,
   next_sequence : Int32,
@@ -170,6 +179,7 @@ pub fn audit_player_local_evidence_inbox_advance_allowed(
 
 ///|
 /// Primitive bridge for one proof-checked bounded evidence inbox page.
+#export_name("audit_player_local_evidence_inbox_page_allowed")
 pub fn audit_player_local_evidence_inbox_page_allowed(
   received_at_ms : Int32,
   deadline_at_ms : Int32,
@@ -188,6 +198,7 @@ pub fn audit_player_local_evidence_inbox_page_allowed(
 
 ///|
 /// Primitive bridge for durable evidence poll claim admission.
+#export_name("audit_player_local_evidence_poll_claim_allowed")
 pub fn audit_player_local_evidence_poll_claim_allowed(
   now_ms : Int32,
   deadline_at_ms : Int32,
@@ -201,6 +212,7 @@ pub fn audit_player_local_evidence_poll_claim_allowed(
 
 ///|
 /// Primitive bridge for a deadline-capped evidence poll lease.
+#export_name("audit_player_local_evidence_poll_lease_expiry")
 pub fn audit_player_local_evidence_poll_lease_expiry(
   now_ms : Int32,
   deadline_at_ms : Int32,
@@ -213,6 +225,7 @@ pub fn audit_player_local_evidence_poll_lease_expiry(
 
 ///|
 /// Primitive bridge for deadline-capped exponential retry scheduling.
+#export_name("audit_player_local_evidence_poll_next_retry_at")
 pub fn audit_player_local_evidence_poll_next_retry_at(
   now_ms : Int32,
   deadline_at_ms : Int32,
@@ -228,6 +241,7 @@ pub fn audit_player_local_evidence_poll_next_retry_at(
 ///|
 /// Stable bridge for persisting only closure evidence that can mint the
 /// runtime's opaque `TrustedEpochClosure` capability.
+#export_name("audit_open_checkpoint_closure")
 pub fn audit_open_checkpoint_closure(
   protocol_version : Int32,
   purpose : String,
@@ -535,6 +549,7 @@ pub fn audit_select_peer_delivery_batch(
 }
 
 ///|
+#export_name("audit_record_peer_delivery_failure")
 pub fn audit_record_peer_delivery_failure(
   peer_id : String,
   available : Bool,
@@ -568,6 +583,7 @@ pub fn audit_record_peer_delivery_failure(
 }
 
 ///|
+#export_name("audit_record_peer_delivery_success")
 pub fn audit_record_peer_delivery_success(
   peer_id : String,
   available : Bool,
@@ -700,6 +716,7 @@ fn bridge_outbox_ack_refusal_code(
 ///|
 /// Enforce exact authority/boundary/epoch/digest binding and the successful
 /// ACK decision set after the adapter authenticates its ACK channel.
+#export_name("audit_acknowledge_checkpoint_outbox")
 pub fn audit_acknowledge_checkpoint_outbox(
   protocol_version : Int32,
   purpose : String,

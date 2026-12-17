@@ -486,16 +486,9 @@ pub fn encode_open_world_observer_signing_anchor_envelope(
 pub fn decode_open_world_observer_signing_anchor_envelope(
   input : Bytes,
   limits~ : OpenWorldAuditWireLimits,
-) -> Result[
-  @open_world.OpenWorldObserverSigningAnchorEnvelope,
-  OpenWorldAuditWireError,
-] {
-  try {
-    check_wire_size(input.length(), limits.max_envelope_bytes)
-    decode_anchor_envelope_value(decode_canonical_cbor(input), limits) |> Ok
-  } catch {
-    error => Err(error)
-  }
+) -> @open_world.OpenWorldObserverSigningAnchorEnvelope raise OpenWorldAuditWireError {
+  check_wire_size(input.length(), limits.max_envelope_bytes)
+  decode_anchor_envelope_value(decode_canonical_cbor(input), limits)
 }
 
 ///|
@@ -545,16 +538,9 @@ fn decode_gap_request_value(
 pub fn decode_open_world_observer_signing_anchor_gap_request(
   input : Bytes,
   limits~ : OpenWorldAuditWireLimits,
-) -> Result[
-  @open_world.OpenWorldObserverSigningAnchorGapRequest,
-  OpenWorldAuditWireError,
-] {
-  try {
-    check_wire_size(input.length(), limits.max_gap_request_bytes)
-    decode_gap_request_value(decode_canonical_cbor(input), limits) |> Ok
-  } catch {
-    error => Err(error)
-  }
+) -> @open_world.OpenWorldObserverSigningAnchorGapRequest raise OpenWorldAuditWireError {
+  check_wire_size(input.length(), limits.max_gap_request_bytes)
+  decode_gap_request_value(decode_canonical_cbor(input), limits)
 }
 
 ///|
@@ -607,14 +593,7 @@ fn decode_gap_response_value(
 pub fn decode_open_world_observer_signing_anchor_gap_response(
   input : Bytes,
   limits~ : OpenWorldAuditWireLimits,
-) -> Result[
-  @open_world.OpenWorldObserverSigningAnchorGapResponse,
-  OpenWorldAuditWireError,
-] {
-  try {
-    check_wire_size(input.length(), limits.max_gap_response_bytes)
-    decode_gap_response_value(decode_canonical_cbor(input), limits) |> Ok
-  } catch {
-    error => Err(error)
-  }
+) -> @open_world.OpenWorldObserverSigningAnchorGapResponse raise OpenWorldAuditWireError {
+  check_wire_size(input.length(), limits.max_gap_response_bytes)
+  decode_gap_response_value(decode_canonical_cbor(input), limits)
 }

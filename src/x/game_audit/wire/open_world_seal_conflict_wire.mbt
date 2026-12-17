@@ -417,19 +417,12 @@ fn decode_open_world_missing_slot_conflict_value(
 pub fn decode_open_world_missing_slot_conflict_bundle(
   input : Bytes,
   limits~ : OpenWorldMissingSlotConflictWireLimits,
-) -> Result[
-  OpenWorldMissingSlotConflictBundle,
-  OpenWorldMissingSlotConflictWireError,
-] {
+) -> OpenWorldMissingSlotConflictBundle raise OpenWorldMissingSlotConflictWireError {
   if input.length() > limits.max_bundle_bytes {
-    return Err(
-      MissingSlotInputTooLarge(input.length(), limits.max_bundle_bytes),
-    )
+    raise MissingSlotInputTooLarge(input.length(), limits.max_bundle_bytes)
   }
   let value = decode_canonical_cbor(input) catch {
-    error => return Err(MissingSlotCodecRefused(error))
+    error => raise MissingSlotCodecRefused(error)
   }
-  try decode_open_world_missing_slot_conflict_value(value, limits) |> Ok catch {
-    error => Err(error)
-  }
+  decode_open_world_missing_slot_conflict_value(value, limits)
 }

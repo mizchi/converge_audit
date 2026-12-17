@@ -21,17 +21,17 @@ pub fn decode_inventory_lineage_proof_bundle(Bytes, limits~ : InventoryLineageWi
 
 pub fn decode_inventory_listing_proof_bundle(Bytes, limits~ : InventoryListingWireLimits) -> Result[InventoryListingProofBundle, InventoryListingWireError]
 
-pub fn decode_open_world_missing_slot_conflict_bundle(Bytes, limits~ : OpenWorldMissingSlotConflictWireLimits) -> Result[OpenWorldMissingSlotConflictBundle, OpenWorldMissingSlotConflictWireError]
+pub fn decode_open_world_missing_slot_conflict_bundle(Bytes, limits~ : OpenWorldMissingSlotConflictWireLimits) -> OpenWorldMissingSlotConflictBundle raise OpenWorldMissingSlotConflictWireError
 
-pub fn decode_open_world_observer_signing_anchor_envelope(Bytes, limits~ : OpenWorldAuditWireLimits) -> Result[@open_world.OpenWorldObserverSigningAnchorEnvelope, OpenWorldAuditWireError]
+pub fn decode_open_world_observer_signing_anchor_envelope(Bytes, limits~ : OpenWorldAuditWireLimits) -> @open_world.OpenWorldObserverSigningAnchorEnvelope raise OpenWorldAuditWireError
 
-pub fn decode_open_world_observer_signing_anchor_gap_request(Bytes, limits~ : OpenWorldAuditWireLimits) -> Result[@open_world.OpenWorldObserverSigningAnchorGapRequest, OpenWorldAuditWireError]
+pub fn decode_open_world_observer_signing_anchor_gap_request(Bytes, limits~ : OpenWorldAuditWireLimits) -> @open_world.OpenWorldObserverSigningAnchorGapRequest raise OpenWorldAuditWireError
 
-pub fn decode_open_world_observer_signing_anchor_gap_response(Bytes, limits~ : OpenWorldAuditWireLimits) -> Result[@open_world.OpenWorldObserverSigningAnchorGapResponse, OpenWorldAuditWireError]
+pub fn decode_open_world_observer_signing_anchor_gap_response(Bytes, limits~ : OpenWorldAuditWireLimits) -> @open_world.OpenWorldObserverSigningAnchorGapResponse raise OpenWorldAuditWireError
 
-pub fn decode_open_world_pve_replay_bundle(Bytes, limits~ : OpenWorldPveReplayWireLimits) -> Result[OpenWorldPveReplayBundle, OpenWorldPveReplayWireError]
+pub fn decode_open_world_pve_replay_bundle(Bytes, limits~ : OpenWorldPveReplayWireLimits) -> OpenWorldPveReplayBundle raise OpenWorldPveReplayWireError
 
-pub fn decode_pve_replay_bundle(Bytes, limits~ : PveReplayWireLimits) -> Result[PveReplayBundle, PveReplayWireError]
+pub fn decode_pve_replay_bundle(Bytes, limits~ : PveReplayWireLimits) -> PveReplayBundle raise PveReplayWireError
 
 pub fn decode_pvp_replay_bundle(Bytes, limits~ : PvpReplayWireLimits) -> Result[PvpReplayBundle, PvpReplayWireError]
 

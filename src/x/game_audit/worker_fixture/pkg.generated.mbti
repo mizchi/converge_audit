@@ -6,7 +6,11 @@ pub fn audit_benchmark_make_anchor_envelope(String, String, String, Int32, Strin
 
 pub fn audit_benchmark_make_checkpoint_delivery_authentication(String, String, Array[String], Array[String], Int32, Int32, Int32, String, String, String, String, String, Int32, String, String, String) -> String
 
+pub fn audit_benchmark_make_checkpoint_delivery_authentication_ffi(String, String, FixedArray[String], FixedArray[String], Int32, Int32, Int32, String, String, String, String, String, Int32, String, String, String) -> String
+
 pub fn audit_benchmark_make_inventory_checkpoint_proof_bundle(String, String, String, String, Int32, Array[String], Array[Int32], Array[String], Array[Int32], Array[String], Array[String], String) -> String
+
+pub fn audit_benchmark_make_inventory_checkpoint_proof_bundle_ffi(String, String, String, String, Int32, FixedArray[String], FixedArray[Int32], FixedArray[String], FixedArray[Int32], FixedArray[String], FixedArray[String], String) -> String
 
 pub fn audit_benchmark_make_inventory_lineage_proof_bundle(String, String, String, String, Int32, String, String, String, String, Int32, String, Int32, Int32) -> String
 

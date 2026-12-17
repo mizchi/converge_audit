@@ -97,13 +97,11 @@ fn open_world_replay_wire_bundle() -> @wire.OpenWorldPveReplayBundle {
 test "open-world replay bundle has a canonical versioned round trip" {
   let bundle = open_world_replay_wire_bundle()
   let encoded = @wire.encode_open_world_pve_replay_bundle(bundle)
-  let decoded = match
-    @wire.decode_open_world_pve_replay_bundle(
-      encoded,
-      limits=@wire.OpenWorldPveReplayWireLimits::default(),
-    ) {
-    Ok(value) => value
-    Err(_) => fail("expected open-world replay bundle decode")
+  let decoded = @wire.decode_open_world_pve_replay_bundle(
+    encoded,
+    limits=@wire.OpenWorldPveReplayWireLimits::default(),
+  ) catch {
+    _ => fail("expected open-world replay bundle decode")
   }
   assert_eq(@wire.encode_open_world_pve_replay_bundle(decoded), encoded)
   assert_eq(decoded.signed_audit_checkpoint, bundle.signed_audit_checkpoint)
@@ -126,22 +124,27 @@ test "open-world replay decoder rejects unsupported and noncanonical versions" {
   let encoded = @wire.encode_open_world_pve_replay_bundle(
     open_world_replay_wire_bundle(),
   )
-  match
+  try
     @wire.decode_open_world_pve_replay_bundle(
       replace_canonical_version(encoded, b'\x03'),
       limits=@wire.OpenWorldPveReplayWireLimits::default(),
-    ) {
-    Err(@wire.OpenWorldPveReplayWireError::OpenWorldReplayUnsupportedVersion(3)) =>
+    )
+  catch {
+    @wire.OpenWorldPveReplayWireError::OpenWorldReplayUnsupportedVersion(3) =>
       ()
     _ => fail("expected unsupported open-world replay version")
+  } noraise {
+    _ => fail("expected unsupported open-world replay version")
   }
-  match
+  try
     @wire.decode_open_world_pve_replay_bundle(
       make_noncanonical_version(encoded),
       limits=@wire.OpenWorldPveReplayWireLimits::default(),
-    ) {
-    Err(@wire.OpenWorldPveReplayWireError::OpenWorldReplayNonCanonicalEncoding) =>
-      ()
+    )
+  catch {
+    @wire.OpenWorldPveReplayWireError::OpenWorldReplayNonCanonicalEncoding => ()
+    _ => fail("expected noncanonical open-world replay refusal")
+  } noraise {
     _ => fail("expected noncanonical open-world replay refusal")
   }
 }
@@ -151,36 +154,39 @@ test "open-world replay decoder enforces outer proof and nested replay budgets" 
   let bundle = open_world_replay_wire_bundle()
   let encoded = @wire.encode_open_world_pve_replay_bundle(bundle)
   let defaults = @wire.OpenWorldPveReplayWireLimits::default()
-  match
+  try
     @wire.decode_open_world_pve_replay_bundle(encoded, limits={
       ..defaults,
       max_bundle_bytes: encoded.length() - 1,
-    }) {
-    Err(@wire.OpenWorldPveReplayWireError::OpenWorldReplayInputTooLarge(_, _)) =>
-      ()
+    })
+  catch {
+    @wire.OpenWorldPveReplayWireError::OpenWorldReplayInputTooLarge(_, _) => ()
+    _ => fail("expected open-world byte-budget refusal")
+  } noraise {
     _ => fail("expected open-world byte-budget refusal")
   }
-  match
+  try
     @wire.decode_open_world_pve_replay_bundle(encoded, limits={
       ..defaults,
       max_observers: 0,
-    }) {
-    Err(
-      @wire.OpenWorldPveReplayWireError::OpenWorldReplayObserversTooMany(1, 0),
-    ) => ()
+    })
+  catch {
+    @wire.OpenWorldPveReplayWireError::OpenWorldReplayObserversTooMany(1, 0) =>
+      ()
+    _ => fail("expected open-world observer-budget refusal")
+  } noraise {
     _ => fail("expected open-world observer-budget refusal")
   }
-  match
+  try
     @wire.decode_open_world_pve_replay_bundle(encoded, limits={
       ..defaults,
       max_observations: 0,
-    }) {
-    Err(
-      @wire.OpenWorldPveReplayWireError::OpenWorldReplayObservationsTooMany(
-        1,
-        0,
-      ),
-    ) => ()
+    })
+  catch {
+    @wire.OpenWorldPveReplayWireError::OpenWorldReplayObservationsTooMany(1, 0) =>
+      ()
+    _ => fail("expected open-world observation-budget refusal")
+  } noraise {
     _ => fail("expected open-world observation-budget refusal")
   }
   let with_transparency_step = @wire.OpenWorldPveReplayBundle::{
@@ -199,16 +205,17 @@ test "open-world replay decoder enforces outer proof and nested replay budgets" 
       },
     },
   }
-  match
+  try
     @wire.decode_open_world_pve_replay_bundle(
       @wire.encode_open_world_pve_replay_bundle(with_transparency_step),
       limits={ ..defaults, max_transparency_proof_steps: 0, },
-    ) {
-    Err(
-      @wire.OpenWorldPveReplayWireError::OpenWorldReplayTransparencyCodecRefused(
-        @wire.OpenWorldAuditWireError::WireProofTooLong(1, 0),
-      ),
+    )
+  catch {
+    @wire.OpenWorldPveReplayWireError::OpenWorldReplayTransparencyCodecRefused(
+      @wire.OpenWorldAuditWireError::WireProofTooLong(1, 0),
     ) => ()
+    _ => fail("expected transparency proof-budget refusal")
+  } noraise {
     _ => fail("expected transparency proof-budget refusal")
   }
   let with_step = @wire.OpenWorldPveReplayBundle::{
@@ -219,25 +226,28 @@ test "open-world replay decoder enforces outer proof and nested replay budgets" 
       path: [@merkle.MerkleStep::SiblingRight(@bft.Digest("sibling"))],
     },
   }
-  match
+  try
     @wire.decode_open_world_pve_replay_bundle(
       @wire.encode_open_world_pve_replay_bundle(with_step),
       limits={ ..defaults, max_merkle_steps: 0, },
-    ) {
-    Err(@wire.OpenWorldPveReplayWireError::OpenWorldReplayProofTooLong(1, 0)) =>
-      ()
+    )
+  catch {
+    @wire.OpenWorldPveReplayWireError::OpenWorldReplayProofTooLong(1, 0) => ()
+    _ => fail("expected open-world proof-budget refusal")
+  } noraise {
     _ => fail("expected open-world proof-budget refusal")
   }
-  match
+  try
     @wire.decode_open_world_pve_replay_bundle(encoded, limits={
       ..defaults,
       pve: { ..defaults.pve, max_players: 0, },
-    }) {
-    Err(
-      @wire.OpenWorldPveReplayWireError::OpenWorldReplayPveCodecRefused(
-        @wire.PveReplayWireError::PveWirePlayersTooMany(1, 0),
-      ),
+    })
+  catch {
+    @wire.OpenWorldPveReplayWireError::OpenWorldReplayPveCodecRefused(
+      @wire.PveReplayWireError::PveWirePlayersTooMany(1, 0),
     ) => ()
+    _ => fail("expected nested PvE player-budget refusal")
+  } noraise {
     _ => fail("expected nested PvE player-budget refusal")
   }
 }

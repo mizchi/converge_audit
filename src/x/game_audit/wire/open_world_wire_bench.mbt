@@ -74,7 +74,9 @@ test "bench: decode 1000 sixteen-step wire envelopes" (b : @bench.T) {
   b.bench(fn() {
     for _ in 0..<1000 {
       b.keep(
-        decode_open_world_observer_signing_anchor_envelope(encoded, limits~),
+        decode_open_world_observer_signing_anchor_envelope(encoded, limits~) catch {
+          _ => abort("benchmark wire decode failed")
+        },
       )
     }
   })
@@ -92,7 +94,9 @@ test "bench: decode a 64-envelope wire gap page" (b : @bench.T) {
   let limits = OpenWorldAuditWireLimits::default()
   b.bench(fn() {
     b.keep(
-      decode_open_world_observer_signing_anchor_gap_response(encoded, limits~),
+      decode_open_world_observer_signing_anchor_gap_response(encoded, limits~) catch {
+        _ => abort("benchmark wire decode failed")
+      },
     )
   })
 }

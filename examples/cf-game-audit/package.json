@@ -44,20 +44,20 @@
     "witness": "tsx scripts/witness-client.ts"
   },
   "devDependencies": {
-    "@cloudflare/vitest-pool-workers": "0.20.1",
-    "@cloudflare/workers-types": "5.20260804.1",
+    "@cloudflare/vitest-pool-workers": "0.22.0",
+    "@cloudflare/workers-types": "5.20260901.1",
     "@mizchi/vlmkit": "0.9.1",
     "@mizchi/vlmkit-generate": "0.9.1",
     "@mizchi/vlmkit-plan": "0.9.1",
     "@playwright/test": "1.62.1",
     "@types/node": "24.13.3",
-    "fake-indexeddb": "6.2.4",
+    "fake-indexeddb": "6.2.5",
     "playwright": "1.62.1",
-    "tsx": "4.20.6",
+    "tsx": "4.23.13",
     "typescript": "5.9.3",
     "vite": "8.2.0",
     "vitest": "4.1.10",
-    "wrangler": "4.118.0"
+    "wrangler": "4.121.0"
   },
   "pnpm": {
     "onlyBuiltDependencies": [

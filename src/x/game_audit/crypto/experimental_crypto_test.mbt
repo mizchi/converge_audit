@@ -122,13 +122,11 @@ test "real-hash signed anchor survives wire decode and capability opening" {
       #|1064
     ),
   )
-  let decoded = match
-    @wire.decode_open_world_observer_signing_anchor_envelope(
-      encoded,
-      limits=@wire.OpenWorldAuditWireLimits::default(),
-    ) {
-    Ok(envelope) => envelope
-    Err(_) => fail("expected real crypto envelope decode")
+  let decoded = @wire.decode_open_world_observer_signing_anchor_envelope(
+    encoded,
+    limits=@wire.OpenWorldAuditWireLimits::default(),
+  ) catch {
+    _ => fail("expected real crypto envelope decode")
   }
   match
     @open_world.open_open_world_observer_signing_anchor_envelope(

@@ -143,13 +143,11 @@ fn pve_wire_bundle() -> @wire.PveReplayBundle {
 test "PvE replay bundle has a canonical versioned round trip" {
   let bundle = pve_wire_bundle()
   let encoded = @wire.encode_pve_replay_bundle(bundle)
-  let decoded = match
-    @wire.decode_pve_replay_bundle(
-      encoded,
-      limits=@wire.PveReplayWireLimits::default(),
-    ) {
-    Ok(value) => value
-    Err(_) => fail("expected PvE replay bundle decode")
+  let decoded = @wire.decode_pve_replay_bundle(
+    encoded,
+    limits=@wire.PveReplayWireLimits::default(),
+  ) catch {
+    _ => fail("expected PvE replay bundle decode")
   }
   assert_eq(@wire.encode_pve_replay_bundle(decoded), encoded)
   assert_eq(decoded.authority_peer_id, bundle.authority_peer_id)
@@ -178,20 +176,26 @@ test "PvE replay bundle has a canonical versioned round trip" {
 ///|
 test "PvE replay decoder rejects unsupported and noncanonical versions" {
   let encoded = @wire.encode_pve_replay_bundle(pve_wire_bundle())
-  match
+  try
     @wire.decode_pve_replay_bundle(
       replace_canonical_version(encoded, b'\x03'),
       limits=@wire.PveReplayWireLimits::default(),
-    ) {
-    Err(@wire.PveReplayWireError::PveWireUnsupportedVersion(3)) => ()
+    )
+  catch {
+    @wire.PveReplayWireError::PveWireUnsupportedVersion(3) => ()
+    _ => fail("expected unsupported PvE wire version refusal")
+  } noraise {
     _ => fail("expected unsupported PvE wire version refusal")
   }
-  match
+  try
     @wire.decode_pve_replay_bundle(
       make_noncanonical_version(encoded),
       limits=@wire.PveReplayWireLimits::default(),
-    ) {
-    Err(@wire.PveReplayWireError::PveWireNonCanonicalEncoding) => ()
+    )
+  catch {
+    @wire.PveReplayWireError::PveWireNonCanonicalEncoding => ()
+    _ => fail("expected noncanonical PvE wire refusal")
+  } noraise {
     _ => fail("expected noncanonical PvE wire refusal")
   }
 }
@@ -200,47 +204,62 @@ test "PvE replay decoder rejects unsupported and noncanonical versions" {
 test "PvE replay decoder enforces byte and collection budgets" {
   let encoded = @wire.encode_pve_replay_bundle(pve_wire_bundle())
   let defaults = @wire.PveReplayWireLimits::default()
-  match
+  try
     @wire.decode_pve_replay_bundle(encoded, limits={
       ..defaults,
       max_bundle_bytes: encoded.length() - 1,
-    }) {
-    Err(@wire.PveReplayWireError::PveWireInputTooLarge(actual, maximum)) => {
+    })
+  catch {
+    @wire.PveReplayWireError::PveWireInputTooLarge(actual, maximum) => {
       assert_eq(actual, encoded.length())
       assert_eq(maximum, encoded.length() - 1)
     }
     _ => fail("expected PvE byte-budget refusal")
+  } noraise {
+    _ => fail("expected PvE byte-budget refusal")
   }
-  match
+  try
     @wire.decode_pve_replay_bundle(encoded, limits={
       ..defaults,
       max_players: 0,
-    }) {
-    Err(@wire.PveReplayWireError::PveWirePlayersTooMany(1, 0)) => ()
+    })
+  catch {
+    @wire.PveReplayWireError::PveWirePlayersTooMany(1, 0) => ()
+    _ => fail("expected PvE player-budget refusal")
+  } noraise {
     _ => fail("expected PvE player-budget refusal")
   }
-  match
+  try
     @wire.decode_pve_replay_bundle(encoded, limits={
       ..defaults,
       max_total_dodge_evidence: 0,
-    }) {
-    Err(@wire.PveReplayWireError::PveWireDodgeEvidenceTooMany(1, 0)) => ()
+    })
+  catch {
+    @wire.PveReplayWireError::PveWireDodgeEvidenceTooMany(1, 0) => ()
+    _ => fail("expected PvE evidence-budget refusal")
+  } noraise {
     _ => fail("expected PvE evidence-budget refusal")
   }
-  match
+  try
     @wire.decode_pve_replay_bundle(encoded, limits={
       ..defaults,
       max_asset_effects: 0,
-    }) {
-    Err(@wire.PveReplayWireError::PveWireAssetEffectsTooMany(1, 0)) => ()
+    })
+  catch {
+    @wire.PveReplayWireError::PveWireAssetEffectsTooMany(1, 0) => ()
+    _ => fail("expected PvE asset-effect-budget refusal")
+  } noraise {
     _ => fail("expected PvE asset-effect-budget refusal")
   }
-  match
+  try
     @wire.decode_pve_replay_bundle(encoded, limits={
       ..defaults,
       max_dependencies_per_event: 0,
-    }) {
-    Err(@wire.PveReplayWireError::PveWireDependenciesTooMany(1, 0)) => ()
+    })
+  catch {
+    @wire.PveReplayWireError::PveWireDependenciesTooMany(1, 0) => ()
+    _ => fail("expected PvE dependency-budget refusal")
+  } noraise {
     _ => fail("expected PvE dependency-budget refusal")
   }
 }
