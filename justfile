@@ -117,6 +117,7 @@ quint-docs:
   nix develop path:. --command quint docs formal/quint/KeyAuthenticationMigration.qnt
   nix develop path:. --command quint docs formal/quint/ObserverSigningStore.qnt
   nix develop path:. --command quint docs formal/quint/EvidenceResolutionRelay.qnt
+  nix develop path:. --command quint docs formal/quint/AuthorityHandoff.qnt
 
 # Confirm that all load-bearing Quint guards produce counterexamples
 quint-counterexamples:

@@ -447,7 +447,8 @@ source of truthとする。件数は機能追加で増えるため固定しな�
 4. 汎用inventoryのMerkle lineage pruning、appeal window、multi-asset checkpointのplayer-local DB接続
 5. projectile/visibility、raid lootを含む実ゲームkernel完全化とmanifest/wire migration
 6. packet loss、partition、crash、Queue重複を含むfault-injection
-7. Quintモデルを複数authority shard、pruning/appealへ拡張（bounded outboxは完了）
+7. Quintモデルを複数authority shard、pruning/appealへ拡張（bounded outbox、appeal、
+   単一shardのauthority handoffと受信者pruningは完了。cross-shard移転とtransport fairnessの対応付けは未完）
 8. 実プレイtelemetryとrollback納得感のplaytest
 
 現時点ではprototypeの受理条件と局所的不変条件は強く検査されているが、production-readyという

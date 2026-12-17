@@ -45,6 +45,8 @@ quint typecheck formal/quint/ObserverSigningStore.qnt
 quint typecheck formal/quint/ObserverSigningStoreModels.qnt
 quint typecheck formal/quint/EvidenceResolutionRelay.qnt
 quint typecheck formal/quint/EvidenceResolutionRelayModels.qnt
+quint typecheck formal/quint/AuthorityHandoff.qnt
+quint typecheck formal/quint/AuthorityHandoffModels.qnt
 
 audit_quint_tmp="$(mktemp -d "${TMPDIR:-/tmp}/converge-audit-quint.XXXXXX")"
 trap 'rm -rf -- "$audit_quint_tmp"' EXIT HUP INT TERM
@@ -313,3 +315,33 @@ check_expected_failure \
   invariant \
   cursorAdvanceUsesCurrentLeaseAttempt \
   "$audit_quint_tmp/evidence-resolution-attempt-fence.log"
+check_expected_failure \
+  formal/quint/AuthorityHandoffModels.qnt \
+  authorityHandoffBrokenRegisterFence \
+  invariant \
+  registerAdvancedOnlyByCurrentOwner \
+  "$audit_quint_tmp/authority-handoff-register-fence.log"
+check_expected_failure \
+  formal/quint/AuthorityHandoffModels.qnt \
+  authorityHandoffBrokenTermFence \
+  invariant \
+  knownHandoffFencesOldAuthority \
+  "$audit_quint_tmp/authority-handoff-term-fence.log"
+check_expected_failure \
+  formal/quint/AuthorityHandoffModels.qnt \
+  authorityHandoffBrokenHandoffBinding \
+  invariant \
+  newTermExtendsCertifiedHead \
+  "$audit_quint_tmp/authority-handoff-handoff-binding.log"
+check_expected_failure \
+  formal/quint/AuthorityHandoffModels.qnt \
+  authorityHandoffBrokenPruneAnchor \
+  invariant \
+  receiverHistoryIsExactChain \
+  "$audit_quint_tmp/authority-handoff-prune-anchor.log"
+check_expected_failure \
+  formal/quint/AuthorityHandoffModels.qnt \
+  authorityHandoffBrokenAnchorDurability \
+  invariant \
+  receiverHistoryIsExactChain \
+  "$audit_quint_tmp/authority-handoff-anchor-durability.log"

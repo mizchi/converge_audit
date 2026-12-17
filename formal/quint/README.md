@@ -1,4 +1,4 @@
-# Quint models for checkpoint delivery, witnesses, settlement, keys, and observer signing
+# Quint models for checkpoint delivery, witnesses, settlement, keys, observer signing, and authority handoff
 
 This directory is the source of truth for temporal protocols that move a
 local-first audit log from peers to an authority and for the settlement state
@@ -25,8 +25,9 @@ bounded/inductive safety, not as a replacement for the TLC liveness gate.
 
 - `CheckpointDelivery.qnt`, `WitnessQuorum.qnt`, `AssetOwnership.qnt`,
   `LineageAppeal.qnt`, `EvidenceLineageCase.qnt`, `KeyLifecycle.qnt`,
-  `KeyAuthenticationMigration.qnt`, `ObserverSigningStore.qnt`, and
-  `EvidenceResolutionRelay.qnt`: protocol state, actions, and properties.
+  `KeyAuthenticationMigration.qnt`, `ObserverSigningStore.qnt`,
+  `EvidenceResolutionRelay.qnt`, and `AuthorityHandoff.qnt`: protocol state,
+  actions, and properties.
 - `*Models.qnt`: healthy configurations and deliberately broken Red models.
 - `*Tests.qnt`: representative reachable and guarded scenarios.
 - `CheckpointDeliveryMbt.qnt` and `WitnessQuorumMbt.qnt`: deterministic MBT
@@ -132,6 +133,37 @@ their different wire/storage adapters, including draining a legacy collection
 before cutoff, persisted cutoff after Durable Object restart, and rotated
 witness-key selection from retained history.
 
+### Authority handoff and receiver pruning
+
+`AuthorityHandoff.qnt` uses one shard, two authorities, two receivers, two
+terms, and at most three signed records. A1 owns term 1 and A2 owns term 2;
+they sign with different keys, so the handoff is also a key rotation. The
+control plane moves the shared durable head register to term 2 and certifies
+the head term 2 starts from. A1 is not told.
+
+Honest authorities write through a (term, owner, head) compare-and-set on the
+register. A Byzantine or stale authority may also sign a record for a term it
+owned with any published parent, outside the register. Receivers learn term
+certificates asynchronously and admit by exact parent. After learning term 2,
+a receiver admits a term-1 record only when it lies on the certified path
+ending at the term-2 start head, and the first term-2 record must extend that
+head. Pruning drops the oldest retained record and keeps its digest as a
+durable anchor that serves as the head when the retained log is empty.
+
+Five broken models independently remove the register fence, the receiver term
+fence, the start-head binding, anchor recording at prune, or anchor durability
+across crash. Signature bytes, certificate distribution, and network delivery
+are abstracted away. Equivocation by an authority within its own term is the
+witness-quorum model's concern and is not detected here.
+
+A receiver that has not yet learned term 2 can follow a validly signed stale
+term-1 record past the certified head. The scenario
+`unawareReceiverFollowsStaleAuthorityThenStalls` shows that this receiver then
+cannot accept the real term-2 continuation: safety holds, but the receiver
+stalls until the fork is resolved. How receivers bound this window (term
+freshness before admission, or revoking the old key from the start head) is an
+open design question.
+
 ### Observer signing store
 
 `ObserverSigningStore.qnt` uses two registration slots and two encounter
@@ -171,6 +203,11 @@ post-restart double-signing counterexample.
 | Every materialized key revision has its append-only lifecycle event | `KeyLifecycle.rotate/revoke` | Event-revision invariant + Red model + SQL/IndexedDB transaction tests | Verified in finite model |
 | New writers never emit legacy authentication, and legacy reads stop at the cutoff | `KeyAuthenticationMigration.write/receive` | Two invariants + two Red models + rollout scenarios | Verified in finite model |
 | Key-bound reads require retained history and exact binding | `KeyAuthenticationMigration.receive` | Binding invariant + two Red models + refusal scenarios | Verified in finite model |
+| An old authority cannot advance the shard head after handoff | `AuthorityHandoff.advance` register CAS | Owner invariant + Red model + scenario | Verified in finite model |
+| A receiver that knows the handoff follows the old authority only along the certified path | `AuthorityHandoff.admit` term fence | Fence invariant + Red model + two scenarios | Verified in finite model |
+| A new term starts exactly from the certified head, never rolling back the old term | `AuthorityHandoff.admit` start-head binding | Binding invariant + Red model + scenario | Verified in finite model |
+| Pruning and crash never let a receiver admit a rollback or fork without a trusted parent | `AuthorityHandoff.prune/crash/admit` | Exact-chain invariant + two Red models + three scenarios | Verified in finite model |
+| A receiver unaware of the handoff stalls rather than forks when the old key keeps signing | `AuthorityHandoff.admit` | Scenario only | Open design question |
 | An observer signature exists only after its exact durable reservation | `ObserverSigningStore.reserve/sign/crash` | Exact-reservation invariant + volatile Red model | Verified in finite model |
 | Crash/retry never signs two digests for one slot | `reserve/sign/crash/restart` | No-double-signing invariant + volatile Red model | Verified in finite model |
 
@@ -194,7 +231,11 @@ Healthy modules exhaustively check that:
 - asset version, dual authentication, listing, lineage, revocation, appeal,
   case, dismissal, and source-resolution invariants hold;
 - every observer signature has its exact reservation, and one slot has at most
-  one signed digest across crash/retry.
+  one signed digest across crash/retry;
+- the shard head register is advanced only by the current term owner, receivers
+  fence the old authority once they know the handoff, the new term extends the
+  certified head, and every receiver history stays one exact-parent chain from
+  genesis across pruning and crash.
 
 Checkpoint liveness is conditional:
 
@@ -237,6 +278,11 @@ the intended model counterexample rather than a syntax or configuration error.
 | Key authentication writer/cutoff | A new writer emits legacy v1, or a reader accepts v1 at/after cutoff |
 | Key authentication history/binding | A v2 message without retained history or exact binding is accepted |
 | Observer reservation durability | Crash loses the reservation and permits missing reservation or double signing |
+| Authority register fence | A stale A1 writes the shard head after handoff |
+| Receiver term fence | A receiver that knows term 2 follows A1 past the certified head |
+| Handoff start-head binding | Term 2 starts from genesis and rolls back the term-1 checkpoint |
+| Prune anchor | After pruning, the receiver re-admits a record from genesis |
+| Prune anchor durability | After a crash, the receiver re-admits a record from genesis |
 
 ## Recorded results
 
@@ -249,6 +295,7 @@ Checked with Quint 0.32.0 and TLC 2.19.
 | Witness safety | 336,897 | 30,720 | 18 |
 | Witness liveness | 212,993 | 19,456 | 18 |
 | Observer signing durability | 191 | 50 | 6 |
+| Authority handoff safety | 102,176 | 35,267 | 19 |
 
 Every configured healthy model completes without a counterexample, and every
 Red model produces the expected counterexample. These are finite model-checking
@@ -263,7 +310,8 @@ scenarios. The observer signing model has two durability counterexamples and
 three scenarios. The evidence-resolution relay has four matching Red
 configurations and three crash/backoff/credential scenarios. The key
 authentication migration has four matching Red configurations and four
-writer/cutoff/history/binding scenarios.
+writer/cutoff/history/binding scenarios. The authority handoff model has five
+matching Red configurations and ten handoff/fence/pruning scenarios.
 
 ## Model-based testing
 
