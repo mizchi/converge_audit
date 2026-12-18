@@ -102,6 +102,9 @@ projectile は public state root に入るので、referee が黙って消すと
 player 数を `P`、witness 数を `W`、epoch tick 数を `T`、command evidence 数を `A` とすると、
 現在の replay は概ね `O(A log A + P log P + W log W + T*P)` 時間、
 `O(A + P + W)` メモリである。`A log A` は canonical transcript digest の整列を含む。
+projectile 規則を指定した場合は、飛行中の各 projectile が毎 tick 全 player を走査するので、
+最大飛行 tick 数を `R` として `O(A*R*P)` が加わる。飛行中の projectile は発射された attack
+以下の数なので、メモリの上限は変わらない。下の benchmark は projectile なしの値である。
 kernel 内で `P <= 64`、`W <= 64`、`T <= 256`、`A <= 4096`、識別子256文字、座標・HP・score
 の上限を検査する。arena 外の座標は差分を計算する前に拒否し、整数 overflow を避ける。
 

@@ -126,3 +126,53 @@ test "PvP projectile hits only living enemies inside the swept band" {
     ),
   )
 }
+
+///|
+test "PvP projectile band does not wrap at the Int32 limits" {
+  let max = 2147483647
+  let min = -2147483648
+  assert_true(
+    @audit.pvp_projectile_hits(
+      start_x=max,
+      end_x=max,
+      hit_radius=1,
+      target_x=max,
+      target_alive=true,
+      target_is_enemy=true,
+    ),
+  )
+  assert_true(
+    @audit.pvp_projectile_hits(
+      start_x=min,
+      end_x=min,
+      hit_radius=1,
+      target_x=min,
+      target_alive=true,
+      target_is_enemy=true,
+    ),
+  )
+}
+
+///|
+test "PvP projectile band rejects far targets across the sign boundary" {
+  assert_false(
+    @audit.pvp_projectile_hits(
+      start_x=2147483647,
+      end_x=2147483647,
+      hit_radius=1,
+      target_x=-2147483648,
+      target_alive=true,
+      target_is_enemy=true,
+    ),
+  )
+  assert_false(
+    @audit.pvp_projectile_hits(
+      start_x=-2147483648,
+      end_x=-2147483648,
+      hit_radius=1,
+      target_x=2147483647,
+      target_alive=true,
+      target_is_enemy=true,
+    ),
+  )
+}

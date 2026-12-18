@@ -144,11 +144,26 @@ pub fn pvp_projectile_hits(
 } {
   let low = if start_x <= end_x { start_x } else { end_x }
   let high = if start_x <= end_x { end_x } else { start_x }
+  // This exported gate has no coordinate precondition, so each comparison is
+  // split by sign to keep every subtraction and addition inside Int32. The
+  // prover does not accept Int64 widening in a contracted body.
+  let within_low = target_x >= low ||
+    (if low >= 0 {
+      low - hit_radius <= target_x
+    } else {
+      low - target_x <= hit_radius
+    })
+  let within_high = target_x <= high ||
+    (if high <= 0 {
+      target_x <= high + hit_radius
+    } else {
+      target_x - high <= hit_radius
+    })
   let result = target_alive &&
     target_is_enemy &&
     hit_radius >= 0 &&
-    low - hit_radius <= target_x &&
-    target_x <= high + hit_radius
+    within_low &&
+    within_high
   proof_assert pvp_projectile_hits_post(
     start_x, end_x, hit_radius, target_x, target_alive, target_is_enemy, result,
   )

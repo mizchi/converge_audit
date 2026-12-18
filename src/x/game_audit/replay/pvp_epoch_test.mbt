@@ -627,12 +627,17 @@ test "PvP projectile still in flight at epoch end is committed in the public sta
       }
     _ => fail("in-flight epoch did not prepare")
   }
-  // Without the projectile the same commands give a different public state,
-  // so a referee cannot silently drop an in-flight shot.
+  // The same commands without the attack leave positions and the accepted
+  // count unchanged, so only the in-flight projectile separates the roots and
+  // a referee cannot silently drop it.
+  let without_attack = pvp_transcript([
+    { player_id: "alice", counter: 0, tick: 3, to_x: 0, target_id: None, },
+    { player_id: "bob", counter: 0, tick: 3, to_x: 5, target_id: None, },
+  ])
   match
     (
       prepare_projectile_pvp(transcript, ticks=4),
-      prepare_projectile_pvp([], ticks=4),
+      prepare_projectile_pvp(without_attack, ticks=4),
     ) {
     (PvpCandidateReady(with_shot), PvpCandidateReady(without_shot)) =>
       assert_true(
