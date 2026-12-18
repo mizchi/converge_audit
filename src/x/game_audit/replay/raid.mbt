@@ -304,7 +304,7 @@ pub fn prepare_dungeon_raid(
       match by_slot.get(slot) {
         None => ()
         Some(_) => {
-          if boss_hp <= 0 || !survivors.contains(player.player_id) {
+          if !survivors.contains(player.player_id) {
             continue
           }
           let previous_tick = last_attack_tick
@@ -318,6 +318,11 @@ pub fn prepare_dungeon_raid(
           )
           if !cooldown_ready {
             cooldown_violators[player.player_id] = true
+            continue
+          }
+          // Checked after the cooldown so an attack after the killing hit
+          // still counts as a violation and forfeits loot.
+          if boss_hp <= 0 {
             continue
           }
           last_attack_tick[player.player_id] = tick

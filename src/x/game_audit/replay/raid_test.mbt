@@ -311,3 +311,17 @@ test "uncleared raid mints no loot even for clean survivors" {
     @replay.ReplayResult::Refused(@replay.ReplayRefusal::KernelRejected),
   )
 }
+
+///|
+test "cooldown violation after the killing hit still forfeits raid loot" {
+  // alice clears at 22 and attacks again at 23 inside her cooldown. The late
+  // attack deals no damage, but it is still a cooldown violation.
+  let resolution = cleared_raid_with_cooldown_violator([
+    raid_player_attack("bob", 20, 0),
+    raid_player_attack("alice", 22, 0),
+    raid_player_attack("alice", 23, 1),
+  ])
+  assert_true(resolution.cleared())
+  assert_eq(resolution.loot_eligible_ids(), ["bob"])
+  assert_eq(resolution.loot_effect("alice"), None)
+}
