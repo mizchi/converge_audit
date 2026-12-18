@@ -468,3 +468,109 @@ pub fn DungeonRaidResolution::checkpoint_digest(
 ) -> @bft.Digest {
   self.checkpoint_digest
 }
+
+///|
+/// Players entitled to raid loot, in canonical (sorted) order.
+pub fn DungeonRaidResolution::loot_eligible_ids(
+  self : DungeonRaidResolution,
+) -> Array[String] {
+  let defense = self.candidate.defense
+  let eligible : Array[String] = []
+  for state in defense.player_states {
+    if @audit.raid_loot_allowed(
+        raid_cleared=self.candidate.cleared_value,
+        player_hp=state.hp,
+        cooldown_violator=self.candidate.cooldown_violators_value.contains(
+          state.player_id,
+        ),
+        equivocator=defense.equivocators.contains(state.player_id),
+      ) {
+      eligible.push(state.player_id)
+    }
+  }
+  eligible.sort()
+  eligible
+}
+
+///|
+/// The raid reuses the encounter loot asset id on purpose: a session's boss
+/// encounter yields at most one boss item per player, whether it was settled
+/// as a defense-only encounter or as a raid, so the asset ledger refuses a
+/// second creation instead of each kernel needing to know about the other.
+pub fn DungeonRaidResolution::loot_effect(
+  self : DungeonRaidResolution,
+  recipient_id : String,
+) -> AssetEffect? {
+  if self.loot_eligible_ids().contains(recipient_id) {
+    Some(
+      deterministic_encounter_loot_effect(self.candidate.defense, recipient_id),
+    )
+  } else {
+    None
+  }
+}
+
+///|
+pub fn DungeonRaidResolution::loot_kernel(
+  self : DungeonRaidResolution,
+) -> DungeonRaidLootKernel {
+  let eligible : Map[String, Bool] = Map([])
+  for player_id in self.loot_eligible_ids() {
+    eligible[player_id] = true
+  }
+  let defense = self.candidate.defense
+  DungeonRaidLootKernel::{
+    session: defense.session,
+    authority: defense.authority,
+    encounter_id: defense.encounter_id,
+    loot_item_type: defense.loot_item_type,
+    manifest: self.candidate.manifest,
+    eligible,
+  }
+}
+
+///|
+pub impl AssetReplayKernel for DungeonRaidLootKernel with fn manifest_digest(
+  self : DungeonRaidLootKernel,
+) -> @bft.Digest {
+  self.manifest
+}
+
+///|
+pub impl AssetReplayKernel for DungeonRaidLootKernel with fn replay(
+  self : DungeonRaidLootKernel,
+  source : @bft.AuthenticatedEvent,
+  effect : AssetEffect,
+) -> Bool {
+  if source.session_id() != self.session ||
+    source.author_key() != self.authority {
+    return false
+  }
+  match effect {
+    AssetEffect::Create(
+      asset_id~,
+      recipient_id~,
+      item_type~,
+      quantity~,
+      output_index~,
+    ) =>
+      self.eligible.contains(recipient_id) &&
+      asset_id ==
+      dungeon_encounter_loot_asset_id(
+        self.session,
+        self.encounter_id,
+        recipient_id,
+      ) &&
+      item_type == self.loot_item_type &&
+      quantity == 1 &&
+      output_index == 0 &&
+      exact_insert(
+        source,
+        "converge.asset-effect.v1",
+        asset_id,
+        "effect",
+        serialize_asset_effect(effect),
+      )
+    _ => false
+  }
+}

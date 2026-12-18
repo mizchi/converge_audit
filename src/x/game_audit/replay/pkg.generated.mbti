@@ -377,6 +377,18 @@ pub fn DungeonRaidFinalizeResult::equal(Self, Self) -> Bool
 pub fn DungeonRaidFinalizeResult::not_equal(Self, Self) -> Bool
 pub fn DungeonRaidFinalizeResult::to_repr(Self) -> @debug.Repr
 
+pub struct DungeonRaidLootKernel {
+  session : String
+  authority : @converge_audit.PublicKey
+  encounter_id : String
+  loot_item_type : String
+  manifest : @converge_audit.Digest
+  eligible : Map[String, Bool]
+}
+pub fn DungeonRaidLootKernel::manifest_digest(Self) -> @converge_audit.Digest
+pub fn DungeonRaidLootKernel::replay(Self, @converge_audit.AuthenticatedEvent, AssetEffect) -> Bool
+pub impl AssetReplayKernel for DungeonRaidLootKernel
+
 #derive(Eq, @debug.Debug)
 pub(all) enum DungeonRaidRefusal {
   InvalidRaidRules
@@ -404,6 +416,9 @@ pub fn DungeonRaidResolution::boss_hp(Self) -> Int32
 pub fn DungeonRaidResolution::checkpoint_digest(Self) -> @converge_audit.Digest
 pub fn DungeonRaidResolution::cleared(Self) -> Bool
 pub fn DungeonRaidResolution::equal(Self, Self) -> Bool
+pub fn DungeonRaidResolution::loot_effect(Self, String) -> AssetEffect?
+pub fn DungeonRaidResolution::loot_eligible_ids(Self) -> Array[String]
+pub fn DungeonRaidResolution::loot_kernel(Self) -> DungeonRaidLootKernel
 pub fn DungeonRaidResolution::not_equal(Self, Self) -> Bool
 pub fn DungeonRaidResolution::survivor_ids(Self) -> Array[String]
 pub fn DungeonRaidResolution::to_repr(Self) -> @debug.Repr

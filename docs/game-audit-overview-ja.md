@@ -156,7 +156,8 @@ prototypeのprotocol骨格は通ったが、production完成ではない。優�
 4. 汎用inventoryへMerkle lineage pruningを追加し、実装済みmulti-asset checkpointを
    player-local DBへ接続して、risk-adaptive sampling/Queue backpressureを追加する。
 5. PvE raidのwire/loot binding、PvPのprojectile/visibilityなど実ゲームkernel。
-   phase分離boss HP/player attack/cooldownとPvP cooldown/capture objectiveのreferenceは実装済み。
+   phase分離boss HP/player attack/cooldown、確定済みraidのloot kernel、PvP cooldown/capture
+   objectiveのreferenceは実装済み。
 6. packet loss/partitionを含むnetwork impairment試験、tail latency、実プレイテスト。
 7. Quintモデルを複数authority shard、pruningへ拡張。bounded outbox、lineage appeal lifecycle、
    evidence hold→case→uphold/dismiss certificate handoffは実装・broken model反例確認済み。

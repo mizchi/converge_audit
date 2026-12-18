@@ -100,6 +100,8 @@ pub fn consumed_encounter_requires_every_authentication_fact(Bool, Bool, Bool, B
 
 pub fn contested_objective_never_scores(Int32, Bool, Int32, Int32) -> Unit
 
+pub fn cooldown_violator_cannot_receive_raid_loot(Bool, Int32, Bool, Bool) -> Unit
+
 pub fn count_approvals(FixedArray[Bool]) -> Int32
 
 pub fn current_generation_empty_encounter_receipt_cannot_retire(Bool, Bool, Bool, Bool, Bool) -> Unit
@@ -371,6 +373,10 @@ pub fn pvp_elimination_score_delta(target_hp_before~ : Int32, target_hp_after~ :
 pub fn pvp_objective_score_delta(occupying_team_count~ : Int32, team_occupies~ : Bool, score_per_tick~ : Int32) -> Int32
 
 pub fn raid_boss_clear_allowed(defense_phase_cleared~ : Bool, boss_hp~ : Int32) -> Bool
+
+pub fn raid_loot_allowed(raid_cleared~ : Bool, player_hp~ : Int32, cooldown_violator~ : Bool, equivocator~ : Bool) -> Bool
+
+pub fn raid_loot_requires_clear_life_and_clean_record(Bool, Int32, Bool, Bool) -> Unit
 
 pub fn reaction_at_or_after_resolution_is_rejected(Int32, Int32, Int32, Int32, Bool) -> Unit
 
