@@ -204,3 +204,29 @@ pub fn pvp_target_visible(
   )
   result
 }
+
+///|
+/// Delayed-reveal gate for a sealed PvP epoch. The sealed positions of
+/// `sealed_epoch` may be published only once `reveal_delay_epochs` later
+/// epochs have started; a delay below one would expose the live epoch.
+pub fn pvp_sealed_reveal_allowed(
+  sealed_epoch~ : Int32,
+  current_epoch~ : Int32,
+  reveal_delay_epochs~ : Int32,
+) -> Bool where {
+  proof_ensure: result => {
+    pvp_sealed_reveal_allowed_post(
+      sealed_epoch, current_epoch, reveal_delay_epochs, result,
+    )
+  },
+} {
+  // Both epochs are non-negative before the subtraction, so it cannot wrap.
+  let result = sealed_epoch >= 0 &&
+    current_epoch >= sealed_epoch &&
+    reveal_delay_epochs >= 1 &&
+    current_epoch - sealed_epoch >= reveal_delay_epochs
+  proof_assert pvp_sealed_reveal_allowed_post(
+    sealed_epoch, current_epoch, reveal_delay_epochs, result,
+  )
+  result
+}

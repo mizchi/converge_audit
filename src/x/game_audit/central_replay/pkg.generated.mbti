@@ -30,6 +30,8 @@ pub fn verify_pve_replay_bundle(&@converge_audit.Hasher, &@converge_audit.Verifi
 
 pub fn verify_pvp_replay_bundle(&@converge_audit.Hasher, &@converge_audit.Verifier, Bytes, expected_session_id~ : String, expected_referee_key~ : @converge_audit.PublicKey, expected_checkpoint_digest~ : @converge_audit.Digest, limits~ : @wire.PvpReplayWireLimits) -> PvpCentralReplayResult
 
+pub fn verify_pvp_replay_bundle_v2(&@converge_audit.Hasher, &@converge_audit.Verifier, Bytes, expected_session_id~ : String, expected_referee_key~ : @converge_audit.PublicKey, expected_checkpoint_digest~ : @converge_audit.Digest, current_epoch~ : Int32, limits~ : @wire.PvpReplayWireLimits) -> PvpCentralReplayResult
+
 // Errors
 
 // Types and methods
@@ -389,6 +391,7 @@ pub struct PvpCentralReplayVerified {
   player_states : Array[@replay.PvpPlayerState]
   team_states : Array[@replay.PvpTeamState]
   equivocators : Array[String]
+  reveal_epoch : Int32?
 }
 pub fn PvpCentralReplayVerified::accepted_command_count(Self) -> Int32
 pub fn PvpCentralReplayVerified::approval_count(Self) -> Int32
@@ -400,6 +403,7 @@ pub fn PvpCentralReplayVerified::not_equal(Self, Self) -> Bool
 pub fn PvpCentralReplayVerified::player_states(Self) -> Array[@replay.PvpPlayerState]
 pub fn PvpCentralReplayVerified::referee_key(Self) -> @converge_audit.PublicKey
 pub fn PvpCentralReplayVerified::required_approvals(Self) -> Int32
+pub fn PvpCentralReplayVerified::reveal_epoch(Self) -> Int32?
 pub fn PvpCentralReplayVerified::session_id(Self) -> String
 pub fn PvpCentralReplayVerified::team_states(Self) -> Array[@replay.PvpTeamState]
 pub fn PvpCentralReplayVerified::to_repr(Self) -> @debug.Repr

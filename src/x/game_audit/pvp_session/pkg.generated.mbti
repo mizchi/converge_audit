@@ -10,9 +10,11 @@ import {
 }
 
 // Values
-pub fn prepare_pvp_replay_witness_session(&@converge_audit.Hasher, &@converge_audit.Verifier, @checkpoint.PreparedCheckpoint, @replay.PvpEpochResolution, referee_key~ : @converge_audit.PublicKey, witnesses~ : Array[@attestation.Participant], max_faults~ : Int32) -> PvpReplayWitnessSessionBuildResult
+pub fn prepare_pvp_replay_witness_session(&@converge_audit.Hasher, &@converge_audit.Verifier, @checkpoint.PreparedCheckpoint, @replay.PvpEpochResolution, referee_key~ : @converge_audit.PublicKey, witnesses~ : Array[@attestation.Participant], max_faults~ : Int32, current_epoch? : Int32) -> PvpReplayWitnessSessionBuildResult
 
-pub fn sign_pvp_replay_witness(&@converge_audit.Hasher, &@converge_audit.Signer, @checkpoint.PreparedCheckpoint, @replay.PvpEpochResolution, referee_key~ : @converge_audit.PublicKey, witness_id~ : String, choice~ : @attestation.AttestationChoice) -> PvpReplayWitnessSigningResult
+pub fn release_pvp_sealed_state(&@converge_audit.Hasher, @replay.PvpEpochResolution, transcript~ : Array[@replay.PvpCommandEvidence], seal_nonce~ : String, current_epoch~ : Int32) -> PvpSealedReleaseResult
+
+pub fn sign_pvp_replay_witness(&@converge_audit.Hasher, &@converge_audit.Signer, @checkpoint.PreparedCheckpoint, @replay.PvpEpochResolution, referee_key~ : @converge_audit.PublicKey, witness_id~ : String, choice~ : @attestation.AttestationChoice, current_epoch? : Int32) -> PvpReplayWitnessSigningResult
 
 // Errors
 
@@ -39,6 +41,7 @@ pub(all) enum PvpReplayWitnessSessionRefusal {
   InvalidWitnessRoster
   RefereeIsWitness
   WitnessManifestMismatch
+  SealedStateNotRevealed
 }
 pub fn PvpReplayWitnessSessionRefusal::equal(Self, Self) -> Bool
 pub fn PvpReplayWitnessSessionRefusal::not_equal(Self, Self) -> Bool
@@ -49,10 +52,30 @@ pub(all) enum PvpReplayWitnessSigningResult {
   PvpReplayWitnessSigned(@attestation.SignedAttestation)
   PvpReplayWitnessCheckpointMismatch
   PvpReplayWitnessRefereeMismatch
+  PvpReplayWitnessSealedStateNotRevealed
 }
 pub fn PvpReplayWitnessSigningResult::equal(Self, Self) -> Bool
 pub fn PvpReplayWitnessSigningResult::not_equal(Self, Self) -> Bool
 pub fn PvpReplayWitnessSigningResult::to_repr(Self) -> @debug.Repr
+
+pub struct PvpSealedRelease {
+  sealed_epoch : Int32
+  seal_nonce : String
+  sealed_commitment : @converge_audit.Digest
+  transcript : Array[@replay.PvpCommandEvidence]
+}
+pub fn PvpSealedRelease::seal_nonce(Self) -> String
+pub fn PvpSealedRelease::sealed_commitment(Self) -> @converge_audit.Digest
+pub fn PvpSealedRelease::sealed_epoch(Self) -> Int32
+pub fn PvpSealedRelease::transcript(Self) -> Array[@replay.PvpCommandEvidence]
+
+pub(all) enum PvpSealedReleaseResult {
+  PvpSealedReleased(PvpSealedRelease)
+  PvpSealedNotYetRevealable(Int32)
+  PvpSealedNonceMismatch
+  PvpSealedTranscriptMismatch
+  PvpNotSealed
+}
 
 // Type aliases
 

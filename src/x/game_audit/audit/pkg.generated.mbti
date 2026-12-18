@@ -252,6 +252,8 @@ pub fn kernel_rejection_rejects_replayed_effect(Bool, Bool, Bool, Bool, Bool) ->
 
 pub fn known_different_signing_anchor_head_is_a_fork(Int32, Int32, Bool) -> Unit
 
+pub fn live_sealed_epoch_is_never_revealed(Int32, Int32, Bool) -> Unit
+
 pub fn living_boss_prevents_raid_clear(Bool, Int32, Bool) -> Unit
 
 pub fn malformed_open_world_wire_shape_is_rejected(Bool, Bool, Bool) -> Unit
@@ -382,6 +384,8 @@ pub fn pvp_objective_score_delta(occupying_team_count~ : Int32, team_occupies~ :
 
 pub fn pvp_projectile_hits(start_x~ : Int32, end_x~ : Int32, hit_radius~ : Int32, target_x~ : Int32, target_alive~ : Bool, target_is_enemy~ : Bool) -> Bool
 
+pub fn pvp_sealed_reveal_allowed(sealed_epoch~ : Int32, current_epoch~ : Int32, reveal_delay_epochs~ : Int32) -> Bool
+
 pub fn pvp_target_visible(viewer_x~ : Int32, target_x~ : Int32, vision_radius~ : Int32, viewer_alive~ : Bool, viewer_is_ally~ : Bool) -> Bool
 
 pub fn raid_boss_clear_allowed(defense_phase_cleared~ : Bool, boss_hp~ : Int32) -> Bool
@@ -427,6 +431,8 @@ pub fn revoked_asset_rejects_atomic_inventory_checkpoint(Bool, Bool, Bool, Bool,
 pub fn route_open_world_audit(OpenWorldOutcomeClass, peer_certificate_matches~ : Bool, challenge_present~ : Bool, sample_selected~ : Bool, central_replay_present~ : Bool, central_replay_matches~ : Bool) -> OpenWorldAuditDecision
 
 pub fn same_owner_rejects_transfer(Bool, Bool, Bool, Bool, Bool, Bool) -> Unit
+
+pub fn sealed_reveal_waits_for_delay(Int32, Int32, Int32) -> Unit
 
 pub fn session_mismatch_rejects_source(Bool, Bool) -> Unit
 

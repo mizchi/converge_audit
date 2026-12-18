@@ -44,9 +44,9 @@ pub fn prepare_dungeon_encounter(&@converge_audit.Hasher, session_id~ : String, 
 
 pub fn prepare_dungeon_raid(&@converge_audit.Hasher, session_id~ : String, authority_key~ : @converge_audit.PublicKey, encounter_config~ : DungeonEncounterConfig, raid_rules~ : DungeonRaidRules, players~ : Array[DungeonPlayer], attacks~ : Array[DungeonEncounterAttack], defense_transcripts~ : Array[DungeonAttackTranscript], player_attacks~ : Array[DungeonPlayerAttackEvidence]) -> DungeonRaidCandidateResult
 
-pub fn prepare_pvp_epoch(&@converge_audit.Hasher, session_id~ : String, referee_key~ : @converge_audit.PublicKey, config~ : PvpEpochConfig, teams~ : Array[PvpTeam], players~ : Array[PvpPlayer], transcript~ : Array[PvpCommandEvidence], witnesses~ : Array[@witness_manifest.ReplayWitnessIdentity], max_faults~ : Int32, attack_cooldown_ticks? : Int32, objective_rule? : PvpObjectiveRule?, projectile_rule? : PvpProjectileRule?, initial_projectiles? : Array[PvpProjectileState], visibility_rule? : PvpVisibilityRule?) -> PvpEpochCandidateResult
+pub fn prepare_pvp_epoch(&@converge_audit.Hasher, session_id~ : String, referee_key~ : @converge_audit.PublicKey, config~ : PvpEpochConfig, teams~ : Array[PvpTeam], players~ : Array[PvpPlayer], transcript~ : Array[PvpCommandEvidence], witnesses~ : Array[@witness_manifest.ReplayWitnessIdentity], max_faults~ : Int32, attack_cooldown_ticks? : Int32, objective_rule? : PvpObjectiveRule?, projectile_rule? : PvpProjectileRule?, initial_projectiles? : Array[PvpProjectileState], visibility_rule? : PvpVisibilityRule?, sealing_rule? : PvpSealingRule?, seal_nonce? : String, initial_seal? : PvpInitialSeal?) -> PvpEpochCandidateResult
 
-pub fn pvp_epoch_game_manifest(&@converge_audit.Hasher, String, @converge_audit.PublicKey, PvpEpochConfig, Array[PvpTeam], Array[PvpPlayer], attack_cooldown_ticks? : Int32, objective_rule? : PvpObjectiveRule?, projectile_rule? : PvpProjectileRule?, initial_projectiles? : Array[PvpProjectileState], visibility_rule? : PvpVisibilityRule?) -> @converge_audit.Digest
+pub fn pvp_epoch_game_manifest(&@converge_audit.Hasher, String, @converge_audit.PublicKey, PvpEpochConfig, Array[PvpTeam], Array[PvpPlayer], attack_cooldown_ticks? : Int32, objective_rule? : PvpObjectiveRule?, projectile_rule? : PvpProjectileRule?, initial_projectiles? : Array[PvpProjectileState], visibility_rule? : PvpVisibilityRule?, sealing_rule? : PvpSealingRule?, initial_seal? : PvpInitialSeal?) -> @converge_audit.Digest
 
 pub fn pvp_epoch_transcript_root(&@converge_audit.Hasher, Array[PvpCommandEvidence]) -> @converge_audit.Digest
 
@@ -531,6 +531,8 @@ pub struct PvpEpochCandidate {
   equivocators : Array[String]
   cooldown_violators : Array[String]
   projectiles : Array[PvpProjectileState]
+  sealing_rule : PvpSealingRule?
+  sealed_commitment : @converge_audit.Digest?
   accepted_commands : Int32
 }
 pub fn PvpEpochCandidate::asset_delta_root(Self) -> @converge_audit.Digest
@@ -540,6 +542,7 @@ pub fn PvpEpochCandidate::game_manifest_digest(Self) -> @converge_audit.Digest
 pub fn PvpEpochCandidate::manifest_digest(Self) -> @converge_audit.Digest
 pub fn PvpEpochCandidate::not_equal(Self, Self) -> Bool
 pub fn PvpEpochCandidate::public_state_root(Self) -> @converge_audit.Digest
+pub fn PvpEpochCandidate::sealed_state_commitment(Self) -> @converge_audit.Digest?
 pub fn PvpEpochCandidate::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
@@ -599,6 +602,9 @@ pub(all) enum PvpEpochRefusal {
   CheckpointAssetDeltaRootMismatch
   CheckpointHiddenStatePresent
   InvalidInitialProjectiles
+  InvalidSealing
+  InitialSealMismatch
+  CheckpointHiddenStateMismatch
 }
 pub fn PvpEpochRefusal::equal(Self, Self) -> Bool
 pub fn PvpEpochRefusal::not_equal(Self, Self) -> Bool
@@ -611,15 +617,27 @@ pub struct PvpEpochResolution {
 }
 pub fn PvpEpochResolution::accepted_command_count(Self) -> Int32
 pub fn PvpEpochResolution::cooldown_violator_ids(Self) -> Array[String]
+pub fn PvpEpochResolution::epoch(Self) -> Int32
 pub fn PvpEpochResolution::equal(Self, Self) -> Bool
 pub fn PvpEpochResolution::equivocator_ids(Self) -> Array[String]
+pub fn PvpEpochResolution::event_root(Self) -> @converge_audit.Digest
 pub fn PvpEpochResolution::game_manifest_digest(Self) -> @converge_audit.Digest
 pub fn PvpEpochResolution::in_flight_projectiles(Self) -> Array[PvpProjectileState]
 pub fn PvpEpochResolution::not_equal(Self, Self) -> Bool
+pub fn PvpEpochResolution::opens_sealed_state(Self, &@converge_audit.Hasher, String) -> Bool
 pub fn PvpEpochResolution::player_states(Self) -> Array[PvpPlayerState]
 pub fn PvpEpochResolution::replay_match(Self) -> CheckpointReplayMatch
+pub fn PvpEpochResolution::reveal_allowed(Self, current_epoch~ : Int32) -> Bool
+pub fn PvpEpochResolution::reveal_epoch(Self) -> Int32?
+pub fn PvpEpochResolution::sealed_state_commitment(Self) -> @converge_audit.Digest?
 pub fn PvpEpochResolution::team_states(Self) -> Array[PvpTeamState]
 pub fn PvpEpochResolution::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PvpInitialSeal {
+  nonce : String
+  commitment : @converge_audit.Digest
+}
 
 #derive(Eq, @debug.Debug)
 pub(all) struct PvpObjectiveRule {
@@ -670,6 +688,11 @@ pub(all) struct PvpProjectileState {
   position_x : Int32
   direction : Int32
   remaining_ticks : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PvpSealingRule {
+  reveal_delay_epochs : Int32
 }
 
 #derive(Eq, @debug.Debug)

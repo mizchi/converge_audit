@@ -119,6 +119,7 @@ import {
   verifyOpenWorldPveReplayBundle,
   verifyPveReplayBundle,
   verifyPvpReplayBundle,
+  verifyPvpReplayBundleV2,
   type AnchorHeadDecision,
   type CentralReplayArtifactDecision,
   type CheckpointDeliveryAuthentication,
@@ -238,9 +239,17 @@ interface ReplayOutboxRow extends Record<string, SqlStorageValue> {
   decided_at: number | null;
 }
 
+interface PvpSealedReleaseRow extends Record<string, SqlStorageValue> {
+  epoch: number;
+  reveal_epoch: number;
+  checkpoint_digest: string;
+  bundle_hex: string;
+  published_at: number;
+}
+
 interface ReplayArtifactRow extends Record<string, SqlStorageValue> {
   idempotency_key: string;
-  kind: "pve-v1" | "pve-v2" | "pvp-v1" | "open-pve-v1" | "open-pve-v2";
+  kind: "pve-v1" | "pve-v2" | "pvp-v1" | "pvp-v2" | "open-pve-v1" | "open-pve-v2";
   checkpoint_digest: string;
   target_session_id: string;
   audit_checkpoint_digest: string | null;
@@ -689,6 +698,7 @@ const worker = {
     if (
       (route.action === "configure" ||
         route.action === "replay" ||
+        (route.action === "sealed-releases" && request.method === "POST") ||
         route.action === "market-listing" ||
         AUDIT_ADMIN_ACTIONS.has(route.action) ||
         route.action.startsWith("checkpoint-")) &&
@@ -1038,10 +1048,18 @@ export class GameAuditShard extends DurableObject<Env> {
         replay_compute_ms REAL,
         decided_at INTEGER
       );
+      CREATE TABLE IF NOT EXISTS pvp_sealed_releases (
+        epoch INTEGER PRIMARY KEY,
+        reveal_epoch INTEGER NOT NULL,
+        checkpoint_digest TEXT NOT NULL,
+        bundle_hex TEXT NOT NULL,
+        published_at INTEGER NOT NULL
+      );
       CREATE TABLE IF NOT EXISTS replay_artifacts (
         idempotency_key TEXT PRIMARY KEY,
         kind TEXT NOT NULL CHECK (
-          kind IN ('pve-v1', 'pve-v2', 'pvp-v1', 'open-pve-v1', 'open-pve-v2')
+          kind IN ('pve-v1', 'pve-v2', 'pvp-v1', 'pvp-v2',
+                   'open-pve-v1', 'open-pve-v2')
         ),
         checkpoint_digest TEXT NOT NULL,
         target_session_id TEXT NOT NULL,
@@ -1638,6 +1656,10 @@ export class GameAuditShard extends DurableObject<Env> {
         return this.submitAnchor(request, mode, unit);
       case "POST replay":
         return this.requestCentralReplay(request, mode, unit);
+      case "POST sealed-releases":
+        return this.publishPvpSealedRelease(request, mode);
+      case "GET sealed-releases":
+        return this.getPvpSealedRelease(url, mode);
       case "POST market-listing":
         return this.checkMarketListing(request, mode, unit);
       case "POST inventory-checkpoints":
@@ -3123,7 +3145,7 @@ export class GameAuditShard extends DurableObject<Env> {
           ? "open-pve-v2"
           : mode === "pve"
           ? "pve-v2"
-          : "pvp-v1";
+          : pvpReplayBundleKind(bundleHex);
         this.ctx.storage.sql.exec(
           `INSERT INTO replay_artifacts
            (idempotency_key, kind, checkpoint_digest, target_session_id,
@@ -3234,6 +3256,15 @@ export class GameAuditShard extends DurableObject<Env> {
         this.config()?.session_id ?? "",
         this.config()?.authority_key ?? "",
         artifact.checkpoint_digest,
+      )
+      : artifact && checkpointLinkValid &&
+          mode === "pvp" && artifact.kind === "pvp-v2"
+      ? await verifyPvpReplayBundleV2(
+        artifact.bundle_hex,
+        this.config()?.session_id ?? "",
+        this.config()?.authority_key ?? "",
+        artifact.checkpoint_digest,
+        job.epoch,
       )
       : artifact && checkpointLinkValid &&
           mode === "open" && artifact.kind === "open-pve-v2" &&
@@ -7978,6 +8009,96 @@ export class GameAuditShard extends DurableObject<Env> {
     return new Response(null, { status: 101, webSocket: client });
   }
 
+  /**
+   * Publish a sealed PvP epoch to every peer once it may be revealed. The
+   * bundle is fully replayed with the anchored head epoch as the current
+   * epoch, so neither the caller nor the bundle can choose an earlier reveal.
+   */
+  private async publishPvpSealedRelease(
+    request: Request,
+    mode: AuditMode,
+  ): Promise<Response> {
+    if (mode !== "pvp") return jsonError("not_found", 404);
+    const config = this.config();
+    const head = this.head();
+    if (!config || !head) return jsonError("head_not_found", 404);
+    const body = await readJsonBody(request);
+    if (!body.ok) return body.response;
+    const bundleHex = stringField(body.value, "bundle_hex");
+    const checkpointDigest = stringField(body.value, "checkpoint_digest");
+    if (
+      !bundleHex ||
+      bundleHex.length > MAX_REPLAY_BUNDLE_HEX_CHARS ||
+      bundleHex.length % 2 !== 0 ||
+      !/^[0-9a-f]+$/.test(bundleHex) ||
+      !checkpointDigest ||
+      !/^[0-9a-f]{64}$/.test(checkpointDigest)
+    ) {
+      return jsonError("invalid_sealed_release", 400);
+    }
+    const verification = await verifyPvpReplayBundleV2(
+      bundleHex,
+      config.session_id,
+      config.authority_key,
+      checkpointDigest,
+      head.epoch,
+    );
+    if (!verification.ok) {
+      return verification.error === "sealed_state_not_revealed"
+        ? jsonError("sealed_state_not_revealed", 409)
+        : jsonError(verification.error, 422);
+    }
+    const revealEpoch = verification.reveal_epoch;
+    if (typeof revealEpoch !== "number") {
+      return jsonError("not_a_sealed_epoch", 422);
+    }
+    const existing = this.pvpSealedReleaseAt(verification.epoch);
+    if (existing) {
+      return existing.bundle_hex === bundleHex
+        ? jsonResponse({ ok: true, decision: "duplicate", epoch: existing.epoch })
+        : jsonError("sealed_release_conflict", 409);
+    }
+    const release = {
+      epoch: verification.epoch,
+      reveal_epoch: revealEpoch,
+      checkpoint_digest: verification.checkpoint_digest,
+      bundle_hex: bundleHex,
+      published_at: Date.now(),
+    };
+    this.ctx.storage.sql.exec(
+      `INSERT INTO pvp_sealed_releases
+       (epoch, reveal_epoch, checkpoint_digest, bundle_hex, published_at)
+       VALUES (?, ?, ?, ?, ?)`,
+      release.epoch,
+      release.reveal_epoch,
+      release.checkpoint_digest,
+      release.bundle_hex,
+      release.published_at,
+    );
+    this.broadcast({ type: "pvp_sealed_release", mode, ...release });
+    return jsonResponse({ ok: true, decision: "published", ...release }, 201);
+  }
+
+  private getPvpSealedRelease(url: URL, mode: AuditMode): Response {
+    if (mode !== "pvp") return jsonError("not_found", 404);
+    const epoch = Number(url.searchParams.get("epoch"));
+    if (!Number.isSafeInteger(epoch)) {
+      return jsonError("invalid_epoch", 400);
+    }
+    const release = this.pvpSealedReleaseAt(epoch);
+    return release
+      ? jsonResponse({ ok: true, ...release })
+      : jsonError("sealed_release_not_found", 404);
+  }
+
+  private pvpSealedReleaseAt(epoch: number): PvpSealedReleaseRow | undefined {
+    return this.ctx.storage.sql.exec<PvpSealedReleaseRow>(
+      `SELECT epoch, reveal_epoch, checkpoint_digest, bundle_hex, published_at
+       FROM pvp_sealed_releases WHERE epoch = ?`,
+      epoch,
+    ).toArray()[0];
+  }
+
   private broadcast(value: unknown): void {
     const message = JSON.stringify(value);
     for (const socket of this.ctx.getWebSockets()) {
@@ -8449,6 +8570,7 @@ export class GameAuditShard extends DurableObject<Env> {
     if (
       !schema ||
       (schema.includes("'open-pve-v2'") &&
+        schema.includes("'pvp-v2'") &&
         schema.includes("'pve-v2'") &&
         schema.includes("target_session_id") &&
         schema.includes("audit_checkpoint_digest") &&
@@ -8477,7 +8599,8 @@ export class GameAuditShard extends DurableObject<Env> {
         CREATE TABLE replay_artifacts (
           idempotency_key TEXT PRIMARY KEY,
           kind TEXT NOT NULL CHECK (
-            kind IN ('pve-v1', 'pve-v2', 'pvp-v1', 'open-pve-v1', 'open-pve-v2')
+            kind IN ('pve-v1', 'pve-v2', 'pvp-v1', 'pvp-v2',
+                   'open-pve-v1', 'open-pve-v2')
           ),
           checkpoint_digest TEXT NOT NULL,
           target_session_id TEXT NOT NULL,
@@ -9576,4 +9699,13 @@ function jsonNoStoreResponse(value: unknown, status = 200): Response {
 
 function jsonError(error: string, status: number): Response {
   return jsonResponse({ ok: false, error }, status);
+}
+
+/**
+ * A PvP v1 bundle is a 10-item CBOR array with version 1; v2 is 12 items with
+ * version 2. The kind only routes the bundle: its decoder still checks the
+ * whole encoding, so a mislabeled prefix is refused rather than trusted.
+ */
+function pvpReplayBundleKind(bundleHex: string): "pvp-v1" | "pvp-v2" {
+  return bundleHex.startsWith("8c02") ? "pvp-v2" : "pvp-v1";
 }
