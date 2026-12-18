@@ -56,6 +56,24 @@ pub fn cosign_open_world_anchor_head(
 }
 
 ///|
+/// The collector compares keys as strings, but hex verifiers decode both letter
+/// cases to one key; an alias would let one private key fill two slots.
+fn anchor_witness_keys_distinct_ignoring_case(
+  roster : Array[@quorum.QuorumMember],
+) -> Bool {
+  let seen : Map[String, Unit] = Map([])
+  for witness in roster {
+    let @bft.PublicKey(key) = witness.member_key
+    let folded = key.to_lower()
+    if seen.contains(folded) {
+      return false
+    }
+    seen[folded] = ()
+  }
+  true
+}
+
+///|
 /// Count authenticated approvals for exactly this head. Any `n - f` quorum
 /// shares more than `f` members with another, so two heads of one epoch
 /// cannot both be witnessed while at most `f` witnesses are faulty.
@@ -83,6 +101,7 @@ pub fn verify_open_world_anchor_head_witnesses(
   if max_faults < 0 ||
     max_faults > (roster.length() - 1) / 3 ||
     !collector.is_roster_valid() ||
+    !anchor_witness_keys_distinct_ignoring_case(roster) ||
     !@audit.replay_witness_policy_valid(roster.length(), max_faults) {
     return AnchorHeadWitnessPolicyInvalid
   }

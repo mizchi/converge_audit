@@ -233,3 +233,22 @@ test "a max_faults large enough to overflow 3f is refused instead of lowering th
     )
   }
 }
+
+///|
+test "a roster key that differs from another only in letter case is refused" {
+  // Hex verifiers decode both cases to one key, so such an alias would let
+  // one private key fill two roster slots and approve twice.
+  let fixture = anchor_witness_fixture()
+  let @bft.PublicKey(first_key) = fixture.roster[0].member_key
+  let aliased = [
+    fixture.roster[0],
+    { member_id: "w1-alias", member_key: @bft.PublicKey(first_key.to_upper()), },
+    fixture.roster[1],
+    fixture.roster[2],
+  ]
+  let votes = [0, 1].map(index => cosign_for_test(fixture, index, fixture.head))
+  assert_eq(
+    witness_result(fixture, fixture.head, votes, roster=aliased),
+    AnchorHeadWitnessPolicyInvalid,
+  )
+}
