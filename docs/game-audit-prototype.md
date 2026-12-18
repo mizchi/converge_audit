@@ -187,9 +187,11 @@ capability that the restore API consumes. A plain Merkle list was rejected
 because one batch could include both old and new values for the same key. Peer
 head comparison now detects same-epoch different digests and next-epoch wrong
 parents once two authenticated branches meet. Duplicates are idempotent, while
-gaps and unlinked stale heads do not create accusations. Network fanout,
-durable head history, and a witness quorum are still required to ensure that
-partitioned clients eventually exchange heads.
+gaps and unlinked stale heads do not create accusations. The Node
+reference runtime now adds durable head history and HTTP pull gossip across
+configured peers, so honest replicas converge once a path between them exists.
+A witness quorum is still required before a client can trust a head while it
+is partitioned from everyone else.
 
 An ordered gap response can be validated as an atomic batch. Every step is
 classified against a temporary planned head; only a completely valid chain is
@@ -648,7 +650,7 @@ cryptography.
 | Wire gap recovery authenticates every envelope before committing any head | transport/capability contract | authority/signature/membership tamper, bounded-response, pagination, and atomic rollback tests | Tested for in-memory transport; production network adapter unmet |
 | Wire bytes fail closed on every declared syntax/budget condition | MoonBit + codec contract | nine proof goals; round-trip/noncanonical/version/truncation/oversize/path/item/declared-length tests | Proven + Tested |
 | Experimental SHA-256/Ed25519 adapters match standard vectors | adapter interoperability contract | SHA-256 `abc`, RFC 8032 empty-message, real-envelope round trip | Tested; upstream audit/constant-time unmet |
-| All partitioned clients eventually exchange one append-only head | deployment/liveness contract | no production gossip transport or witness quorum | Unmet |
+| All partitioned clients eventually exchange one append-only head | deployment/liveness contract | Node replicas persist head, signed history and fork evidence in SQLite, serve them over HTTP, and pull from every configured peer; MoonBit authenticates each envelope and classifies each page against the stored head, and a page commits in one transaction or not at all. Replicas split by a partition converge through an intermediate peer, and an authority that signs two branches is recorded as authenticated fork evidence once the branches meet. Remote head witness quorum, peer discovery, and a mobile device database remain | Partially met |
 | Full PvE/PvP game state actually entitles every asset effect | game-mode kernel contract | phase-separated PvE boss HP/player attack/cooldown and public PvP cooldown/capture objective/fixed-step projectile with cross-epoch carry/team vision gate/sealed positions with delayed reveal are tested in the kernel; raid loot is bound to the finalized raid checkpoint in the kernel; sealed-state session withholding and the PvP wire v2 sealed bundle with central replay are tested; the worker Durable Object routes PvP v2 bundles and checks reveal against the job head epoch, and publishes revealed bundles to every peer over WebSocket and a public read; direct peer-to-peer relay and raid wire/central replay remain | Partially met |
 | Hashes/signatures are production-reviewed and side-channel safe | deployment assumption | FNV/mock plus unaudited experimental SHA-256/Ed25519 adapters | Unmet |
 | Checkpoint replay fallback is derived from a complete replay transcript | replay/attestation capability contract | private `CheckpointReplayMatch`, exact digest/authority gate, foreign-capability regression tests | Tested + Proven boundary |

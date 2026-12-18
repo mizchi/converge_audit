@@ -100,6 +100,37 @@ attempt duration exceeds the durable lease. `now_ms` is relative to the clock
 origin fixed by the audit-unit manifest and must be reconstructed from the same
 origin after restart.
 
+## Observer anchor head gossip
+
+Replicas that follow one authority's observer-anchor log exchange heads by
+pulling from each other:
+
+- [anchor-head-sqlite.ts](./src/anchor-head-sqlite.ts) stores the accepted head,
+  the signed envelope of every accepted epoch, and fork evidence. On open, it
+  refuses a head that the parent-linked history does not reach.
+- [moonbit-anchor-policy.ts](./src/moonbit-anchor-policy.ts) authenticates
+  each envelope and classifies it with the proved head classifier from
+  generated MoonBit JS.
+- [anchor-head-gossip.ts](./src/anchor-head-gossip.ts) serves
+  `GET /anchor-gossip/v1/head` and `GET /anchor-gossip/v1/history`, and pulls
+  bounded pages from every configured peer.
+
+```text
+peer head (untrusted hint)
+  -> history pages starting one epoch below the local head
+  -> MoonBit envelope authentication
+  -> MoonBit classification against the stored head, inside one transaction
+  -> commit the whole page, or record fork evidence and commit no advances
+```
+
+A pull starts one epoch below the local head, so a peer on another branch
+returns its signed envelope for an epoch the replica already holds. Two
+authority-signed digests for one epoch are recorded as fork evidence. A
+replica never switches branch. Unreachable peers, malformed or oversized
+bodies, and forged envelopes leave the head unchanged, and the round goes on
+to the next peer. A remote head witness quorum and peer discovery are not
+implemented.
+
 ## Run
 
 ```sh

@@ -166,6 +166,8 @@ prototypeのprotocol骨格は通ったが、production完成ではない。優�
 head propagationの最小Quintモデルは追加した。durable outbox、最古未ACKのretry、exact-parentがあれば、
 networkが最終的に安定する公平な実行でauthorityがlatest epochへ到達することを有限状態で確認した。
 一方、任意peer/epoch数、witness quorum、Byzantine送信者、実際のDB/transportへの対応付けは未検証である。
+observer anchor headについては、Node replicaのSQLite保存とHTTP pull gossipで、partition後の収束と
+二重署名のfork証拠をテストで確かめた（`examples/node-audit-runtime`）。
 
 ## 実行入口
 
