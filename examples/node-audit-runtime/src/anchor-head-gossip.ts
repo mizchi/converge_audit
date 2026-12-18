@@ -418,12 +418,16 @@ function reply(response: ServerResponse, status: number, body: unknown): void {
 /**
  * Serve this replica's head and signed history to peers that pull from it.
  * With `witness`, also accept `POST cosign`: merge the pushed envelopes and
- * cosign the last one if this replica's chain now holds it.
+ * cosign the last one if this replica's chain now holds it. With `sharing`,
+ * serve `GET peers`: this replica's own URL and the peers it has reached.
  */
 export function anchorGossipRequestHandler(
   store: AnchorHeadSqliteStore,
   configuration: AnchorGossipConfiguration,
-  witness?: { gossip: AnchorHeadGossip; signer: AnchorHeadWitnessSigner },
+  options: {
+    witness?: { gossip: AnchorHeadGossip; signer: AnchorHeadWitnessSigner };
+    sharing?: { max_shared_peers: number; advertised_url?: string };
+  } = {},
 ): (request: IncomingMessage, response: ServerResponse) => void {
   return (request, response) => {
     let url: URL;
@@ -434,6 +438,7 @@ export function anchorGossipRequestHandler(
       // escape the listener and stop the process.
       return reply(response, 400, { error: "invalid_request_target" });
     }
+    const { witness, sharing } = options;
     if (witness && request.method === "POST" && url.pathname === `${GOSSIP_PREFIX}cosign`) {
       handleCosign(request, response, configuration, witness).catch(() => {
         if (!response.headersSent) reply(response, 500, { error: "internal" });
@@ -449,6 +454,15 @@ export function anchorGossipRequestHandler(
       return head
         ? reply(response, 200, head)
         : reply(response, 404, { error: "head_not_found" });
+    }
+    if (route === "peers" && sharing) {
+      const shared = [
+        ...(sharing.advertised_url ? [sharing.advertised_url] : []),
+        ...store.sharedAnchorPeers(sharing.max_shared_peers),
+      ];
+      return reply(response, 200, {
+        peers: [...new Set(shared)].slice(0, sharing.max_shared_peers),
+      });
     }
     if (route === "history") {
       const after = integerParameter(url.searchParams.get("after_epoch"));
@@ -531,6 +545,17 @@ export class HttpAnchorGossipPeer implements AnchorWitnessPeer {
     });
     const value = await this.#get(`${GOSSIP_PREFIX}history?${query}`, configuration);
     return isHistoryPage(value) ? value : undefined;
+  }
+
+  /** Peers this peer advertises; untrusted, normalized by the caller. */
+  async peers(configuration: AnchorGossipConfiguration): Promise<string[] | undefined> {
+    const value = await this.#get(`${GOSSIP_PREFIX}peers`, configuration) as
+      | { peers?: unknown }
+      | undefined;
+    const peers = value?.peers;
+    return Array.isArray(peers) && peers.every((peer) => typeof peer === "string")
+      ? peers
+      : undefined;
   }
 
   async cosign(
