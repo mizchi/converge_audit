@@ -95,7 +95,11 @@ tick 開始時の HP で行うため、同じ tick の複数 projectile の処�
 hit は client のメッセージではなく、署名済み command から再生した公開位置だけで決まる。
 target は掃引区間から出れば回避でき、client が命中を主張する経路はない。エポック終了時に飛行中の
 projectile は public state root に入るので、referee が黙って消すと checkpoint が一致しない。
-次エポックへの持ち越しはまだ実装していない。
+飛行中の projectile は `PvpEpochResolution::in_flight_projectiles` で取り出し、次エポックの
+`initial_projectiles` に渡すと飛行を続ける。持ち越した projectile は roster の初期位置と同じ公開入力で、
+次エポックの game manifest に入る。owner と team の一致、arena 内の位置、向き、残り tick、前の
+エポックで撃たれたこと、重複がないことを検査し、外れたら `InvalidInitialProjectiles` で拒否する。
+前の checkpoint の飛行中集合と一致するかは、roster の初期位置と同じく呼び出し側が照合する。
 
 ## 計算量と resource bound
 
@@ -151,7 +155,7 @@ source fairnessや全地域SLAは未保証である。
 | bounded bundleの全event、checkpoint、witness署名を中央で再検証する | wire/central replay/real-crypto tests | Tested locally |
 | PvP Queue jobがreplayと`n-f` certificate後だけ`verified`になる | workerd Queue integration | Tested locally |
 | hidden information cheat を peer replay だけで防げる | 対象外 | Not guaranteed |
-| LoL/Splatoon の完全な物理・projectile・visibilityを検証する | cooldown/capture objective/fixed-step projectileの公開状態referenceは実装、visibilityとepoch間のprojectile持ち越しは未実装 | Partially met |
+| LoL/Splatoon の完全な物理・projectile・visibilityを検証する | cooldown/capture objective/fixed-step projectileの公開状態referenceは実装、epoch間のprojectile持ち越しも実装、visibilityは未実装 | Partially met |
 | remote peerからwitness署名を収集して失効を管理する | 公開pull、端末ローカル署名submit、durable collection、deadline、per-source rate limit、apac-ne/wnam/weur各20-run benchmark | Tested locally + remote E2E / push・端末retry・global fairnessはPending |
 
 次は projectile/visibilityとwire manifest v2を拡張し、remote witnessへのoutbound push/global fair queue、

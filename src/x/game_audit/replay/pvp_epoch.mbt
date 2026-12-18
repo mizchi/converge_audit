@@ -232,6 +232,7 @@ pub fn pvp_epoch_game_manifest(
   attack_cooldown_ticks~ : Int32 = 0,
   objective_rule~ : PvpObjectiveRule? = None,
   projectile_rule~ : PvpProjectileRule? = None,
+  initial_projectiles~ : Array[PvpProjectileState] = [],
 ) -> @bft.Digest {
   let buffer = StringBuilder()
   // v1 and v2 manifests keep their exact bytes so existing checkpoints still
@@ -277,6 +278,9 @@ pub fn pvp_epoch_game_manifest(
       }
     }
     append_projectile_rule(buffer, projectile_rule)
+    if projectile_rule is Some(_) {
+      append_projectiles(buffer, canonical_projectiles(initial_projectiles))
+    }
   }
   let sorted_teams = teams.copy()
   sorted_teams.sort_by(fn(left, right) { right.team_id.compare(left.team_id) })
@@ -478,17 +482,7 @@ fn pvp_public_state_root(
     }
     append_projectile_rule(buffer, projectile_rule)
     if projectile_rule is Some(_) {
-      // The kernel keeps projectiles in (fired_tick, owner_id) order and an
-      // owner fires at most once per tick, so this order is canonical.
-      append_int_field(buffer, projectiles.length())
-      for projectile in projectiles {
-        append_field(buffer, projectile.owner_id)
-        append_field(buffer, projectile.team_id)
-        append_int_field(buffer, projectile.fired_tick)
-        append_int_field(buffer, projectile.position_x)
-        append_int_field(buffer, projectile.direction)
-        append_int_field(buffer, projectile.remaining_ticks)
-      }
+      append_projectiles(buffer, canonical_projectiles(projectiles))
     }
   }
   hasher.hash_string(buffer.to_string())
@@ -590,6 +584,7 @@ pub fn prepare_pvp_epoch(
   attack_cooldown_ticks~ : Int32 = 0,
   objective_rule~ : PvpObjectiveRule? = None,
   projectile_rule~ : PvpProjectileRule? = None,
+  initial_projectiles~ : Array[PvpProjectileState] = [],
 ) -> PvpEpochCandidateResult {
   if session_id == "" ||
     session_id.length() > max_pvp_text_length ||
@@ -611,6 +606,11 @@ pub fn prepare_pvp_epoch(
   }
   if !pvp_witness_roster_valid(referee_key, witnesses, max_faults) {
     return PvpCandidateRefused(InvalidWitnessRoster)
+  }
+  if !pvp_initial_projectiles_valid(
+      config, players_by_id, projectile_rule, initial_projectiles,
+    ) {
+    return PvpCandidateRefused(InvalidInitialProjectiles)
   }
   if transcript.length() > max_pvp_commands {
     return PvpCandidateRefused(TooManyCommands)
@@ -664,6 +664,7 @@ pub fn prepare_pvp_epoch(
     attack_cooldown_ticks~,
     objective_rule~,
     projectile_rule~,
+    initial_projectiles~,
   )
   if game_manifest.0 == "" {
     return PvpCandidateRefused(EmptyGameManifest)
@@ -693,7 +694,7 @@ pub fn prepare_pvp_epoch(
   for team in sorted_teams {
     scores[team.team_id] = team.initial_score
   }
-  let projectiles : Array[PvpProjectileState] = []
+  let projectiles = canonical_projectiles(initial_projectiles)
   let mut accepted_commands = 0
   for tick in 0..<config.ticks_per_epoch {
     let accepted : Map[String, PvpCommandEvidence] = Map([])
@@ -782,6 +783,7 @@ pub fn prepare_pvp_epoch(
                     projectiles.push({
                       owner_id: player.player_id,
                       team_id: player.team_id,
+                      fired_epoch: config.epoch,
                       fired_tick: tick,
                       position_x: actor_x,
                       direction: if target_x >= actor_x {
@@ -962,7 +964,7 @@ pub fn prepare_pvp_epoch(
     team_states,
     equivocators: equivocator_ids,
     cooldown_violators: cooldown_violator_ids,
-    projectiles: projectiles.copy(),
+    projectiles: canonical_projectiles(projectiles),
     accepted_commands,
   })
 }
@@ -1093,9 +1095,95 @@ pub fn PvpEpochResolution::game_manifest_digest(
 
 ///|
 /// Projectiles still in flight when the epoch ended, as committed in the
-/// public state root. This kernel does not yet carry them into the next epoch.
+/// public state root. Pass them as the next epoch's `initial_projectiles`.
 pub fn PvpEpochResolution::in_flight_projectiles(
   self : PvpEpochResolution,
 ) -> Array[PvpProjectileState] {
   self.candidate.projectiles.copy()
+}
+
+///|
+/// Order by (fired_epoch, fired_tick, owner_id). An owner fires at most once
+/// per tick, so the order is total for a valid set.
+fn canonical_projectiles(
+  projectiles : Array[PvpProjectileState],
+) -> Array[PvpProjectileState] {
+  let sorted = projectiles.copy()
+  sorted.sort_by(fn(left, right) {
+    if left.fired_epoch != right.fired_epoch {
+      left.fired_epoch.compare(right.fired_epoch)
+    } else if left.fired_tick != right.fired_tick {
+      left.fired_tick.compare(right.fired_tick)
+    } else {
+      left.owner_id.compare(right.owner_id)
+    }
+  })
+  sorted
+}
+
+///|
+fn append_projectiles(
+  buffer : StringBuilder,
+  projectiles : Array[PvpProjectileState],
+) -> Unit {
+  append_int_field(buffer, projectiles.length())
+  for projectile in projectiles {
+    append_field(buffer, projectile.owner_id)
+    append_field(buffer, projectile.team_id)
+    append_int_field(buffer, projectile.fired_epoch)
+    append_int_field(buffer, projectile.fired_tick)
+    append_int_field(buffer, projectile.position_x)
+    append_int_field(buffer, projectile.direction)
+    append_int_field(buffer, projectile.remaining_ticks)
+  }
+}
+
+///|
+/// Carried projectiles are public inputs like the roster's initial positions:
+/// they are bound to the game manifest, and the caller links them to the
+/// previous checkpoint's in-flight set.
+fn pvp_initial_projectiles_valid(
+  config : PvpEpochConfig,
+  players_by_id : Map[String, PvpPlayer],
+  projectile_rule : PvpProjectileRule?,
+  initial_projectiles : Array[PvpProjectileState],
+) -> Bool {
+  if initial_projectiles.length() == 0 {
+    return true
+  }
+  let rule = match projectile_rule {
+    Some(rule) => rule
+    None => return false
+  }
+  // At most one live shot per player per tick of the travel window.
+  if initial_projectiles.length() > max_pvp_players * rule.max_travel_ticks {
+    return false
+  }
+  let seen : Map[String, Bool] = Map([])
+  for projectile in initial_projectiles {
+    let owner_valid = match players_by_id.get(projectile.owner_id) {
+      Some(owner) => owner.team_id == projectile.team_id
+      None => false
+    }
+    let key = projectile.fired_epoch.to_string() +
+      ":" +
+      projectile.fired_tick.to_string() +
+      ":" +
+      projectile.owner_id
+    if !owner_valid ||
+      projectile.fired_epoch < 0 ||
+      projectile.fired_epoch >= config.epoch ||
+      projectile.fired_tick < 0 ||
+      projectile.fired_tick >= max_pvp_ticks ||
+      projectile.position_x < config.arena_min_x ||
+      projectile.position_x > config.arena_max_x ||
+      (projectile.direction != 1 && projectile.direction != -1) ||
+      projectile.remaining_ticks <= 0 ||
+      projectile.remaining_ticks >= rule.max_travel_ticks ||
+      seen.contains(key) {
+      return false
+    }
+    seen[key] = true
+  }
+  true
 }

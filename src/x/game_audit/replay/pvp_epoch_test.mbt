@@ -161,13 +161,15 @@ fn prepare_pvp(
 fn pvp_checkpoint(
   candidate : @replay.PvpEpochCandidate,
   public_state_root? : @bft.Digest,
+  epoch~ : Int32 = 1,
+  previous_checkpoint~ : @bft.Digest = @bft.Digest("genesis"),
 ) -> @checkpoint.VerifiedCheckpoint raise Error {
   let hasher = @bft.FnvHasher::new()
   let referee = @bft.MockSigner::new("referee")
   let signed = @checkpoint.sign_checkpoint(hasher, referee, {
     session_id: "pvp-session",
-    epoch: 1,
-    previous_checkpoint: @bft.Digest("genesis"),
+    epoch,
+    previous_checkpoint,
     manifest_digest: candidate.manifest_digest(),
     event_root: candidate.event_root(),
     public_state_root: public_state_root.unwrap_or(
@@ -617,6 +619,7 @@ test "PvP projectile still in flight at epoch end is committed in the public sta
             {
               owner_id: "alice",
               team_id: "blue",
+              fired_epoch: 1,
               fired_tick: 3,
               position_x: 2,
               direction: 1,
@@ -689,5 +692,149 @@ test "invalid PvP projectile rules fail closed" {
       PvpCandidateRefused(InvalidEpochConfiguration) => ()
       _ => fail("invalid projectile rule was accepted")
     }
+  }
+}
+
+///|
+/// The next epoch starts from the previous resolution: player positions and
+/// HP from its public state, and its in-flight projectiles.
+fn prepare_next_projectile_epoch(
+  previous : @replay.PvpEpochResolution,
+  initial_projectiles~ : Array[@replay.PvpProjectileState],
+) -> @replay.PvpEpochCandidateResult {
+  let players = pvp_players().map(fn(player) {
+    let state = previous
+      .player_states()
+      .filter(fn(state) { state.player_id == player.player_id })[0]
+    { ..player, initial_x: state.position_x, initial_hp: state.hp, }
+  })
+  @replay.prepare_pvp_epoch(
+    @bft.FnvHasher::new(),
+    session_id="pvp-session",
+    referee_key=@bft.PublicKey("referee"),
+    config={
+      ..pvp_config(),
+      epoch: 2,
+      previous_checkpoint: previous.replay_match().checkpoint_digest(),
+      ticks_per_epoch: 4,
+    },
+    teams=pvp_teams(),
+    players~,
+    transcript=[],
+    witnesses=pvp_witnesses(),
+    max_faults=1,
+    projectile_rule=Some(projectile_rule()),
+    initial_projectiles~,
+  )
+}
+
+///|
+fn projectile_epoch_one() -> @replay.PvpEpochResolution raise Error {
+  // alice fires on the last tick; bob has stepped to 5, out of [0,2].
+  let transcript = pvp_transcript([
+    {
+      player_id: "alice",
+      counter: 0,
+      tick: 3,
+      to_x: 0,
+      target_id: Some("bob"),
+    },
+    { player_id: "bob", counter: 0, tick: 3, to_x: 5, target_id: None, },
+  ])
+  match prepare_projectile_pvp(transcript, ticks=4) {
+    PvpCandidateReady(candidate) =>
+      match @replay.finalize_pvp_epoch(candidate, pvp_checkpoint(candidate)) {
+        PvpEpochFinalized(resolution) => resolution
+        _ => fail("epoch one did not finalize")
+      }
+    _ => fail("epoch one did not prepare")
+  }
+}
+
+///|
+test "PvP projectile fired at the end of an epoch keeps flying in the next epoch" {
+  let first = projectile_epoch_one()
+  match
+    prepare_next_projectile_epoch(
+      first,
+      initial_projectiles=first.in_flight_projectiles(),
+    ) {
+    PvpCandidateReady(candidate) => {
+      let checkpoint = pvp_checkpoint(
+        candidate,
+        epoch=2,
+        previous_checkpoint=first.replay_match().checkpoint_digest(),
+      )
+      match @replay.finalize_pvp_epoch(candidate, checkpoint) {
+        PvpEpochFinalized(second) => {
+          // Step [2,4] misses bob at 5 on tick 0; step [4,6] hits on tick 1.
+          assert_eq(second.player_states()[1].hp, 4)
+          assert_eq(second.in_flight_projectiles(), [])
+        }
+        _ => fail("epoch two did not finalize")
+      }
+    }
+    _ => fail("epoch two did not prepare")
+  }
+}
+
+///|
+test "dropping a carried projectile changes the next epoch manifest" {
+  let first = projectile_epoch_one()
+  match
+    (
+      prepare_next_projectile_epoch(
+        first,
+        initial_projectiles=first.in_flight_projectiles(),
+      ),
+      prepare_next_projectile_epoch(first, initial_projectiles=[]),
+    ) {
+    (PvpCandidateReady(kept), PvpCandidateReady(dropped)) =>
+      assert_true(kept.game_manifest_digest() != dropped.game_manifest_digest())
+    _ => fail("carry comparison did not prepare")
+  }
+}
+
+///|
+test "forged carried projectiles fail closed" {
+  let first = projectile_epoch_one()
+  let honest = first.in_flight_projectiles()[0]
+  for
+    forged in [
+      { ..honest, owner_id: "mallory", },
+      { ..honest, team_id: "orange", },
+      { ..honest, direction: 2, },
+      { ..honest, remaining_ticks: 0, },
+      { ..honest, remaining_ticks: 5, },
+      { ..honest, position_x: 11, },
+      { ..honest, fired_epoch: 2, },
+      { ..honest, fired_tick: -1, },
+    ] {
+    match prepare_next_projectile_epoch(first, initial_projectiles=[forged]) {
+      PvpCandidateRefused(InvalidInitialProjectiles) => ()
+      _ => fail("forged carried projectile was accepted")
+    }
+  }
+  match
+    prepare_next_projectile_epoch(first, initial_projectiles=[honest, honest]) {
+    PvpCandidateRefused(InvalidInitialProjectiles) => ()
+    _ => fail("duplicated carried projectile was accepted")
+  }
+  // Without a projectile rule there is nothing that could carry a shot.
+  match
+    @replay.prepare_pvp_epoch(
+      @bft.FnvHasher::new(),
+      session_id="pvp-session",
+      referee_key=@bft.PublicKey("referee"),
+      config=pvp_config(),
+      teams=pvp_teams(),
+      players=pvp_players(),
+      transcript=[],
+      witnesses=pvp_witnesses(),
+      max_faults=1,
+      initial_projectiles=[honest],
+    ) {
+    PvpCandidateRefused(InvalidInitialProjectiles) => ()
+    _ => fail("carried projectile without a rule was accepted")
   }
 }
