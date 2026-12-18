@@ -120,6 +120,7 @@ import {
   verifyPveReplayBundle,
   verifyPvpReplayBundle,
   verifyPvpReplayBundleV2,
+  verifyRaidReplayBundle,
   type AnchorHeadDecision,
   type CentralReplayArtifactDecision,
   type CheckpointDeliveryAuthentication,
@@ -249,7 +250,7 @@ interface PvpSealedReleaseRow extends Record<string, SqlStorageValue> {
 
 interface ReplayArtifactRow extends Record<string, SqlStorageValue> {
   idempotency_key: string;
-  kind: "pve-v1" | "pve-v2" | "pvp-v1" | "pvp-v2" | "open-pve-v1" | "open-pve-v2";
+  kind: "pve-v1" | "pve-v2" | "raid-v1" | "pvp-v1" | "pvp-v2" | "open-pve-v1" | "open-pve-v2";
   checkpoint_digest: string;
   target_session_id: string;
   audit_checkpoint_digest: string | null;
@@ -1058,7 +1059,7 @@ export class GameAuditShard extends DurableObject<Env> {
       CREATE TABLE IF NOT EXISTS replay_artifacts (
         idempotency_key TEXT PRIMARY KEY,
         kind TEXT NOT NULL CHECK (
-          kind IN ('pve-v1', 'pve-v2', 'pvp-v1', 'pvp-v2',
+          kind IN ('pve-v1', 'pve-v2', 'raid-v1', 'pvp-v1', 'pvp-v2',
                    'open-pve-v1', 'open-pve-v2')
         ),
         checkpoint_digest TEXT NOT NULL,
@@ -3144,7 +3145,7 @@ export class GameAuditShard extends DurableObject<Env> {
         const kind = mode === "open"
           ? "open-pve-v2"
           : mode === "pve"
-          ? "pve-v2"
+          ? pveReplayBundleKind(bundleHex)
           : pvpReplayBundleKind(bundleHex);
         this.ctx.storage.sql.exec(
           `INSERT INTO replay_artifacts
@@ -3244,6 +3245,14 @@ export class GameAuditShard extends DurableObject<Env> {
     const verification = artifact && checkpointLinkValid &&
         mode === "pve" && artifact.kind === "pve-v2"
       ? await verifyPveReplayBundle(
+        artifact.bundle_hex,
+        this.config()?.session_id ?? "",
+        this.config()?.authority_key ?? "",
+        artifact.checkpoint_digest,
+      )
+      : artifact && checkpointLinkValid &&
+          mode === "pve" && artifact.kind === "raid-v1"
+      ? await verifyRaidReplayBundle(
         artifact.bundle_hex,
         this.config()?.session_id ?? "",
         this.config()?.authority_key ?? "",
@@ -8571,6 +8580,7 @@ export class GameAuditShard extends DurableObject<Env> {
       !schema ||
       (schema.includes("'open-pve-v2'") &&
         schema.includes("'pvp-v2'") &&
+        schema.includes("'raid-v1'") &&
         schema.includes("'pve-v2'") &&
         schema.includes("target_session_id") &&
         schema.includes("audit_checkpoint_digest") &&
@@ -8599,7 +8609,7 @@ export class GameAuditShard extends DurableObject<Env> {
         CREATE TABLE replay_artifacts (
           idempotency_key TEXT PRIMARY KEY,
           kind TEXT NOT NULL CHECK (
-            kind IN ('pve-v1', 'pve-v2', 'pvp-v1', 'pvp-v2',
+            kind IN ('pve-v1', 'pve-v2', 'raid-v1', 'pvp-v1', 'pvp-v2',
                    'open-pve-v1', 'open-pve-v2')
           ),
           checkpoint_digest TEXT NOT NULL,
@@ -9706,6 +9716,15 @@ function jsonError(error: string, status: number): Response {
  * version 2. The kind only routes the bundle: its decoder still checks the
  * whole encoding, so a mislabeled prefix is refused rather than trusted.
  */
+/**
+ * A PvE bundle is an 8-item CBOR array with version 2; a raid bundle is 4 items
+ * with version 1 and carries the PvE defense phase inside. As with PvP, the
+ * kind only routes the bundle and its decoder checks the whole encoding.
+ */
+function pveReplayBundleKind(bundleHex: string): "pve-v2" | "raid-v1" {
+  return bundleHex.startsWith("8401") ? "raid-v1" : "pve-v2";
+}
+
 function pvpReplayBundleKind(bundleHex: string): "pvp-v1" | "pvp-v2" {
   return bundleHex.startsWith("8c02") ? "pvp-v2" : "pvp-v1";
 }

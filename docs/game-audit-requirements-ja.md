@@ -188,8 +188,9 @@ version、byte数、text長、item数、proof depth、page count、宣言長をa
 状態: prototype encounter/lootと、defense/damage phaseを分けたboss HP・署名済みplayer attack・
 cooldown・boss clear reference kernel、確定済みraidからだけ作るcheckpoint-bound loot kernelは
 `Proven + Tested`。raid lootはclear、生存、cooldown違反なし、equivocationなしの全条件を満たす
-playerへ1個ずつ配り、encounter lootと同じasset idを使う。raid wire/central replayと
-overlap mechanicは`Pending`。
+playerへ1個ずつ配り、encounter lootと同じasset idを使う。raid bundle（defense phaseのPvE bundle、
+raid規則、署名済みplayer attack）のwire、raid kernelでlootを検査する中央再生、worker Queue経路は
+`Tested locally`。overlap mechanicは`Pending`。
 
 ### 5.2 N:N adversarial PvP
 
@@ -454,7 +455,7 @@ source of truthとする。件数は機能追加で増えるため固定しな�
    （Cloudflare observer signing storeとIndexedDB referenceは実装済み）
 3. remote witness/transparency socket fanoutと端末credential（pure retry/fork選択は実装済み）
 4. 汎用inventoryのMerkle lineage pruning、appeal window、multi-asset checkpointのplayer-local DB接続
-5. sealed stateのsession/wire、raid wireを含む実ゲームkernel完全化とmanifest/wire migration
+5. overlap mechanicなど実ゲームkernelの拡張とmanifest/wire migration
 6. packet loss、partition、crash、Queue重複を含むfault-injection
 7. Quintモデルを複数authority shard、pruning/appealへ拡張（bounded outbox、appeal、
    単一shardのauthority handoffと受信者pruningは完了。cross-shard移転とtransport fairnessの対応付けは未完）

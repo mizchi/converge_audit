@@ -651,7 +651,7 @@ cryptography.
 | Wire bytes fail closed on every declared syntax/budget condition | MoonBit + codec contract | nine proof goals; round-trip/noncanonical/version/truncation/oversize/path/item/declared-length tests | Proven + Tested |
 | Experimental SHA-256/Ed25519 adapters match standard vectors | adapter interoperability contract | SHA-256 `abc`, RFC 8032 empty-message, real-envelope round trip | Tested; upstream audit/constant-time unmet |
 | All partitioned clients eventually exchange one append-only head | deployment/liveness contract | Node replicas persist head, signed history and fork evidence in SQLite, serve them over HTTP, and pull from every configured peer; MoonBit authenticates each envelope and classifies each page against the stored head, and a page commits in one transaction or not at all. Replicas split by a partition converge through an intermediate peer, and an authority that signs two branches is recorded as authenticated fork evidence once the branches meet. Remote head witness quorum, peer discovery, and a mobile device database remain | Partially met |
-| Full PvE/PvP game state actually entitles every asset effect | game-mode kernel contract | phase-separated PvE boss HP/player attack/cooldown and public PvP cooldown/capture objective/fixed-step projectile with cross-epoch carry/team vision gate/sealed positions with delayed reveal are tested in the kernel; raid loot is bound to the finalized raid checkpoint in the kernel; sealed-state session withholding and the PvP wire v2 sealed bundle with central replay are tested; the worker Durable Object routes PvP v2 bundles and checks reveal against the job head epoch, and publishes revealed bundles to every peer over WebSocket and a public read; direct peer-to-peer relay and raid wire/central replay remain | Partially met |
+| Full PvE/PvP game state actually entitles every asset effect | game-mode kernel contract | phase-separated PvE boss HP/player attack/cooldown and public PvP cooldown/capture objective/fixed-step projectile with cross-epoch carry/team vision gate/sealed positions with delayed reveal are tested in the kernel; raid loot is bound to the finalized raid checkpoint in the kernel; sealed-state session withholding and the PvP wire v2 sealed bundle with central replay are tested; the worker Durable Object routes PvP v2 bundles and checks reveal against the job head epoch, and publishes revealed bundles to every peer over WebSocket and a public read; raid bundles carry the defense phase, signed player attacks and loot through canonical wire, central replay with the raid loot kernel, and the worker Queue | Tested locally |
 | Hashes/signatures are production-reviewed and side-channel safe | deployment assumption | FNV/mock plus unaudited experimental SHA-256/Ed25519 adapters | Unmet |
 | Checkpoint replay fallback is derived from a complete replay transcript | replay/attestation capability contract | private `CheckpointReplayMatch`, exact digest/authority gate, foreign-capability regression tests | Tested + Proven boundary |
 | Queue delivery alone cannot claim deterministic replay success | central replay artifact contract | anchor-only awaits transcript; verification requires anchor, transcript, checkpoint link, complete kernel, and matching result | Proven + Tested bridge |
@@ -667,25 +667,21 @@ The checkpoint, session-bound event capability, sealed replay-effect
 capability, participant-evidence, Merkle receipt, and in-memory authenticated
 inventory slices are now present. The remaining integration work is:
 
-1. carry the phase-separated raid boss HP/player attack/cooldown fields and the
-   implemented raid loot kernel through canonical wire and central replay;
-2. extend the implemented public-state PvP cooldown/objective/projectile/vision kernel
-   withholding sealed transcripts until reveal in session/wire, then migrate wire/manifest v2;
-3. anchor the implemented open-world plan/seal digests in an external
+1. anchor the implemented open-world plan/seal digests in an external
    transparency log, and collect the already-verifiable PvP/open-world statements from
    remote peers with retry and appeal-window retention;
-4. port the crash-safe Cloudflare `OpenWorldObserverSigningStore` contract to
+2. port the crash-safe Cloudflare `OpenWorldObserverSigningStore` contract to
    device/mobile storage and an external signer credential, persist the
    now-transportable anchor-checkpoint envelopes and heads, add production
    gossip/retry/multi-peer adapters, then extend the fixed observer certificate
    with zone/epoch assignment and delegated referee keys;
-5. replace the test doubles/experimental adapter with an audited production
+3. replace the test doubles/experimental adapter with an audited production
    hash and signature backend;
-6. bind the audit session context to the exact authenticated manifest version,
+4. bind the audit session context to the exact authenticated manifest version,
    in addition to requiring a globally unique session id;
-7. write the implemented `InventoryStoreImage` and evidence alerts
+5. write the implemented `InventoryStoreImage` and evidence alerts
    transactionally into each player's device database (the restore contract
    itself is implemented), and apply the implemented multi-asset inventory
    checkpoint write set through the same local transaction contract;
-8. define snapshot/pruning and checkpoint-recovery rules so old event logs can
+6. define snapshot/pruning and checkpoint-recovery rules so old event logs can
    be discarded without trusting an unauthenticated local snapshot.

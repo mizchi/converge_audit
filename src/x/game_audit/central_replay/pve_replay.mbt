@@ -167,6 +167,7 @@ fn authenticate_pve_event_graph(
   hasher : &@bft.Hasher,
   verifier : &@bft.Verifier,
   bundle : @wire.PveReplayBundle,
+  extra_events : Array[@bft.SignedEvent],
   expected_session_id : String,
   expected_authority_key : @bft.PublicKey,
 ) -> Result[Map[String, @bft.AuthenticatedEvent], PveCentralReplayRefusal] {
@@ -179,6 +180,7 @@ fn authenticate_pve_event_graph(
     return Err(InvalidRosterBoundary)
   }
   let events = pve_signed_events(bundle)
+  events.append(extra_events)
   let seen : Map[String, Bool] = Map([])
   let authenticated : Map[String, @bft.AuthenticatedEvent] = Map([])
   for signed in events {
@@ -285,12 +287,11 @@ fn open_pve_asset_receipts(
   bundle : @wire.PveReplayBundle,
   authenticated : Map[String, @bft.AuthenticatedEvent],
   checkpoint : @checkpoint.VerifiedCheckpoint,
-  resolution : @replay.DungeonEncounterResolution,
+  kernel : &@replay.AssetReplayKernel,
   expected_session_id : String,
 ) -> Result[Array[OpenedPveAssetReceipt], PveCentralReplayRefusal] {
   let receipts : Array[@market.ItemReceipt] = []
   let replayed_effects : Array[@replay.ReplayedAssetEffect] = []
-  let kernel = resolution.loot_kernel()
   let engine = @replay.ReplayEngine::new(kernel, session_id=expected_session_id)
   for index, evidence in bundle.asset_effects {
     let source = match authenticated.get(evidence.source.digest.0) {
@@ -331,14 +332,17 @@ fn open_pve_asset_receipts(
 }
 
 ///|
-fn open_decoded_pve_replay_bundle(
+/// Job-boundary checks shared by every bundle built on a PvE encounter: the
+/// expected session, authority and checkpoint come from the trusted job, never
+/// from the bundle.
+fn open_pve_job_checkpoint(
   hasher : &@bft.Hasher,
   verifier : &@bft.Verifier,
   bundle : @wire.PveReplayBundle,
   expected_session_id~ : String,
   expected_authority_key~ : @bft.PublicKey,
   expected_checkpoint_digest~ : @bft.Digest,
-) -> Result[OpenedPveCentralReplay, PveCentralReplayRefusal] {
+) -> Result[@checkpoint.VerifiedCheckpoint, PveCentralReplayRefusal] {
   let signed_checkpoint = bundle.signed_checkpoint
   if signed_checkpoint.checkpoint.session_id != expected_session_id {
     return Err(ExpectedSessionMismatch)
@@ -352,16 +356,44 @@ fn open_decoded_pve_replay_bundle(
   if bundle.authority_peer_id == "" {
     return Err(InvalidAuthorityPeer)
   }
-  let checkpoint = match
+  match
     @checkpoint.open_checkpoint(
       hasher, verifier, expected_authority_key, signed_checkpoint,
     ) {
-    Opened(checkpoint) => checkpoint
-    Refused(reason) => return Err(CheckpointAuthenticationRefused(reason))
+    Opened(checkpoint) => Ok(checkpoint)
+    Refused(reason) => Err(CheckpointAuthenticationRefused(reason))
+  }
+}
+
+///|
+fn open_decoded_pve_replay_bundle(
+  hasher : &@bft.Hasher,
+  verifier : &@bft.Verifier,
+  bundle : @wire.PveReplayBundle,
+  expected_session_id~ : String,
+  expected_authority_key~ : @bft.PublicKey,
+  expected_checkpoint_digest~ : @bft.Digest,
+) -> Result[OpenedPveCentralReplay, PveCentralReplayRefusal] {
+  let checkpoint = match
+    open_pve_job_checkpoint(
+      hasher,
+      verifier,
+      bundle,
+      expected_session_id~,
+      expected_authority_key~,
+      expected_checkpoint_digest~,
+    ) {
+    Ok(value) => value
+    Err(reason) => return Err(reason)
   }
   let authenticated = match
     authenticate_pve_event_graph(
-      hasher, verifier, bundle, expected_session_id, expected_authority_key,
+      hasher,
+      verifier,
+      bundle,
+      [],
+      expected_session_id,
+      expected_authority_key,
     ) {
     Ok(events) => events
     Err(reason) => return Err(reason)
@@ -387,7 +419,12 @@ fn open_decoded_pve_replay_bundle(
     EncounterFinalized(resolution) => {
       let asset_receipts = match
         open_pve_asset_receipts(
-          hasher, bundle, authenticated, checkpoint, resolution, expected_session_id,
+          hasher,
+          bundle,
+          authenticated,
+          checkpoint,
+          resolution.loot_kernel(),
+          expected_session_id,
         ) {
         Ok(value) => value
         Err(reason) => return Err(reason)

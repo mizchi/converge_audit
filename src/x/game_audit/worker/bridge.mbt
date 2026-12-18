@@ -1499,6 +1499,37 @@ pub fn audit_benchmark_make_pve_replay_bundle(
   player_seed_hex : String,
   session_id : String,
 ) -> String {
+  worker_make_dungeon_replay_bundle(
+    authority_seed_hex,
+    player_seed_hex,
+    session_id,
+    None,
+  )
+}
+
+///|
+/// The PvE sample above as a raid: alice dodges the cleave, then hits the
+/// boss at ticks 20 and 22, clearing it and earning the raid loot.
+pub fn audit_benchmark_make_raid_replay_bundle(
+  authority_seed_hex : String,
+  player_seed_hex : String,
+  session_id : String,
+) -> String {
+  worker_make_dungeon_replay_bundle(
+    authority_seed_hex,
+    player_seed_hex,
+    session_id,
+    Some(([20, 22] : Array[Int32])),
+  )
+}
+
+///|
+fn worker_make_dungeon_replay_bundle(
+  authority_seed_hex : String,
+  player_seed_hex : String,
+  session_id : String,
+  raid_attack_ticks : Array[Int32]?,
+) -> String {
   let authority_seed = match worker_bytes_from_hex(authority_seed_hex) {
     Some(seed) => seed
     None => return worker_error("invalid_authority_seed_hex")
@@ -1606,18 +1637,111 @@ pub fn audit_benchmark_make_pve_replay_bundle(
     telegraph,
     dodge_evidence: [{ input, receipt, intent, observed, }],
   }
-  let candidate = match
-    @replay.prepare_dungeon_encounter(
-      hasher,
-      session_id~,
-      authority_key=authority.public_key(),
-      config~,
-      players~,
-      attacks=[attack],
-      transcripts=[transcript],
-    ) {
-    CandidateReady(candidate) => candidate
-    _ => return worker_error("fixture_replay_refused")
+  let raid_rules = @replay.DungeonRaidRules::{
+    boss_max_hp: 10,
+    player_attack_damage: 6,
+    player_attack_cooldown_ticks: 2,
+    damage_phase_start_tick: 20,
+    enrage_tick: 30,
+  }
+  let player_attacks : Array[@replay.DungeonPlayerAttackEvidence] = []
+  let wire_attacks : Array[@wire.RaidReplayPlayerAttackEvidence] = []
+  let mut authority_counter = 2
+  let mut lamport = 4
+  for index, tick in raid_attack_ticks.unwrap_or([]) {
+    let attack_intent = @replay.DungeonPlayerAttackIntent::{
+      encounter_id: config.encounter_id,
+      player_id,
+      tick,
+    }
+    let attack_event = @replay.make_dungeon_player_attack_event(
+      peer=@types.PeerId(player_id),
+      counter=index + 1,
+      lamport~,
+      deps=[],
+      intent=attack_intent,
+    )
+    let signed_attack = adapter.sign(player, attack_event, [])
+    let attack_input = match worker_accept_pve_event(adapter, signed_attack) {
+      Some(source) => source
+      None => return worker_error("fixture_raid_attack_refused")
+    }
+    let attack_observed = @replay.DungeonPlayerAttackReceipt::{
+      input_digest: attack_input.digest(),
+      received_tick: tick + 1,
+    }
+    let attack_receipt_event = @replay.make_dungeon_player_attack_receipt_event(
+      peer=@types.PeerId(authority_peer_id),
+      counter=authority_counter,
+      lamport=lamport + 1,
+      deps=[attack_event.id],
+      receipt=attack_observed,
+    )
+    let signed_attack_receipt = adapter.sign(authority, attack_receipt_event, [
+      attack_input.digest(),
+    ])
+    let attack_receipt = match
+      worker_accept_pve_event(adapter, signed_attack_receipt) {
+      Some(source) => source
+      None => return worker_error("fixture_raid_receipt_refused")
+    }
+    player_attacks.push({
+      input: attack_input,
+      receipt: attack_receipt,
+      intent: attack_intent,
+      observed: attack_observed,
+    })
+    wire_attacks.push({
+      input: signed_attack,
+      receipt: signed_attack_receipt,
+      intent: attack_intent,
+      observed: attack_observed,
+    })
+    authority_counter += 1
+    lamport += 2
+  }
+  // (manifest, event root, public state root) of the kernel that settles it.
+  let roots = match raid_attack_ticks {
+    None =>
+      match
+        @replay.prepare_dungeon_encounter(
+          hasher,
+          session_id~,
+          authority_key=authority.public_key(),
+          config~,
+          players~,
+          attacks=[attack],
+          transcripts=[transcript],
+        ) {
+        CandidateReady(candidate) =>
+          (
+            candidate.manifest_digest(),
+            candidate.event_root(),
+            candidate.public_state_root(),
+          )
+        _ => return worker_error("fixture_replay_refused")
+      }
+    Some(_) =>
+      match
+        @replay.prepare_dungeon_raid(
+          hasher,
+          session_id~,
+          authority_key=authority.public_key(),
+          encounter_config=config,
+          raid_rules~,
+          players~,
+          attacks=[attack],
+          defense_transcripts=[transcript],
+          player_attacks~,
+        ) {
+        RaidCandidateReady(candidate) =>
+          (
+            candidate.manifest_digest(),
+            candidate.event_root(),
+            candidate.public_state_root(),
+          )
+        _ => return worker_error("fixture_raid_replay_refused")
+      }
   }
   let loot_effect = @replay.AssetEffect::Create(
     asset_id=@replay.dungeon_encounter_loot_asset_id(
@@ -1632,8 +1756,8 @@ pub fn audit_benchmark_make_pve_replay_bundle(
   )
   let loot_event = @replay.make_asset_effect_event(
     peer=@types.PeerId(authority_peer_id),
-    counter=2,
-    lamport=4,
+    counter=authority_counter,
+    lamport~,
     deps=[receipt_event.id],
     effect=loot_effect,
   )
@@ -1660,13 +1784,13 @@ pub fn audit_benchmark_make_pve_replay_bundle(
     session_id,
     epoch: 1,
     previous_checkpoint: hasher.hash_string("benchmark-game-genesis"),
-    manifest_digest: candidate.manifest_digest(),
-    event_root: candidate.event_root(),
-    public_state_root: candidate.public_state_root(),
+    manifest_digest: roots.0,
+    event_root: roots.1,
+    public_state_root: roots.2,
     asset_delta_root: loot_batch.root(),
     hidden_state_commitment: None,
   })
-  let encoded = @wire.encode_pve_replay_bundle({
+  let encounter : @wire.PveReplayBundle = {
     authority_peer_id,
     signed_checkpoint,
     config,
@@ -1682,7 +1806,16 @@ pub fn audit_benchmark_make_pve_replay_bundle(
       },
     ],
     asset_effects: [{ source: signed_loot, effect: loot_effect, }],
-  })
+  }
+  let encoded = match raid_attack_ticks {
+    None => @wire.encode_pve_replay_bundle(encounter)
+    Some(_) =>
+      @wire.encode_raid_replay_bundle({
+        encounter,
+        raid_rules,
+        player_attacks: wire_attacks,
+      })
+  }
   Json::object({
     "ok": Json::boolean(true),
     "bundle_hex": Json::string(worker_bytes_to_hex(encoded)),
@@ -1786,6 +1919,91 @@ pub fn audit_verify_pve_replay_bundle(
         "ok": Json::boolean(false),
         "complete": Json::boolean(worker_pve_refusal_complete(reason)),
         "error": Json::string(worker_pve_refusal_code(reason)),
+      }).stringify()
+  }
+}
+
+///|
+fn worker_raid_refusal_code(
+  reason : @central_replay.RaidCentralReplayRefusal,
+) -> String {
+  match reason {
+    RaidWireRefused(_) => "wire_refused"
+    RaidEncounterRefused(inner) => worker_pve_refusal_code(inner)
+    RaidKernelRefused(RaidCheckpointEventRootMismatch) =>
+      "raid_event_root_mismatch"
+    RaidKernelRefused(_) => "raid_replay_refused"
+  }
+}
+
+///|
+/// A wire refusal or an event root that differs from the checkpoint may come
+/// from a truncated transcript, so it does not settle the raid as cheating.
+fn worker_raid_refusal_complete(
+  reason : @central_replay.RaidCentralReplayRefusal,
+) -> Bool {
+  match reason {
+    RaidWireRefused(_) | RaidKernelRefused(RaidCheckpointEventRootMismatch) =>
+      false
+    RaidEncounterRefused(inner) => worker_pve_refusal_complete(inner)
+    RaidKernelRefused(_) => true
+  }
+}
+
+///|
+/// Production bridge for raids: the PvE checks plus the damage phase, boss
+/// HP, and raid-only loot eligibility.
+#export_name("audit_verify_raid_replay_bundle")
+pub fn audit_verify_raid_replay_bundle(
+  bundle_hex : String,
+  expected_session_id : String,
+  expected_authority_key : String,
+  expected_checkpoint_digest : String,
+) -> String {
+  let input = match worker_bytes_from_hex(bundle_hex) {
+    Some(input) => input
+    None => return worker_error("invalid_bundle_hex")
+  }
+  match
+    @central_replay.verify_raid_replay_bundle(
+      @crypto.ExperimentalSha256Hasher::new(),
+      @crypto.ExperimentalEd25519Verifier::new(),
+      input,
+      expected_session_id~,
+      expected_authority_key=@bft.PublicKey(expected_authority_key),
+      expected_checkpoint_digest=@bft.Digest(expected_checkpoint_digest),
+      limits=@wire.RaidReplayWireLimits::default(),
+    ) {
+    RaidReplayVerified(verified) => {
+      let ids = fn(values : Array[String]) {
+        Json::array(values.map(fn(id) { Json::string(id) }))
+      }
+      Json::object({
+        "ok": Json::boolean(true),
+        "complete": Json::boolean(true),
+        "session_id": Json::string(verified.session_id()),
+        "authority_key": Json::string(verified.authority_key().0),
+        "checkpoint_digest": Json::string(verified.checkpoint_digest().0),
+        "epoch": Json::number(verified.epoch().to_double()),
+        "cleared": Json::boolean(verified.cleared()),
+        "boss_hp": Json::number(verified.boss_hp().to_double()),
+        "accepted_player_attacks": Json::number(
+          verified.accepted_player_attack_count().to_double(),
+        ),
+        "survivors": ids(verified.survivor_ids()),
+        "loot_eligible": ids(verified.loot_eligible_ids()),
+        "cooldown_violators": ids(verified.cooldown_violator_ids()),
+        "replayed_assets": Json::number(
+          verified.replayed_asset_count().to_double(),
+        ),
+        "bundle_bytes": Json::number(input.length().to_double()),
+      }).stringify()
+    }
+    RaidReplayRefused(reason) =>
+      Json::object({
+        "ok": Json::boolean(false),
+        "complete": Json::boolean(worker_raid_refusal_complete(reason)),
+        "error": Json::string(worker_raid_refusal_code(reason)),
       }).stringify()
   }
 }

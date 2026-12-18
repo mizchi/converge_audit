@@ -89,6 +89,18 @@ pub fn audit_benchmark_make_open_pvp_replay_bundle_v2(
 }
 
 ///|
+#export_name("audit_benchmark_make_raid_replay_bundle")
+pub fn audit_benchmark_make_raid_replay_bundle(
+  authority_seed_hex : String,
+  player_seed_hex : String,
+  session_id : String,
+) -> String {
+  @worker.audit_benchmark_make_raid_replay_bundle(
+    authority_seed_hex, player_seed_hex, session_id,
+  )
+}
+
+///|
 #export_name("audit_benchmark_make_sealed_pvp_replay_bundle")
 pub fn audit_benchmark_make_sealed_pvp_replay_bundle(
   referee_seed_hex : String,
