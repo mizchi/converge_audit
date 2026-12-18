@@ -223,3 +223,23 @@ test "PvP target is visible only within a living ally's vision radius" {
     ),
   )
 }
+
+///|
+test "sealed PvP state is revealable only after the manifest-bound delay" {
+  fn allowed(sealed_epoch, current_epoch, delay) {
+    @audit.pvp_sealed_reveal_allowed(
+      sealed_epoch~,
+      current_epoch~,
+      reveal_delay_epochs=delay,
+    )
+  }
+
+  assert_false(allowed(3, 3, 2))
+  assert_false(allowed(3, 4, 2))
+  assert_true(allowed(3, 5, 2))
+  assert_true(allowed(3, 9, 2))
+  // A zero delay would reveal the live epoch, so it fails closed.
+  assert_false(allowed(3, 3, 0))
+  assert_false(allowed(-1, 5, 2))
+  assert_false(allowed(3, -1, 2))
+}

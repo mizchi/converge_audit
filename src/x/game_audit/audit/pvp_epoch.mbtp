@@ -434,3 +434,47 @@ pub lemma enemy_viewer_grants_no_vision(
   proof_ensure: visible == false,
 } {
 }
+
+///|
+predicate pvp_sealed_reveal_allowed_post(
+  sealed_epoch : Int,
+  current_epoch : Int,
+  reveal_delay_epochs : Int,
+  result : Bool,
+) {
+  if sealed_epoch >= 0 &&
+    current_epoch >= sealed_epoch &&
+    reveal_delay_epochs >= 1 &&
+    current_epoch - sealed_epoch >= reveal_delay_epochs {
+    result == true
+  } else {
+    result == false
+  }
+}
+
+///|
+pub lemma sealed_reveal_waits_for_delay(
+  sealed_epoch : Int,
+  current_epoch : Int,
+  reveal_delay_epochs : Int,
+) where {
+  proof_require: pvp_sealed_reveal_allowed_post(
+    sealed_epoch, current_epoch, reveal_delay_epochs, true,
+  ),
+  proof_ensure: reveal_delay_epochs >= 1,
+  proof_ensure: current_epoch >= sealed_epoch + reveal_delay_epochs,
+} {
+}
+
+///|
+pub lemma live_sealed_epoch_is_never_revealed(
+  sealed_epoch : Int,
+  reveal_delay_epochs : Int,
+  allowed : Bool,
+) where {
+  proof_require: pvp_sealed_reveal_allowed_post(
+    sealed_epoch, sealed_epoch, reveal_delay_epochs, allowed,
+  ),
+  proof_ensure: allowed == false,
+} {
+}

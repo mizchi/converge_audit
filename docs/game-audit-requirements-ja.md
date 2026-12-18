@@ -201,8 +201,8 @@ overlap mechanicは`Pending`。
 - `AUD-PVP-006`（MUST）: challenge、fork、under-quorum、高価値rank結果は中央replayへ昇格する。
 
 状態: 公開状態epoch kernel、cooldown、単独capture objective、fixed-step projectile、team vision gate、
-witness gateは`Proven + Tested`。epoch間のprojectile持ち越しは`Tested`。位置のsealed stateと遅延reveal、
-wire/manifest migrationは`Pending`。
+sealed stateの遅延reveal時期、witness gateは`Proven + Tested`。epoch間のprojectile持ち越しとsealed stateの
+commitment照合は`Tested`。reveal時期前のwitness拒否と公開用release型は`Tested`。sealed epochを運ぶPvP wire v2と中央再生は`Tested`。worker DOのhead epochによるreveal判定は`Tested locally`。reveal後のbundleをDOから全peerへ配る経路は`Tested locally`。peer同士の直接中継は`Pending`。
 
 ### 5.3 irregular open world
 
@@ -448,7 +448,7 @@ source of truthとする。件数は機能追加で増えるため固定しな�
    （Cloudflare observer signing storeとIndexedDB referenceは実装済み）
 3. remote witness/transparency socket fanoutと端末credential（pure retry/fork選択は実装済み）
 4. 汎用inventoryのMerkle lineage pruning、appeal window、multi-asset checkpointのplayer-local DB接続
-5. 位置のsealed state、raid wireを含む実ゲームkernel完全化とmanifest/wire migration
+5. sealed stateのsession/wire、raid wireを含む実ゲームkernel完全化とmanifest/wire migration
 6. packet loss、partition、crash、Queue重複を含むfault-injection
 7. Quintモデルを複数authority shard、pruning/appealへ拡張（bounded outbox、appeal、
    単一shardのauthority handoffと受信者pruningは完了。cross-shard移転とtransport fairnessの対応付けは未完）

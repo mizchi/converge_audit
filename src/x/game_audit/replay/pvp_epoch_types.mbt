@@ -114,6 +114,9 @@ pub(all) enum PvpEpochRefusal {
   CheckpointAssetDeltaRootMismatch
   CheckpointHiddenStatePresent
   InvalidInitialProjectiles
+  InvalidSealing
+  InitialSealMismatch
+  CheckpointHiddenStateMismatch
 }
 
 ///|
@@ -133,6 +136,8 @@ pub struct PvpEpochCandidate {
   equivocators : Array[String]
   cooldown_violators : Array[String]
   projectiles : Array[PvpProjectileState]
+  sealing_rule : PvpSealingRule?
+  sealed_commitment : @bft.Digest?
   accepted_commands : Int32
 }
 
@@ -192,4 +197,24 @@ pub(all) struct PvpProjectileState {
 #derive(Eq, Debug)
 pub(all) struct PvpVisibilityRule {
   vision_radius : Int32
+}
+
+///|
+/// Optional sealing rule. Positions and in-flight projectiles leave the public
+/// state root and are committed, salted by a referee nonce, in the
+/// checkpoint's hidden-state commitment. They may be revealed to everyone
+/// `reveal_delay_epochs` epochs later, which is when the epoch can finalize
+/// for witnesses and irreversible results.
+#derive(Eq, Debug)
+pub(all) struct PvpSealingRule {
+  reveal_delay_epochs : Int32
+}
+
+///|
+/// Opening of the previous epoch's sealed state, used as this epoch's start.
+/// `commitment` is the previous checkpoint's hidden-state commitment.
+#derive(Eq, Debug)
+pub(all) struct PvpInitialSeal {
+  nonce : String
+  commitment : @bft.Digest
 }

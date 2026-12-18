@@ -1818,6 +1818,62 @@ pub fn audit_benchmark_make_pvp_replay_bundle(
   participant_seed_hex : String,
   session_id : String,
 ) -> String {
+  worker_make_pvp_replay_bundle(
+    referee_seed_hex,
+    participant_seed_hex,
+    session_id,
+    WorkerPvpV1,
+  )
+}
+
+///|
+/// Same sample as `audit_benchmark_make_pvp_replay_bundle`, sealed with a
+/// one-epoch reveal delay and encoded as a v2 bundle from its release. The
+/// witnesses sign at the reveal epoch, which the result reports.
+pub fn audit_benchmark_make_sealed_pvp_replay_bundle(
+  referee_seed_hex : String,
+  participant_seed_hex : String,
+  session_id : String,
+) -> String {
+  worker_make_pvp_replay_bundle(
+    referee_seed_hex,
+    participant_seed_hex,
+    session_id,
+    WorkerPvpV2Sealed,
+  )
+}
+
+///|
+/// Same sample as `audit_benchmark_make_pvp_replay_bundle`, unsealed and
+/// encoded as a v2 bundle.
+pub fn audit_benchmark_make_open_pvp_replay_bundle_v2(
+  referee_seed_hex : String,
+  participant_seed_hex : String,
+  session_id : String,
+) -> String {
+  worker_make_pvp_replay_bundle(
+    referee_seed_hex,
+    participant_seed_hex,
+    session_id,
+    WorkerPvpV2Open,
+  )
+}
+
+///|
+priv enum WorkerPvpFixtureFormat {
+  WorkerPvpV1
+  WorkerPvpV2Open
+  WorkerPvpV2Sealed
+}
+
+///|
+fn worker_make_pvp_replay_bundle(
+  referee_seed_hex : String,
+  participant_seed_hex : String,
+  session_id : String,
+  format : WorkerPvpFixtureFormat,
+) -> String {
+  let with_sealing = format is WorkerPvpV2Sealed
   let referee_seed = match worker_bytes_from_hex(referee_seed_hex) {
     Some(value) => value
     None => return worker_error("invalid_referee_seed_hex")
@@ -1938,6 +1994,17 @@ pub fn audit_benchmark_make_pvp_replay_bundle(
     intent,
     observed,
   }
+  let sealing_rule : @replay.PvpSealingRule? = if with_sealing {
+    Some({ reveal_delay_epochs: 1, })
+  } else {
+    None
+  }
+  let seal_nonce = if with_sealing {
+    hasher.hash_string("converge-pvp-fixture-seal-v1:" + participant_seed_hex).0
+  } else {
+    ""
+  }
+  let reveal_epoch = config.epoch + 1
   let candidate = match
     @replay.prepare_pvp_epoch(
       hasher,
@@ -1949,6 +2016,8 @@ pub fn audit_benchmark_make_pvp_replay_bundle(
       transcript=[command],
       witnesses~,
       max_faults=1,
+      sealing_rule~,
+      seal_nonce~,
     ) {
     PvpCandidateReady(value) => value
     PvpCandidateRefused(_) => return worker_error("fixture_pvp_replay_refused")
@@ -1961,7 +2030,7 @@ pub fn audit_benchmark_make_pvp_replay_bundle(
     event_root: candidate.event_root(),
     public_state_root: candidate.public_state_root(),
     asset_delta_root: candidate.asset_delta_root(),
-    hidden_state_commitment: None,
+    hidden_state_commitment: candidate.sealed_state_commitment(),
   })
   let signed_checkpoint = @checkpoint.sign_prepared_checkpoint(
     referee, prepared,
@@ -1992,12 +2061,16 @@ pub fn audit_benchmark_make_pvp_replay_bundle(
         referee_key=referee.public_key(),
         witness_id=witnesses[index].id,
         choice=@attestation.AttestationChoice::Approve,
+        current_epoch=reveal_epoch,
       ) {
       PvpReplayWitnessSigned(value) => attestations.push(value)
       _ => return worker_error("fixture_pvp_witness_signing_refused")
     }
   }
-  let encoded = @wire.encode_pvp_replay_bundle({
+  let commands : Array[@wire.PvpReplayCommandEvidence] = [
+    { input: signed_input, receipt: signed_receipt, intent, observed, },
+  ]
+  let v2_bundle : @wire.PvpReplayBundleV2 = {
     referee_peer_id,
     signed_checkpoint,
     config,
@@ -2005,11 +2078,59 @@ pub fn audit_benchmark_make_pvp_replay_bundle(
     players,
     witnesses,
     max_faults: 1,
-    commands: [
-      { input: signed_input, receipt: signed_receipt, intent, observed, },
-    ],
+    commands,
     attestations,
-  })
+    rules: {
+      attack_cooldown_ticks: 0,
+      objective_rule: None,
+      projectile_rule: None,
+      initial_projectiles: [],
+      visibility_rule: None,
+    },
+    sealing: None,
+  }
+  let encoded = match (format, sealing_rule) {
+    (WorkerPvpV1, _) =>
+      @wire.encode_pvp_replay_bundle({
+        referee_peer_id,
+        signed_checkpoint,
+        config,
+        teams,
+        players,
+        witnesses,
+        max_faults: 1,
+        commands,
+        attestations,
+      })
+    (_, None) =>
+      match @wire.encode_pvp_replay_bundle_v2(v2_bundle) {
+        Ok(bytes) => bytes
+        Err(_) => return worker_error("fixture_pvp_v2_encoding_refused")
+      }
+    (_, Some(rule)) => {
+      let release = match
+        @pvp_session.release_pvp_sealed_state(
+          hasher,
+          resolution,
+          transcript=[command],
+          seal_nonce~,
+          current_epoch=reveal_epoch,
+        ) {
+        PvpSealedReleased(value) => value
+        _ => return worker_error("fixture_pvp_release_refused")
+      }
+      match
+        @wire.encode_sealed_pvp_replay_bundle_v2(
+          v2_bundle,
+          sealing_rule=rule,
+          release~,
+          previous_release=None,
+        ) {
+        Ok(bytes) => bytes
+        Err(_) => return worker_error("fixture_pvp_sealed_encoding_refused")
+      }
+    }
+  }
   Json::object({
     "ok": Json::boolean(true),
     "bundle_hex": Json::string(worker_bytes_to_hex(encoded)),
@@ -2018,6 +2139,7 @@ pub fn audit_benchmark_make_pvp_replay_bundle(
     "referee_key": Json::string(referee.public_key().0),
     "checkpoint_digest": Json::string(signed_checkpoint.digest.0),
     "approval_count": Json::number(attestations.length().to_double()),
+    "reveal_epoch": Json::number(reveal_epoch.to_double()),
   }).stringify()
 }
 
@@ -2037,6 +2159,8 @@ fn worker_pvp_refusal_code(
     PvpIncompleteEventGraph => "incomplete_event_graph"
     PvpCheckpointAuthenticationRefused(_) => "checkpoint_authentication_refused"
     PvpEpochReplayRefused(_) => "pvp_epoch_replay_refused"
+    PvpWitnessSessionRefused(SealedStateNotRevealed) =>
+      "sealed_state_not_revealed"
     PvpWitnessSessionRefused(_) => "witness_session_refused"
     PvpWitnessEvidenceRefused(_) => "witness_evidence_refused"
     PvpWitnessCheckpointMismatch => "witness_checkpoint_mismatch"
@@ -2053,6 +2177,7 @@ fn worker_pvp_refusal_complete(
     PvpWireReplayRefused(_)
     | PvpIncompleteEventGraph
     | PvpEpochReplayRefused(CheckpointEventRootMismatch)
+    | PvpWitnessSessionRefused(SealedStateNotRevealed)
     | PvpWitnessQuorumPending(_, _) => false
     _ => true
   }
@@ -2074,16 +2199,53 @@ pub fn audit_verify_pvp_replay_bundle(
   }
   let hasher = @crypto.ExperimentalSha256Hasher::new()
   let verifier = @crypto.ExperimentalEd25519Verifier::new()
-  match
-    @central_replay.verify_pvp_replay_bundle(
-      hasher,
-      verifier,
-      input,
-      expected_session_id~,
-      expected_referee_key=@bft.PublicKey(expected_referee_key),
-      expected_checkpoint_digest=@bft.Digest(expected_checkpoint_digest),
-      limits=@wire.PvpReplayWireLimits::default(),
-    ) {
+  let result = @central_replay.verify_pvp_replay_bundle(
+    hasher,
+    verifier,
+    input,
+    expected_session_id~,
+    expected_referee_key=@bft.PublicKey(expected_referee_key),
+    expected_checkpoint_digest=@bft.Digest(expected_checkpoint_digest),
+    limits=@wire.PvpReplayWireLimits::default(),
+  )
+  worker_pvp_replay_json(result, input.length())
+}
+
+///|
+/// Production bridge for v2 PvP bundles: the v1 checks under the bundle's
+/// full rule set. A sealed epoch verifies only when `current_epoch` has
+/// reached its reveal epoch.
+#export_name("audit_verify_pvp_replay_bundle_v2")
+pub fn audit_verify_pvp_replay_bundle_v2(
+  bundle_hex : String,
+  expected_session_id : String,
+  expected_referee_key : String,
+  expected_checkpoint_digest : String,
+  current_epoch : Int32,
+) -> String {
+  let input = match worker_bytes_from_hex(bundle_hex) {
+    Some(value) => value
+    None => return worker_error("invalid_bundle_hex")
+  }
+  let result = @central_replay.verify_pvp_replay_bundle_v2(
+    @crypto.ExperimentalSha256Hasher::new(),
+    @crypto.ExperimentalEd25519Verifier::new(),
+    input,
+    expected_session_id~,
+    expected_referee_key=@bft.PublicKey(expected_referee_key),
+    expected_checkpoint_digest=@bft.Digest(expected_checkpoint_digest),
+    current_epoch~,
+    limits=@wire.PvpReplayWireLimits::default(),
+  )
+  worker_pvp_replay_json(result, input.length())
+}
+
+///|
+fn worker_pvp_replay_json(
+  result : @central_replay.PvpCentralReplayResult,
+  bundle_bytes : Int32,
+) -> String {
+  match result {
     PvpReplayVerified(verified) => {
       let equivocators = Json::array(
         verified.equivocator_ids().map(fn(id) { Json::string(id) }),
@@ -2103,7 +2265,11 @@ pub fn audit_verify_pvp_replay_bundle(
           verified.required_approvals().to_double(),
         ),
         "equivocators": equivocators,
-        "bundle_bytes": Json::number(input.length().to_double()),
+        "bundle_bytes": Json::number(bundle_bytes.to_double()),
+        "reveal_epoch": match verified.reveal_epoch() {
+          Some(epoch) => Json::number(epoch.to_double())
+          None => Json::null()
+        },
       }).stringify()
     }
     PvpReplayRefused(reason) =>
