@@ -212,6 +212,8 @@ pub fn InventoryIndex::last_epoch(Self) -> Int32
 pub fn InventoryIndex::new(&@converge_audit.Hasher, session_id~ : String, genesis_checkpoint~ : @converge_audit.Digest) -> Self
 pub fn InventoryIndex::plan(Self, @market.ReceiptBatch, Array[AssetTransfer], effects~ : Array[@replay.ReplayedAssetEffect]) -> InventoryPlanResult
 pub fn InventoryIndex::proof(Self, String) -> InventoryProof?
+pub fn InventoryIndex::records(Self) -> Array[AssetRecord]
+pub fn InventoryIndex::restore(&@converge_audit.Hasher, session_id~ : String, finalized~ : @attestation.FinalizedCheckpoint, records~ : Array[AssetRecord]) -> InventoryRestoreResult
 pub fn InventoryIndex::root(Self) -> @converge_audit.Digest
 pub fn InventoryIndex::session_id(Self) -> String
 pub fn InventoryIndex::size(Self) -> Int32
@@ -265,6 +267,19 @@ pub(all) struct InventoryProof {
 pub fn InventoryProof::equal(Self, Self) -> Bool
 pub fn InventoryProof::not_equal(Self, Self) -> Bool
 pub fn InventoryProof::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum InventoryRestoreError {
+  RestoreSessionMismatch
+  DuplicateRestoredAsset(String)
+  InvalidRestoredRecord(String)
+  RestoredRootMismatch
+}
+
+pub(all) enum InventoryRestoreResult {
+  Restored(InventoryIndex)
+  RestoreRefused(InventoryRestoreError)
+}
 
 #derive(Eq, @debug.Debug)
 pub(all) struct SignedAssetLineageTransfer {
