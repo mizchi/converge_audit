@@ -113,6 +113,7 @@ pub(all) enum PvpEpochRefusal {
   CheckpointPublicStateRootMismatch
   CheckpointAssetDeltaRootMismatch
   CheckpointHiddenStatePresent
+  InvalidInitialProjectiles
 }
 
 ///|
@@ -170,10 +171,13 @@ pub(all) struct PvpProjectileRule {
 ///|
 /// Public projectile state. `remaining_ticks` counts the steps still allowed;
 /// a projectile is removed when it hits, leaves the arena, or runs out.
+/// `fired_epoch` keeps carried projectiles distinct from ones fired at the
+/// same tick of a later epoch.
 #derive(Eq, Debug)
 pub(all) struct PvpProjectileState {
   owner_id : String
   team_id : String
+  fired_epoch : Int32
   fired_tick : Int32
   position_x : Int32
   direction : Int32
