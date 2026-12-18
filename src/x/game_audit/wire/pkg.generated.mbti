@@ -40,6 +40,8 @@ pub fn decode_pvp_replay_bundle(Bytes, limits~ : PvpReplayWireLimits) -> Result[
 
 pub fn decode_pvp_replay_bundle_v2(Bytes, limits~ : PvpReplayWireLimits) -> Result[PvpReplayBundleV2, PvpReplayWireError]
 
+pub fn decode_raid_replay_bundle(Bytes, limits~ : RaidReplayWireLimits) -> RaidReplayBundle raise RaidReplayWireError
+
 pub fn encode_inventory_checkpoint_proof_bundle(InventoryCheckpointProofBundle) -> Bytes
 
 pub fn encode_inventory_lineage_proof_bundle(InventoryLineageProofBundle) -> Bytes
@@ -63,6 +65,8 @@ pub fn encode_pve_replay_bundle(PveReplayBundle) -> Bytes
 pub fn encode_pvp_replay_bundle(PvpReplayBundle) -> Bytes
 
 pub fn encode_pvp_replay_bundle_v2(PvpReplayBundleV2) -> Result[Bytes, PvpReplayWireError]
+
+pub fn encode_raid_replay_bundle(RaidReplayBundle) -> Bytes
 
 pub fn encode_sealed_pvp_replay_bundle_v2(PvpReplayBundleV2, sealing_rule~ : @replay.PvpSealingRule, release~ : @pvp_session.PvpSealedRelease, previous_release~ : @pvp_session.PvpSealedRelease?) -> Result[Bytes, PvpReplayWireError]
 
@@ -132,6 +136,13 @@ pub suberror PveReplayWireError {
 pub fn PveReplayWireError::equal(Self, Self) -> Bool
 pub fn PveReplayWireError::not_equal(Self, Self) -> Bool
 pub fn PveReplayWireError::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub suberror RaidReplayWireError {
+  RaidWireEncounterRefused(PveReplayWireError)
+  RaidWirePlayerAttacksTooMany(Int32, Int32)
+  RaidWireUnsupportedVersion(Int32)
+}
 
 // Types and methods
 #derive(Eq, @debug.Debug)
@@ -498,6 +509,26 @@ pub fn PvpReplayWireLimits::default() -> Self
 pub fn PvpReplayWireLimits::equal(Self, Self) -> Bool
 pub fn PvpReplayWireLimits::not_equal(Self, Self) -> Bool
 pub fn PvpReplayWireLimits::to_repr(Self) -> @debug.Repr
+
+pub(all) struct RaidReplayBundle {
+  encounter : PveReplayBundle
+  raid_rules : @replay.DungeonRaidRules
+  player_attacks : Array[RaidReplayPlayerAttackEvidence]
+}
+
+pub(all) struct RaidReplayPlayerAttackEvidence {
+  input : @converge_audit.SignedEvent
+  receipt : @converge_audit.SignedEvent
+  intent : @replay.DungeonPlayerAttackIntent
+  observed : @replay.DungeonPlayerAttackReceipt
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RaidReplayWireLimits {
+  encounter : PveReplayWireLimits
+  max_player_attacks : Int32
+}
+pub fn RaidReplayWireLimits::default() -> Self
 
 // Type aliases
 

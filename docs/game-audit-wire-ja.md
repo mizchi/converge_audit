@@ -39,8 +39,9 @@ RFC 8949 CBORのdefinite-length値だけを使う。mapは使わず、version付
 | gap request | `[1, session, publisher, after_epoch, after_digest, target_epoch, max_items]` |
 | gap response | `[1, envelopes]` |
 
-PvE central replay bundleはasset-effect evidenceを必須化したversion 2、PvP bundleはversion 1、
-open-world replay bundleは外部transparency linkを必須化したversion 2 contractである。
+PvE central replay bundleはasset-effect evidenceを必須化したversion 2、raid bundleはversion 1、PvP bundleは
+version 1と規則・sealingを足したversion 2、open-world replay bundleは外部transparency linkを必須化した
+version 2 contractである。
 
 | 型 | CBOR array |
 | --- | --- |
@@ -54,6 +55,9 @@ open-world replay bundleは外部transparency linkを必須化したversion 2 co
 | asset-effect evidence | `[authority_signed_source_event, typed_asset_effect]` |
 | create effect | `[0, asset_id, recipient_id, item_type, quantity, output_index]` |
 | transfer effect | `[1, asset_id, from_owner, to_owner, expected_version]` |
+| raid bundle | `[1, pve_bundle, raid_rules, player_attacks]` |
+| raid rules | `[boss_max_hp, player_attack_damage, player_attack_cooldown_ticks, damage_phase_start_tick, enrage_tick]` |
+| player attack evidence | `[signed_input, signed_receipt, [encounter_id, player_id, tick], [input_digest, received_tick]]` |
 
 | 型 | CBOR array |
 | --- | --- |
@@ -61,6 +65,9 @@ open-world replay bundleは外部transparency linkを必須化したversion 2 co
 | command evidence | `[signed_command, signed_receipt, command_intent, observed_receipt]` |
 | witness | `[witness_id, public_key]` |
 | signed attestation | `[[checkpoint_digest, participant_id, purpose, choice], digest, signature, signer_key]` |
+| PvP bundle v2 | v1の10項目（先頭は`2`）に`rules`と`sealing`を足した12項目 |
+| PvP rules | `[attack_cooldown_ticks, objective \| null, projectile \| null, initial_projectiles, visibility \| null]` |
+| PvP sealing | `null` または `[reveal_delay_epochs, seal_nonce, initial_seal \| null]` |
 
 | 型 | CBOR array |
 | --- | --- |
@@ -227,6 +234,11 @@ PvE bundle v2の既定上限は次の通りである。
 | dependencies per event | 64 |
 | values per row operation | 16 |
 
+raid bundleは内包するPvE bundleの全上限に加え、player attackを4,096件までとし、件数はattackを
+decodeする前に検査する。PvE bundleは8項目、raid bundleは4項目なので、互いのdecoderは形の違いで拒否する。
+中央verifierはplayer attackをdefense phaseと同じevent graphで認証し、lootはdefense-onlyのencounter kernelではなく
+raid kernelで検査する。PvP v2の持ち越し弾はcommand上限と同じ件数までとする。
+
 PvP bundle v1は同じ1 MiB/text/dependency/operation上限に加え、2 teams、64 players、64 witnesses、
 4,096 commands、64 attestationsを上限とする。decoder成功後も、expected session/referee/checkpoint、
 player/referee roster境界、全event graph、deterministic replay、witness manifest、`n-f` quorumを
@@ -354,6 +366,8 @@ Ed25519が支配的である。checkpoint頻度、duplicate verification cache�
 | PvE bundleの全署名event認証、game checkpoint三root、loot receipt root一致 | Tested |
 | PvP bundle canonical round-trip、version、byte/player/command/attestation/dependency budgets | Tested |
 | PvP bundleの全署名event、checkpoint、replay、`n-f` witness certificate | Tested locally + remote benchmark |
+| raid bundleのcanonical round-trip、player attack budget、PvE bundleとの相互拒否 | Tested |
+| raid bundleの全署名event、boss HP、clear、raid kernelによるloot、checkpoint三rootとreceipt root | Tested locally |
 | open-world v2 bundleの4 checkpoint、2 publication proofs、遅延seed、`n-f` observer、eligible inclusion、PvE replay | Tested locally + remote benchmark |
 | inventory listing v1のcanonical round-trip、byte/witness/attestation/proof budgets | Tested |
 | current-owner verifierのauthority/checkpoint/manifest/witness/origin/root/owner binding | Tested locally + remote benchmark |

@@ -975,3 +975,54 @@ test "worker bridge reports no reveal epoch for an unsealed v2 PvP bundle" {
     fail("expected open v2 PvP verification without a reveal epoch")
   }
 }
+
+///|
+test "worker bridge executes real-crypto raid replay with boss HP and loot" {
+  let authority_seed = "000102030405060708090a0b0c0d0e0f" +
+    "101112131415161718191a1b1c1d1e1f"
+  let player_seed = "202122232425262728292a2b2c2d2e2f" +
+    "303132333435363738393a3b3c3d3e3f"
+  let fixture = @worker.audit_benchmark_make_raid_replay_bundle(
+    authority_seed, player_seed, "cf:pve:raid-replay",
+  )
+  guard @json.parse(fixture) is Object(fields) &&
+    fields["ok"] is True &&
+    fields["bundle_hex"] is String(bundle_hex) &&
+    fields["authority_key"] is String(authority_key) &&
+    fields["checkpoint_digest"] is String(checkpoint_digest) else {
+    fail("expected real raid replay fixture")
+  }
+  let verified = @worker.audit_verify_raid_replay_bundle(
+    bundle_hex, "cf:pve:raid-replay", authority_key, checkpoint_digest,
+  )
+  guard @json.parse(verified) is Object(result) &&
+    result["ok"] is True &&
+    result["complete"] is True &&
+    result["cleared"] is True &&
+    result["boss_hp"] is Number(0.0, ..) &&
+    result["accepted_player_attacks"] is Number(2.0, ..) &&
+    result["loot_eligible"] is Array([String("alice")]) &&
+    result["replayed_assets"] is Number(1.0, ..) else {
+    fail("expected real raid replay verification")
+  }
+  // A raid bundle never verifies as a defense-only PvE encounter.
+  let as_pve = @worker.audit_verify_pve_replay_bundle(
+    bundle_hex, "cf:pve:raid-replay", authority_key, checkpoint_digest,
+  )
+  guard @json.parse(as_pve) is Object(pve) &&
+    pve["ok"] is False &&
+    pve["error"] is String("wire_refused") else {
+    fail("PvE export accepted a raid bundle")
+  }
+  let refused = @worker.audit_verify_raid_replay_bundle(
+    bundle_hex,
+    "cf:pve:raid-replay",
+    authority_key,
+    "00" + checkpoint_digest[2:].to_owned(),
+  )
+  guard @json.parse(refused) is Object(refusal) &&
+    refusal["ok"] is False &&
+    refusal["error"] is String("expected_checkpoint_mismatch") else {
+    fail("expected raid replay job-boundary refusal")
+  }
+}

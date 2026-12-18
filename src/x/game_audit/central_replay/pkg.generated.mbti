@@ -36,6 +36,8 @@ pub fn verify_pvp_replay_bundle(&@converge_audit.Hasher, &@converge_audit.Verifi
 
 pub fn verify_pvp_replay_bundle_v2(&@converge_audit.Hasher, &@converge_audit.Verifier, Bytes, expected_session_id~ : String, expected_referee_key~ : @converge_audit.PublicKey, expected_checkpoint_digest~ : @converge_audit.Digest, current_epoch~ : Int32, limits~ : @wire.PvpReplayWireLimits) -> PvpCentralReplayResult
 
+pub fn verify_raid_replay_bundle(&@converge_audit.Hasher, &@converge_audit.Verifier, Bytes, expected_session_id~ : String, expected_authority_key~ : @converge_audit.PublicKey, expected_checkpoint_digest~ : @converge_audit.Digest, limits~ : @wire.RaidReplayWireLimits) -> RaidCentralReplayResult
+
 // Errors
 
 // Types and methods
@@ -424,6 +426,45 @@ pub fn PvpCentralReplayVerified::reveal_epoch(Self) -> Int32?
 pub fn PvpCentralReplayVerified::session_id(Self) -> String
 pub fn PvpCentralReplayVerified::team_states(Self) -> Array[@replay.PvpTeamState]
 pub fn PvpCentralReplayVerified::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RaidCentralReplayRefusal {
+  RaidWireRefused(@wire.RaidReplayWireError)
+  RaidEncounterRefused(PveCentralReplayRefusal)
+  RaidKernelRefused(@replay.DungeonRaidRefusal)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RaidCentralReplayResult {
+  RaidReplayVerified(RaidCentralReplayVerified)
+  RaidReplayRefused(RaidCentralReplayRefusal)
+}
+
+#derive(Eq, @debug.Debug)
+pub struct RaidCentralReplayVerified {
+  session_id : String
+  checkpoint_digest : @converge_audit.Digest
+  authority_key : @converge_audit.PublicKey
+  epoch : Int32
+  cleared : Bool
+  boss_hp : Int32
+  accepted_player_attacks : Int32
+  survivors : Array[String]
+  loot_eligible : Array[String]
+  cooldown_violators : Array[String]
+  replayed_assets : Int32
+}
+pub fn RaidCentralReplayVerified::accepted_player_attack_count(Self) -> Int32
+pub fn RaidCentralReplayVerified::authority_key(Self) -> @converge_audit.PublicKey
+pub fn RaidCentralReplayVerified::boss_hp(Self) -> Int32
+pub fn RaidCentralReplayVerified::checkpoint_digest(Self) -> @converge_audit.Digest
+pub fn RaidCentralReplayVerified::cleared(Self) -> Bool
+pub fn RaidCentralReplayVerified::cooldown_violator_ids(Self) -> Array[String]
+pub fn RaidCentralReplayVerified::epoch(Self) -> Int32
+pub fn RaidCentralReplayVerified::loot_eligible_ids(Self) -> Array[String]
+pub fn RaidCentralReplayVerified::replayed_asset_count(Self) -> Int32
+pub fn RaidCentralReplayVerified::session_id(Self) -> String
+pub fn RaidCentralReplayVerified::survivor_ids(Self) -> Array[String]
 
 #derive(Eq, @debug.Debug)
 pub struct VerifiedInventoryCheckpoint {
