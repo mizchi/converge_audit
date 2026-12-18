@@ -1452,3 +1452,39 @@ pub fn PvpEpochResolution::reveal_allowed(
       )
   }
 }
+
+///|
+pub fn PvpEpochResolution::epoch(self : PvpEpochResolution) -> Int32 {
+  self.candidate.config.epoch
+}
+
+///|
+pub fn PvpEpochResolution::event_root(self : PvpEpochResolution) -> @bft.Digest {
+  self.candidate.event_root
+}
+
+///|
+/// Whether `nonce` opens this epoch's sealed-state commitment. Always false
+/// for an unsealed epoch, which has no commitment to open.
+pub fn PvpEpochResolution::opens_sealed_state(
+  self : PvpEpochResolution,
+  hasher : &@bft.Hasher,
+  nonce : String,
+) -> Bool {
+  match self.candidate.sealed_commitment {
+    None => false
+    Some(commitment) =>
+      pvp_sealed_state_commitment(
+        hasher,
+        self.candidate.session,
+        self.candidate.config.match_id,
+        self.candidate.config.epoch,
+        self.candidate.player_states.map(fn(state) {
+          (state.player_id, state.position_x)
+        }),
+        self.candidate.projectiles,
+        nonce,
+      ) ==
+      commitment
+  }
+}

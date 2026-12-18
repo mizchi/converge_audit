@@ -202,7 +202,7 @@ overlap mechanicは`Pending`。
 
 状態: 公開状態epoch kernel、cooldown、単独capture objective、fixed-step projectile、team vision gate、
 sealed stateの遅延reveal時期、witness gateは`Proven + Tested`。epoch間のprojectile持ち越しとsealed stateの
-commitment照合は`Tested`。reveal時期までtranscriptを出さないsession/wire、wire/manifest migrationは`Pending`。
+commitment照合は`Tested`。reveal時期前のwitness拒否と公開用release型は`Tested`。sealed transcriptを運ぶgossipとwire/manifest migrationは`Pending`。
 
 ### 5.3 irregular open world
 

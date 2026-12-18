@@ -617,11 +617,14 @@ pub struct PvpEpochResolution {
 }
 pub fn PvpEpochResolution::accepted_command_count(Self) -> Int32
 pub fn PvpEpochResolution::cooldown_violator_ids(Self) -> Array[String]
+pub fn PvpEpochResolution::epoch(Self) -> Int32
 pub fn PvpEpochResolution::equal(Self, Self) -> Bool
 pub fn PvpEpochResolution::equivocator_ids(Self) -> Array[String]
+pub fn PvpEpochResolution::event_root(Self) -> @converge_audit.Digest
 pub fn PvpEpochResolution::game_manifest_digest(Self) -> @converge_audit.Digest
 pub fn PvpEpochResolution::in_flight_projectiles(Self) -> Array[PvpProjectileState]
 pub fn PvpEpochResolution::not_equal(Self, Self) -> Bool
+pub fn PvpEpochResolution::opens_sealed_state(Self, &@converge_audit.Hasher, String) -> Bool
 pub fn PvpEpochResolution::player_states(Self) -> Array[PvpPlayerState]
 pub fn PvpEpochResolution::replay_match(Self) -> CheckpointReplayMatch
 pub fn PvpEpochResolution::reveal_allowed(Self, current_epoch~ : Int32) -> Bool
