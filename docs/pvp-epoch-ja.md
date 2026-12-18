@@ -129,7 +129,7 @@ manifest と public state は v5 になる。
 エポック e の sealed state は、エポック e+N（N は `reveal_delay_epochs`）から全員に公開してよい。
 判定は `@audit.pvp_sealed_reveal_allowed` に分離し、N が 1 以上であることと、進行中のエポックは
 公開できないことを proof で固定した。`PvpEpochResolution::reveal_epoch` と `reveal_allowed` で
-公開してよい時期を読める。witness による replay と不可逆な結果の確定は、公開後に行う前提である。
+公開してよい時期を読める。witness による replay と不可逆な結果の確定は、後述の session と worker で公開後にだけ行う。
 N を小さくすると隠す意味が薄れ、大きくすると報酬の保留が延びる。
 
 2 エポック目以降は、manifest に初期位置を平文で入れず、前のエポックの commitment を入れる。kernel は
@@ -163,8 +163,10 @@ head epoch を `current_epoch` として bundle を全部再生し、witness の
 bundle が来たら衝突として拒否する。保存した bundle は WebSocket の全 peer に `pvp_sealed_release` として流す。
 あとから接続した peer は認可なしの `GET sealed-releases?epoch=N` で取れる。bundle に transcript、nonce、
 witness 署名が入っているので、受け取った peer は `audit_verify_pvp_replay_bundle_v2` で自分で検証できる。
-peer 同士の直接の中継は持たず、配布は DO を起点にする。event root は署名済み event の digest から作るので、署名鍵を持たない peer は digest から command
-の中身を総当たりできない、という前提を置いている。
+peer 同士の直接の中継は持たず、配布は DO を起点にする。
+
+event root は署名済み event の digest から作るので、署名鍵を持たない peer は digest から command の中身を
+総当たりできない、という前提を置いている。
 
 ## 計算量と resource bound
 

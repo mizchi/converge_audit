@@ -4291,15 +4291,18 @@ describe.sequential("Cloudflare game audit shard", () => {
     const replay = JSON.parse(
       audit_benchmark_make_open_pvp_replay_bundle_v2(SEED, PLAYER_SEED, sessionId),
     ) as { bundle_hex: string; checkpoint_digest: string };
-    await configure(
+    // Bodies are drained: eviction waits for every request still streaming.
+    await (await configure(
       "pvp",
       unit,
       sessionId,
       anchor.authority_key,
       anchor.epoch,
       anchor.previous_digest,
-    );
-    expect((await submit("pvp", unit, anchor)).status).toBe(202);
+    )).text();
+    const submitted = await submit("pvp", unit, anchor);
+    expect(submitted.status).toBe(202);
+    await submitted.text();
     const auditEnv = env as unknown as AuditEnv;
     const stub = auditEnv.AUDIT_SHARD.get(
       auditEnv.AUDIT_SHARD.idFromName(`pvp:${unit}`),
@@ -4334,12 +4337,8 @@ describe.sequential("Cloudflare game audit shard", () => {
         sessionId,
       );
     });
-    // Constructor-time migration, run directly: evicting this shard in
-    // workerd tests waits forever, so restarting the object is not an option.
-    await runInDurableObject(stub, (instance) => {
-      (instance as unknown as { migrateReplayArtifacts(): void })
-        .migrateReplayArtifacts();
-    });
+    // Restart the object so its constructor runs the migration.
+    await evictDurableObject(stub);
 
     const queued = await requestReplay("pvp", unit, "dispute", {
       bundle_hex: replay.bundle_hex,
