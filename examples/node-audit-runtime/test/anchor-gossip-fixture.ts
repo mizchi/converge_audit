@@ -93,10 +93,18 @@ async function replica(
   const signer = witnessIndex === undefined
     ? undefined
     : await ExperimentalSeedAnchorWitnessSigner.load(id, witnessSeed(witnessIndex), configuration);
+  const sharing: { max_shared_peers: number; advertised_url?: string } = {
+    max_shared_peers: 8,
+  };
   const server = createServer(
-    anchorGossipRequestHandler(store, configuration, signer && { gossip, signer }),
+    anchorGossipRequestHandler(store, configuration, {
+      ...(signer && { witness: { gossip, signer } }),
+      sharing,
+    }),
   );
-  return { id, path, store, gossip, server, url: await listen(server) };
+  const url = await listen(server);
+  sharing.advertised_url = url;
+  return { id, path, store, gossip, server, url };
 }
 
 export function peers(...replicas: Replica[]): HttpAnchorGossipPeer[] {

@@ -130,7 +130,23 @@ both signed envelopes. A peer that is behind is still compared at its own
 head epoch, so a one-way pull also detects a fork. A replica never switches
 branch. Unreachable peers, malformed or oversized
 bodies, and forged envelopes leave the head unchanged, and the round goes on
-to the next peer. Peer discovery is not implemented.
+to the next peer.
+
+### Peer discovery
+
+[anchor-peer-discovery.ts](./src/anchor-peer-discovery.ts) keeps configured
+bootstrap peers and peers learned from `GET /anchor-gossip/v1/peers` in the
+same SQLite database. Each round, the MoonBit peer policy picks the
+least-recently-attempted `fanout` peers that are not backing off. A peer that
+is unreachable or serves forged history backs off exponentially, and a
+learned peer is dropped after `max_peer_failures` consecutive failures.
+Bootstrap peers are never dropped, and learned peers are capped at
+`max_discovered_peers`, so a flooding peer cannot displace them. A replica
+shares only its own advertised URL and peers it has reached. Advertised URLs
+are reduced to an origin; credentials, paths, and private, loopback or
+link-local IP literals are refused unless `allow_private_peers` is set. A
+hostname that resolves to a private address is not caught. Learned peers are
+only pull sources; witness rosters always come from local configuration.
 
 ### Head witnesses
 

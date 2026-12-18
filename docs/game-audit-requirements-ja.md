@@ -317,7 +317,10 @@ envelopeの認証とheadの分類はMoonBitで行い、1ページを1 transactio
 残ることは`Tested locally`（`AUD-OPS-006`）。witnessを兼ねるreplicaは自分のchainがそのepochに持つdigestにだけcosignし、clientは`n > 3f`のrosterから
 `n - f`のcosignを得たheadだけを証明書として保存する。authorityの二重署名でwitnessが分かれた場合と、
 faultyなwitnessが両方に署名した場合でも、同じepochの2つのheadが両方証明されないことを`Tested locally`。
-peer発見と、監査済みのwitness署名credentialは未実装。
+replicaは設定したbootstrap peerに加え、到達できたpeerが配るpeer一覧からpull元を学ぶ。表の大きさは上限付きで、
+選択とbackoffはMoonBitのpeer policyで行い、失敗が続いた発見peerは削除し、bootstrapは消さない（`Tested locally`）。
+学んだpeerはpull元にだけ使い、witnessのrosterには入れない。名前解決後のprivate address検査と、
+監査済みのwitness署名credentialは未実装。
 東京clientから全modeの`apac-ne`、PvPの`wnam`/`weur` hintを各20 run測り、単一egressのrate-limit
 回復後に並列3/4 quorumとsealが100/100成立した。
 bounded HTTP outbound referenceは実装済みだが、persistent socket、NAT/botnetを含むglobalな
