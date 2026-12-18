@@ -61,9 +61,11 @@ pub fn PvpReplayWitnessSigningResult::to_repr(Self) -> @debug.Repr
 pub struct PvpSealedRelease {
   sealed_epoch : Int32
   seal_nonce : String
+  sealed_commitment : @converge_audit.Digest
   transcript : Array[@replay.PvpCommandEvidence]
 }
 pub fn PvpSealedRelease::seal_nonce(Self) -> String
+pub fn PvpSealedRelease::sealed_commitment(Self) -> @converge_audit.Digest
 pub fn PvpSealedRelease::sealed_epoch(Self) -> Int32
 pub fn PvpSealedRelease::transcript(Self) -> Array[@replay.PvpCommandEvidence]
 

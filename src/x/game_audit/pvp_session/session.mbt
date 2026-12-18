@@ -164,6 +164,7 @@ fn sealed_state_revealed(
 pub struct PvpSealedRelease {
   sealed_epoch : Int32
   seal_nonce : String
+  sealed_commitment : @bft.Digest
   transcript : Array[@replay.PvpCommandEvidence]
 }
 
@@ -190,6 +191,10 @@ pub fn release_pvp_sealed_state(
     None => return PvpNotSealed
     Some(epoch) => epoch
   }
+  let sealed_commitment = match resolution.sealed_state_commitment() {
+    None => return PvpNotSealed
+    Some(commitment) => commitment
+  }
   if !resolution.reveal_allowed(current_epoch~) {
     return PvpSealedNotYetRevealable(reveal_epoch)
   }
@@ -203,6 +208,7 @@ pub fn release_pvp_sealed_state(
   PvpSealedReleased(PvpSealedRelease::{
     sealed_epoch: resolution.epoch(),
     seal_nonce,
+    sealed_commitment,
     transcript: transcript.copy(),
   })
 }
@@ -222,4 +228,13 @@ pub fn PvpSealedRelease::transcript(
   self : PvpSealedRelease,
 ) -> Array[@replay.PvpCommandEvidence] {
   self.transcript.copy()
+}
+
+///|
+/// The sealed-state commitment this release opens, as committed in the
+/// checkpoint. The next sealed epoch starts from it.
+pub fn PvpSealedRelease::sealed_commitment(
+  self : PvpSealedRelease,
+) -> @bft.Digest {
+  self.sealed_commitment
 }

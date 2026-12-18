@@ -67,6 +67,10 @@ pub(all) enum PvpReplayWireError {
   PvpWireNonCanonicalEncoding
   PvpWireMalformedCbor
   PvpWireCodecRefused(PveReplayWireError)
+  PvpWireInitialProjectilesTooMany(Int32, Int32)
+  PvpWireSealedBundleNeedsRelease
+  PvpWireReleaseTranscriptMismatch
+  PvpWireReleaseEpochMismatch
 }
 
 ///|

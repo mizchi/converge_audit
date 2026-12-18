@@ -30,6 +30,8 @@ pub fn verify_pve_replay_bundle(&@converge_audit.Hasher, &@converge_audit.Verifi
 
 pub fn verify_pvp_replay_bundle(&@converge_audit.Hasher, &@converge_audit.Verifier, Bytes, expected_session_id~ : String, expected_referee_key~ : @converge_audit.PublicKey, expected_checkpoint_digest~ : @converge_audit.Digest, limits~ : @wire.PvpReplayWireLimits) -> PvpCentralReplayResult
 
+pub fn verify_pvp_replay_bundle_v2(&@converge_audit.Hasher, &@converge_audit.Verifier, Bytes, expected_session_id~ : String, expected_referee_key~ : @converge_audit.PublicKey, expected_checkpoint_digest~ : @converge_audit.Digest, current_epoch~ : Int32, limits~ : @wire.PvpReplayWireLimits) -> PvpCentralReplayResult
+
 // Errors
 
 // Types and methods
