@@ -409,9 +409,9 @@ checkpoint の検証 cache、edge/peer との検証分担を先に設計する�
 - zone/epoch 委任 key と key rotation
 - 動的 zone/interest-group observer assignment と observer key rotation
 - device/mobile側observer signing store、fsync/暗号化at-rest、外部署名credentialとの接続
-- anchor checkpoint head gossip の production transport / fanout / remote witness quorumへの接続
-- head history と signed checkpoint envelope の durable 保存、pruning、外部 fork alert
-- gap transport の socket adapter、再試行/backpressure、複数 peer の応答選択
+- anchor checkpoint head の remote witness quorum、peer 発見、mobile 端末 DB への移植（Node の SQLite 保存と HTTP pull gossip は `examples/node-audit-runtime` に実装済み）
+- head history の pruning と外部 fork alert
+- gossip の再試行間隔と backpressure（現在は round ごとに全 peer を順に pull する）
 - 複数 epoch の compact append-only consistency proof
 - local-first DB の transactional persistence、appeal window、pruning worker
 - risk-adaptive sampling controller と中央 replay queue の backpressure
