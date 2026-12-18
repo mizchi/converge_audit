@@ -186,7 +186,9 @@ version、byte数、text長、item数、proof depth、page count、宣言長をa
 - `AUD-PVE-005`（MUST）: party全員が結託できる場合、peer署名だけで取引可能itemを確定しない。中央sample、独立witness、またはauthority receiptを要求する。
 
 状態: prototype encounter/lootと、defense/damage phaseを分けたboss HP・署名済みplayer attack・
-cooldown・boss clear reference kernelは`Proven + Tested`。raid wire/central replay/loot bindingと
+cooldown・boss clear reference kernel、確定済みraidからだけ作るcheckpoint-bound loot kernelは
+`Proven + Tested`。raid lootはclear、生存、cooldown違反なし、equivocationなしの全条件を満たす
+playerへ1個ずつ配り、encounter lootと同じasset idを使う。raid wire/central replayと
 overlap mechanicは`Pending`。
 
 ### 5.2 N:N adversarial PvP

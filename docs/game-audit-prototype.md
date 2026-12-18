@@ -113,7 +113,10 @@ prove that a witness implementation is honest.
 The current encounter remains deliberately one-dimensional. The base kernel covers
 multiple attacks, player HP, death, clear, transcript-order independence, and
 survivor loot. A phase-separated raid kernel additionally covers authenticated
-player attacks, cooldown violations, boss HP, and deterministic boss clear. It
+player attacks, cooldown violations, boss HP, deterministic boss clear, and a
+loot kernel built only from a finalized raid. Raid loot goes to cleared,
+living players with no cooldown violation or equivocation, one item each,
+under the same asset id as encounter loot. It
 does not yet cover overlapping mechanics or hidden-state simulation. The associated game-design constraints
 are documented in
 [`telegraph-game-design-ja.md`](./telegraph-game-design-ja.md).
@@ -646,7 +649,7 @@ cryptography.
 | Wire bytes fail closed on every declared syntax/budget condition | MoonBit + codec contract | nine proof goals; round-trip/noncanonical/version/truncation/oversize/path/item/declared-length tests | Proven + Tested |
 | Experimental SHA-256/Ed25519 adapters match standard vectors | adapter interoperability contract | SHA-256 `abc`, RFC 8032 empty-message, real-envelope round trip | Tested; upstream audit/constant-time unmet |
 | All partitioned clients eventually exchange one append-only head | deployment/liveness contract | no production gossip transport or witness quorum | Unmet |
-| Full PvE/PvP game state actually entitles every asset effect | game-mode kernel contract | phase-separated PvE boss HP/player attack/cooldown and public PvP cooldown/capture objective/fixed-step projectile are tested; visibility, cross-epoch projectile carry, central bundle v2, and raid loot binding remain | Partially met |
+| Full PvE/PvP game state actually entitles every asset effect | game-mode kernel contract | phase-separated PvE boss HP/player attack/cooldown and public PvP cooldown/capture objective/fixed-step projectile are tested; raid loot is bound to the finalized raid checkpoint in the kernel; visibility, cross-epoch projectile carry, central bundle v2, and raid wire/central replay remain | Partially met |
 | Hashes/signatures are production-reviewed and side-channel safe | deployment assumption | FNV/mock plus unaudited experimental SHA-256/Ed25519 adapters | Unmet |
 | Checkpoint replay fallback is derived from a complete replay transcript | replay/attestation capability contract | private `CheckpointReplayMatch`, exact digest/authority gate, foreign-capability regression tests | Tested + Proven boundary |
 | Queue delivery alone cannot claim deterministic replay success | central replay artifact contract | anchor-only awaits transcript; verification requires anchor, transcript, checkpoint link, complete kernel, and matching result | Proven + Tested bridge |
@@ -662,8 +665,8 @@ The checkpoint, session-bound event capability, sealed replay-effect
 capability, participant-evidence, Merkle receipt, and in-memory authenticated
 inventory slices are now present. The remaining integration work is:
 
-1. carry the phase-separated raid boss HP/player attack/cooldown fields through
-   canonical wire, central replay, and checkpoint-bound loot;
+1. carry the phase-separated raid boss HP/player attack/cooldown fields and the
+   implemented raid loot kernel through canonical wire and central replay;
 2. extend the implemented public-state PvP cooldown/objective/projectile kernel
    with mode-specific visibility rules and cross-epoch projectile carry, then migrate wire/manifest v2;
 3. anchor the implemented open-world plan/seal digests in an external

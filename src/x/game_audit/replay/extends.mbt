@@ -104,6 +104,12 @@ pub extend DungeonEncounterResolution with Eq::{not_equal, equal}
 pub extend DungeonLootKernel with AssetReplayKernel::{manifest_digest, replay}
 
 ///|
+pub extend DungeonRaidLootKernel with AssetReplayKernel::{
+  manifest_digest,
+  replay,
+}
+
+///|
 pub extend DungeonPlayer with Debug::{to_repr}
 
 ///|

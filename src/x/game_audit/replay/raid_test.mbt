@@ -161,3 +161,153 @@ test "raid cooldown violation cannot create boss damage but remains auditable" {
     _ => fail("auditable cooldown violation refused the whole raid")
   }
 }
+
+///|
+/// Both players survive the defense phase: alice dodges, bob takes 6 of 10.
+/// The boss has 10 HP and each accepted attack deals 6.
+fn cleared_raid_with_cooldown_violator(
+  player_attacks : Array[@replay.DungeonPlayerAttackEvidence],
+) -> @replay.DungeonRaidResolution raise Error {
+  let cleave = encounter_attack("cleave", 10, 16, 0)
+  let defense = encounter_transcript(
+    cleave,
+    0,
+    dodge_player="alice",
+    dodge_to_x=5,
+  )
+  match
+    @replay.prepare_dungeon_raid(
+      @bft.FnvHasher::new(),
+      session_id="encounter-session",
+      authority_key=@bft.PublicKey("game-server"),
+      encounter_config=encounter_config(),
+      raid_rules=raid_rules(),
+      players=encounter_players(),
+      attacks=[cleave],
+      defense_transcripts=[defense],
+      player_attacks~,
+    ) {
+    RaidCandidateReady(candidate) =>
+      match
+        @replay.finalize_dungeon_raid(candidate, raid_checkpoint(candidate)) {
+        RaidFinalized(resolution) => resolution
+        _ => fail("valid raid checkpoint did not finalize")
+      }
+    _ => fail("valid raid did not prepare")
+  }
+}
+
+///|
+fn raid_loot_replay(
+  resolution : @replay.DungeonRaidResolution,
+  effect : @replay.AssetEffect,
+  counter : Int32,
+) -> @replay.ReplayResult raise Error {
+  @replay.ReplayEngine::new(
+    resolution.loot_kernel(),
+    session_id="encounter-session",
+  ).replay(encounter_asset_source(effect, counter~), effect)
+}
+
+///|
+test "cleared raid mints loot only for clean survivors through the finalized kernel" {
+  // bob hits at 20 (boss 4 HP), spams at 21 inside his cooldown, and alice
+  // clears at 22.
+  let resolution = cleared_raid_with_cooldown_violator([
+    raid_player_attack("bob", 20, 0),
+    raid_player_attack("bob", 21, 1),
+    raid_player_attack("alice", 22, 0),
+  ])
+  assert_true(resolution.cleared())
+  let survivors = resolution.survivor_ids()
+  survivors.sort()
+  assert_eq(survivors, ["bob", "alice"])
+  assert_eq(resolution.loot_eligible_ids(), ["alice"])
+  assert_eq(resolution.loot_effect("bob"), None)
+  let alice_loot = @replay.AssetEffect::Create(
+    asset_id=@replay.dungeon_encounter_loot_asset_id(
+      "encounter-session", "boss-1", "alice",
+    ),
+    recipient_id="alice",
+    item_type="boss-token",
+    quantity=1,
+    output_index=0,
+  )
+  assert_eq(resolution.loot_effect("alice"), Some(alice_loot))
+  match raid_loot_replay(resolution, alice_loot, 100) {
+    Replayed(capability) => assert_eq(capability.effect(), alice_loot)
+    _ => fail("clean raid survivor loot was not replay-authorized")
+  }
+  let refused = @replay.ReplayResult::Refused(
+    @replay.ReplayRefusal::KernelRejected,
+  )
+  let substituted_recipient = @replay.AssetEffect::Create(
+    asset_id=@replay.dungeon_encounter_loot_asset_id(
+      "encounter-session", "boss-1", "alice",
+    ),
+    recipient_id="bob",
+    item_type="boss-token",
+    quantity=1,
+    output_index=0,
+  )
+  assert_eq(raid_loot_replay(resolution, substituted_recipient, 101), refused)
+  let violator_loot = @replay.AssetEffect::Create(
+    asset_id=@replay.dungeon_encounter_loot_asset_id(
+      "encounter-session", "boss-1", "bob",
+    ),
+    recipient_id="bob",
+    item_type="boss-token",
+    quantity=1,
+    output_index=0,
+  )
+  assert_eq(raid_loot_replay(resolution, violator_loot, 102), refused)
+  let inflated = @replay.AssetEffect::Create(
+    asset_id=@replay.dungeon_encounter_loot_asset_id(
+      "encounter-session", "boss-1", "alice",
+    ),
+    recipient_id="alice",
+    item_type="boss-token",
+    quantity=2,
+    output_index=0,
+  )
+  assert_eq(raid_loot_replay(resolution, inflated, 103), refused)
+}
+
+///|
+test "raid loot eligibility does not depend on attack delivery order" {
+  let in_order = cleared_raid_with_cooldown_violator([
+    raid_player_attack("bob", 20, 0),
+    raid_player_attack("bob", 21, 1),
+    raid_player_attack("alice", 22, 0),
+  ])
+  let reordered = cleared_raid_with_cooldown_violator([
+    raid_player_attack("alice", 22, 0),
+    raid_player_attack("bob", 21, 1),
+    raid_player_attack("bob", 20, 0),
+  ])
+  assert_eq(reordered.checkpoint_digest(), in_order.checkpoint_digest())
+  assert_eq(reordered.loot_eligible_ids(), in_order.loot_eligible_ids())
+}
+
+///|
+test "uncleared raid mints no loot even for clean survivors" {
+  let resolution = cleared_raid_with_cooldown_violator([
+    raid_player_attack("alice", 20, 0),
+  ])
+  assert_false(resolution.cleared())
+  assert_eq(resolution.loot_eligible_ids(), [])
+  assert_eq(resolution.loot_effect("alice"), None)
+  let alice_loot = @replay.AssetEffect::Create(
+    asset_id=@replay.dungeon_encounter_loot_asset_id(
+      "encounter-session", "boss-1", "alice",
+    ),
+    recipient_id="alice",
+    item_type="boss-token",
+    quantity=1,
+    output_index=0,
+  )
+  assert_eq(
+    raid_loot_replay(resolution, alice_loot, 100),
+    @replay.ReplayResult::Refused(@replay.ReplayRefusal::KernelRejected),
+  )
+}
