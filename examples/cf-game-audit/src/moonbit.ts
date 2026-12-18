@@ -1068,6 +1068,25 @@ export async function verifyPvpReplayBundle(
   ) as PvpReplayVerification;
 }
 
+export async function verifyPvpReplayBundleV2(
+  bundleHex: string,
+  expectedSessionId: string,
+  expectedRefereeKey: string,
+  expectedCheckpointDigest: string,
+  currentEpoch: number,
+): Promise<PvpReplayVerification> {
+  const audit = await loadAuditModule();
+  return JSON.parse(
+    audit.audit_verify_pvp_replay_bundle_v2(
+      bundleHex,
+      expectedSessionId,
+      expectedRefereeKey,
+      expectedCheckpointDigest,
+      currentEpoch,
+    ),
+  ) as PvpReplayVerification;
+}
+
 export async function verifyOpenWorldPveReplayBundle(
   bundleHex: string,
   expectedWorldId: string,

@@ -26,6 +26,7 @@ import {
   audit_benchmark_make_open_world_pve_replay_bundle,
   audit_benchmark_make_pve_replay_bundle,
   audit_benchmark_make_pvp_replay_bundle,
+  audit_benchmark_make_sealed_pvp_replay_bundle,
   audit_experimental_sign_checkpoint_delivery_approval,
 } from "../../../_build/js/release/build/mizchi/converge_audit/x/game_audit/worker_fixture/worker_fixture.js";
 import worker, {
@@ -4093,6 +4094,78 @@ describe.sequential("Cloudflare game audit shard", () => {
       },
       replay_artifacts: { stored: 1, bytes: replay.bundle_hex.length / 2 },
       replay_compute: { count: 1 },
+    });
+  });
+
+  it("verifies a sealed PvP bundle only once the head reaches its reveal epoch", async () => {
+    const unit = crypto.randomUUID();
+    const sessionId = `cf:pvp:${unit}`;
+    const sealed = fixture(sessionId, "observer-pvp", 1, "genesis");
+    const replay = JSON.parse(
+      audit_benchmark_make_sealed_pvp_replay_bundle(SEED, PLAYER_SEED, sessionId),
+    ) as {
+      ok: true;
+      bundle_hex: string;
+      checkpoint_digest: string;
+      referee_key: string;
+      reveal_epoch: number;
+    };
+    expect(replay.reveal_epoch).toBe(2);
+    await configure(
+      "pvp",
+      unit,
+      sessionId,
+      sealed.authority_key,
+      sealed.epoch,
+      sealed.previous_digest,
+    );
+    expect((await submit("pvp", unit, sealed)).status).toBe(202);
+
+    const runDispute = async (head: Fixture, messageId: string) => {
+      const queued = await requestReplay("pvp", unit, "dispute", {
+        bundle_hex: replay.bundle_hex,
+        checkpoint_digest: replay.checkpoint_digest,
+      });
+      expect(queued.status).toBe(202);
+      const queuedBody = await queued.json() as { idempotency_key: string };
+      const job: ReplayJob = {
+        version: 1,
+        idempotency_key: queuedBody.idempotency_key,
+        mode: "pvp",
+        unit,
+        reason: "dispute",
+        epoch: head.epoch,
+        digest: head.digest,
+        checkpoint_digest: replay.checkpoint_digest,
+        created_at: 1,
+      };
+      const batch = createMessageBatch<ReplayJob>(
+        "converge-game-audit-replay",
+        [{ id: messageId, timestamp: new Date(), body: job, attempts: 1 }],
+      );
+      const ctx = createExecutionContext();
+      await worker.queue!(batch, env as unknown as AuditEnv, ctx);
+      const result = await getQueueResult(batch, ctx);
+      expect(result.explicitAcks).toStrictEqual([messageId]);
+      const stats = await SELF.fetch(
+        `https://example.test/v1/pvp/${unit}/stats`,
+      );
+      return (await stats.json() as {
+        replay_decisions: { verified: number; refused: number };
+      }).replay_decisions;
+    };
+
+    // The head is still at the sealed epoch: witnesses cannot count yet.
+    expect(await runDispute(sealed, "sealed-pvp-early")).toMatchObject({
+      verified: 0,
+      refused: 1,
+    });
+
+    const revealed = fixture(sessionId, "observer-pvp", 2, sealed.digest);
+    expect((await submit("pvp", unit, revealed)).status).toBe(202);
+    expect(await runDispute(revealed, "sealed-pvp-revealed")).toMatchObject({
+      verified: 1,
+      refused: 1,
     });
   });
 
