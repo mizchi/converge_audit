@@ -16,6 +16,10 @@ import {
 }
 
 // Values
+pub fn finalize_inventory_store_checkpoint(&@converge_audit.Hasher, &@converge_audit.Verifier, @checkpoint.SignedCheckpoint, Array[@attestation.SignedAttestation], authority_key~ : @converge_audit.PublicKey, participants~ : Array[@attestation.Participant], required_approvals~ : Int32) -> Result[@attestation.FinalizedCheckpoint, InventoryStoreRefusal]
+
+pub fn restore_inventory_from_store(&@converge_audit.Hasher, &@converge_audit.Verifier, Bytes, session_id~ : String, authority_key~ : @converge_audit.PublicKey, participants~ : Array[@attestation.Participant], required_approvals~ : Int32, limits~ : @wire.InventoryStoreWireLimits) -> InventoryStoreRestoreResult
+
 pub fn verify_inventory_checkpoint_proof_bundle(&@converge_audit.Hasher, &@converge_audit.Verifier, Bytes, expected_session_id~ : String, expected_authority_key~ : @converge_audit.PublicKey, expected_checkpoint_digest~ : @converge_audit.Digest, expected_game_manifest_digest~ : @converge_audit.Digest, expected_assets~ : Array[ExpectedInventoryCheckpointAsset], limits~ : @wire.InventoryCheckpointWireLimits) -> InventoryCheckpointCentralResult
 
 pub fn verify_inventory_lineage_proof_bundle(&@converge_audit.Hasher, &@converge_audit.Verifier, Bytes, expected_session_id~ : String, expected_authority_key~ : @converge_audit.PublicKey, expected_checkpoint_digest~ : @converge_audit.Digest, expected_game_manifest_digest~ : @converge_audit.Digest, expected_origin~ : @market.ItemReceipt, expected_seller_id~ : String, expected_anchor~ : @inventory.AssetLineageAnchor, limits~ : @wire.InventoryLineageWireLimits) -> InventoryLineageCentralResult
@@ -189,6 +193,19 @@ pub fn InventoryListingCentralVerified::required_approvals(Self) -> Int32
 pub fn InventoryListingCentralVerified::session_id(Self) -> String
 pub fn InventoryListingCentralVerified::to_repr(Self) -> @debug.Repr
 pub fn InventoryListingCentralVerified::version(Self) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub(all) enum InventoryStoreRefusal {
+  StoreWireRefused(@wire.InventoryStoreWireError)
+  StoreCheckpointRefused(@checkpoint.CheckpointVerification)
+  StoreCheckpointNotFinal
+  StoreInventoryRefused(@inventory.InventoryRestoreError)
+}
+
+pub(all) enum InventoryStoreRestoreResult {
+  InventoryStoreRestored(@inventory.InventoryIndex)
+  InventoryStoreRefused(InventoryStoreRefusal)
+}
 
 #derive(Eq, @debug.Debug)
 pub(all) enum OpenWorldMissingSlotConflictRefusal {

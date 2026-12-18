@@ -305,7 +305,9 @@ storeはIndexedDBへ接続済みだが、multi-asset inventory record自体のlo
 direct authority RPC、lease/alarm retry/ACK、restart testは`Tested locally + remote E2E`。
 2 peer・2 epochのQuint/TLC有限モデルではcrash/drop/partitionとbounded outbox下の安全性、network安定後の
 authority finalityを`Model checked`。player-local論理DB、Node SQLite、browser IndexedDB参照adapterの
-atomic seal/restart/ACK/破損検知は`Tested`。observer DBはCloudflare SQLite referenceまで`Tested`、
+atomic seal/restart/ACK/破損検知は`Tested`。inventoryは署名済みcheckpoint、承認、recordを保存形式
+`InventoryStoreImage`に持ち、再起動時にtrusted設定でcheckpointを確定し直して、recordから再計算した
+rootが署名済みpublic state rootと一致したときだけ復元する（`Tested`）。この形式を端末DBへ書く接続は未実装。observer DBはCloudflare SQLite referenceまで`Tested`、
 mobile SQLiteへのproduction接続、
 witness quorum収集は公開pull/署名submit型referenceと有限Quint/TLCモデルまで`Tested locally / Model checked`。
 端末側のローカル署名clientとhashed sourceごとのfixed-window隔離は`Tested locally + 全mode remote E2E`。

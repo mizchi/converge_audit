@@ -618,7 +618,7 @@ cryptography.
 | Worker per-asset inventory head advances only through an exact parent with increasing epoch and owner/version consistency | MoonBit proof + DO transaction contract | 64-case predicate test, wrong-parent/version regression workerd test | Proven + Tested locally |
 | A multi-asset inventory checkpoint is accepted only when every canonical member shares the expected parent/epoch and passes origin, proof, head/version, and lineage gates | MoonBit proof + central checkpoint verifier | exhaustive 10-condition test, stale/revoked member regressions | Proven + Tested locally |
 | A multi-asset write set commits every head/history row or none, and exact retries do not reapply it | Cloudflare SQLite transaction contract | injected mid-write fault, stale/revoked member, idempotency conflict/duplicate workerd tests | Tested locally |
-| Inventory survives process restart without trusting a snapshot | storage adapter contract | Worker per-asset head survives in SQLite; player-local treap reconstruction remains | Partially met |
+| Inventory survives process restart without trusting a snapshot | storage adapter contract | Worker per-asset head survives in SQLite; a player-local `InventoryStoreImage` (signed checkpoint, approvals, records) is re-finalized under the trusted authority key, roster and approval count, and the rebuilt treap root must equal the signed public-state root; edited, lost, duplicate and stale records, forged signatures and missing approvals are refused | Tested |
 | Creation and transfer source events are replay-authorized | replay capability contract | missing, wrong-session, wrong-effect, and wrong-manifest tests | Tested |
 | Authority-emitted canonical effect is accepted only from configured key | reference replay-kernel contract | author-key and exact-payload tests | Tested |
 | Minimal telegraphed PvE survival entitles a deterministic loot effect | dungeon replay contract | timing, evidence, causality, equivocation, omission, and loot tests | Tested |
@@ -677,9 +677,9 @@ inventory slices are now present. The remaining integration work is:
    hash and signature backend;
 4. bind the audit session context to the exact authenticated manifest version,
    in addition to requiring a globally unique session id;
-5. persist checkpoints, inventory records, treap nodes, proofs, and evidence
-   alerts transactionally in each player's local-first database, reconstruct
-   the authenticated root on restart, and apply the implemented multi-asset
-   inventory checkpoint write set through the same local transaction contract;
+5. write the implemented `InventoryStoreImage` and evidence alerts
+   transactionally into each player's device database (the restore contract
+   itself is implemented), and apply the implemented multi-asset inventory
+   checkpoint write set through the same local transaction contract;
 6. define snapshot/pruning and checkpoint-recovery rules so old event logs can
    be discarded without trusting an unauthenticated local snapshot.

@@ -22,6 +22,8 @@ pub fn decode_inventory_lineage_proof_bundle(Bytes, limits~ : InventoryLineageWi
 
 pub fn decode_inventory_listing_proof_bundle(Bytes, limits~ : InventoryListingWireLimits) -> Result[InventoryListingProofBundle, InventoryListingWireError]
 
+pub fn decode_inventory_store_image(Bytes, limits~ : InventoryStoreWireLimits) -> Result[InventoryStoreImage, InventoryStoreWireError]
+
 pub fn decode_open_world_missing_slot_conflict_bundle(Bytes, limits~ : OpenWorldMissingSlotConflictWireLimits) -> OpenWorldMissingSlotConflictBundle raise OpenWorldMissingSlotConflictWireError
 
 pub fn decode_open_world_observer_signing_anchor_envelope(Bytes, limits~ : OpenWorldAuditWireLimits) -> @open_world.OpenWorldObserverSigningAnchorEnvelope raise OpenWorldAuditWireError
@@ -45,6 +47,8 @@ pub fn encode_inventory_checkpoint_proof_bundle(InventoryCheckpointProofBundle) 
 pub fn encode_inventory_lineage_proof_bundle(InventoryLineageProofBundle) -> Bytes
 
 pub fn encode_inventory_listing_proof_bundle(InventoryListingProofBundle) -> Bytes
+
+pub fn encode_inventory_store_image(InventoryStoreImage) -> Bytes
 
 pub fn encode_open_world_missing_slot_conflict_bundle(OpenWorldMissingSlotConflictBundle) -> Bytes
 
@@ -260,6 +264,33 @@ pub fn InventoryListingWireLimits::default() -> Self
 pub fn InventoryListingWireLimits::equal(Self, Self) -> Bool
 pub fn InventoryListingWireLimits::not_equal(Self, Self) -> Bool
 pub fn InventoryListingWireLimits::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct InventoryStoreImage {
+  signed_checkpoint : @checkpoint.SignedCheckpoint
+  attestations : Array[@attestation.SignedAttestation]
+  records : Array[@inventory.AssetRecord]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum InventoryStoreWireError {
+  InventoryStoreInputTooLarge(Int32, Int32)
+  InventoryStoreAttestationsTooMany(Int32, Int32)
+  InventoryStoreRecordsTooMany(Int32, Int32)
+  InventoryStoreUnsupportedVersion(Int32)
+  InventoryStoreNonCanonicalEncoding
+  InventoryStoreMalformedCbor
+  InventoryStoreCodecRefused(OpenWorldAuditWireError)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct InventoryStoreWireLimits {
+  max_image_bytes : Int32
+  max_text_bytes : Int32
+  max_attestations : Int32
+  max_records : Int32
+}
+pub fn InventoryStoreWireLimits::default() -> Self
 
 #derive(Eq, @debug.Debug)
 pub(all) struct OpenWorldAuditWireLimits {
