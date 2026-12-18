@@ -142,7 +142,18 @@ history each witness lacks, collects cosignatures, and stores a certificate
 only when MoonBit counts `n - f` approvals from an `n > 3f` roster that comes
 from local configuration. Two `n - f` quorums share more than `f` members, so
 with at most `f` faulty witnesses two heads of one epoch cannot both be
-certified.
+certified. This holds only among clients that use the same trusted roster and
+`max_faults` for the log; clients with disjoint rosters can each certify a
+different fork.
+
+A witness key is safe only while it is used with one durable chain that is
+never rolled back. Running the same key on two independent stores, or
+resuming it on a fresh or restored-from-backup database, lets it approve a
+second head of an epoch it already approved, and the witness then counts
+against `f`. An external signer credential does not prevent this by itself;
+the deployment must bind each witness key to one continuous store, or retire
+the key when that continuity is lost. Roster keys must be lowercase hex, since
+the verifier accepts either case for one key.
 [experimental-anchor-witness-signer.ts](./src/experimental-anchor-witness-signer.ts)
 holds a raw experimental Ed25519 seed and is for tests only; a deployed
 witness needs an external signer credential.

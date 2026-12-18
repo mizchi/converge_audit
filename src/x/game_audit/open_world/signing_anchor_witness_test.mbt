@@ -222,3 +222,14 @@ test "a roster that cannot tolerate the configured faults is refused" {
     AnchorHeadWitnessPolicyInvalid,
   )
 }
+
+///|
+test "a max_faults large enough to overflow 3f is refused instead of lowering the quorum" {
+  let fixture = anchor_witness_fixture()
+  for max_faults in [0x2AAAAAAB, 0x40000000, 0x7FFFFFFF] {
+    assert_eq(
+      witness_result(fixture, fixture.head, [], max_faults~),
+      AnchorHeadWitnessPolicyInvalid,
+    )
+  }
+}

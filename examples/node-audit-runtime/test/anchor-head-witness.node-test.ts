@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
+import { connect } from "node:net";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 
@@ -224,6 +225,8 @@ test("the cosign endpoint refuses oversized, malformed and over-long requests", 
     };
     assert.equal(await post("x".repeat(configuration.max_response_bytes + 1)), 413);
     assert.equal(await post("not json"), 400);
+    assert.equal(await post("null"), 400);
+    assert.equal(await post("[]"), 400);
     assert.equal(await post(JSON.stringify({ envelopes: [] })), 400);
     const long = chain(configuration.max_page_items + 1).map((next) => next.envelope_hex);
     assert.equal(await post(JSON.stringify({ envelopes: long })), 400);
@@ -236,5 +239,56 @@ test("the cosign endpoint refuses oversized, malformed and over-long requests", 
       assert.equal(response.status, 404);
       await response.body?.cancel();
     });
+  });
+});
+
+/** Send raw bytes and resolve with whatever the server answers before closing. */
+function rawExchange(url: string, request: string, waitMs: number): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const socket = connect(Number(new URL(url).port), "127.0.0.1", () => socket.write(request));
+    let received = "";
+    const timer = setTimeout(() => {
+      socket.destroy();
+      resolve(`TIMEOUT:${received}`);
+    }, waitMs);
+    socket.on("data", (chunk) => {
+      received += chunk.toString();
+    });
+    socket.on("close", () => {
+      clearTimeout(timer);
+      resolve(received);
+    });
+    socket.on("error", reject);
+  });
+}
+
+test("the cosign endpoint does not wait for a body it will refuse or that never arrives", async () => {
+  await withReplicas(["w1"], async ([w1]) => {
+    // A declared length over the limit is refused before any body is read.
+    const declared = await rawExchange(
+      w1!.url,
+      "POST /anchor-gossip/v1/cosign HTTP/1.1\r\nHost: w\r\nContent-Length: 100000000\r\n\r\n",
+      1_000,
+    );
+    assert.match(declared, /^HTTP\/1\.1 413/);
+    // A body that stalls is cut off after request_timeout_ms.
+    const stalled = await rawExchange(
+      w1!.url,
+      "POST /anchor-gossip/v1/cosign HTTP/1.1\r\nHost: w\r\nContent-Length: 10\r\n\r\n{",
+      configuration.request_timeout_ms + 2_000,
+    );
+    assert.doesNotMatch(stalled, /^TIMEOUT/);
+  });
+});
+
+test("a fractional or negative max_faults is refused before any witness is asked", async () => {
+  await withReplicas(["a", "w1", "w2", "w3", "w4"], async ([a, ...witnesses]) => {
+    for (const next of chain(1)) await a!.gossip.submit(next.envelope_hex);
+    const members = (await roster(witnesses)).members;
+    for (const max_faults of [1.5, -1, Number.NaN]) {
+      const result = await a!.gossip.certifyHead(peers(...witnesses), { members, max_faults });
+      assert.equal(result.decision, "policy_invalid", String(max_faults));
+    }
+    assert.equal(witnesses[0]!.store.head(), undefined);
   });
 });

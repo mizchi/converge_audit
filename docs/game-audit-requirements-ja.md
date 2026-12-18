@@ -317,6 +317,8 @@ envelopeの認証とheadの分類はMoonBitで行い、1ページを1 transactio
 残ることは`Tested locally`（`AUD-OPS-006`）。witnessを兼ねるreplicaは自分のchainがそのepochに持つdigestにだけcosignし、clientは`n > 3f`のrosterから
 `n - f`のcosignを得たheadだけを証明書として保存する。authorityの二重署名でwitnessが分かれた場合と、
 faultyなwitnessが両方に署名した場合でも、同じepochの2つのheadが両方証明されないことを`Tested locally`。
+この保証は、clientが同じlogに対して同じrosterと`f`を使う場合に限る。witness鍵は1本の永続chainとだけ使い、
+別のstoreや巻き戻したDBで再利用しない（再利用したwitnessはfaultyとして`f`に数える）。
 peer発見と、監査済みのwitness署名credentialは未実装。
 東京clientから全modeの`apac-ne`、PvPの`wnam`/`weur` hintを各20 run測り、単一egressのrate-limit
 回復後に並列3/4 quorumとsealが100/100成立した。
