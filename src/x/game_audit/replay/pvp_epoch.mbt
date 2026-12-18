@@ -233,25 +233,14 @@ pub fn pvp_epoch_game_manifest(
   objective_rule~ : PvpObjectiveRule? = None,
   projectile_rule~ : PvpProjectileRule? = None,
   initial_projectiles~ : Array[PvpProjectileState] = [],
+  visibility_rule~ : PvpVisibilityRule? = None,
 ) -> @bft.Digest {
   let buffer = StringBuilder()
-  // v1 and v2 manifests keep their exact bytes so existing checkpoints still
-  // verify; only a projectile rule moves the kernel to v3.
-  let extended_rules = attack_cooldown_ticks > 0 ||
-    objective_rule is Some(_) ||
-    projectile_rule is Some(_)
-  append_field(
-    buffer,
-    match projectile_rule {
-      Some(_) => "public-pvp-epoch-kernel-v3"
-      None =>
-        if extended_rules {
-          "public-pvp-epoch-kernel-v2"
-        } else {
-          "public-pvp-epoch-kernel-v1"
-        }
-    },
+  let version = pvp_rules_version(
+    attack_cooldown_ticks, objective_rule, projectile_rule, visibility_rule,
   )
+  let extended_rules = version >= 2
+  append_field(buffer, "public-pvp-epoch-kernel-v" + version.to_string())
   append_field(buffer, session_id)
   append_field(buffer, referee_key.0)
   append_field(buffer, config.match_id)
@@ -281,6 +270,7 @@ pub fn pvp_epoch_game_manifest(
     if projectile_rule is Some(_) {
       append_projectiles(buffer, canonical_projectiles(initial_projectiles))
     }
+    append_visibility_rule(buffer, visibility_rule)
   }
   let sorted_teams = teams.copy()
   sorted_teams.sort_by(fn(left, right) { right.team_id.compare(left.team_id) })
@@ -418,23 +408,14 @@ fn pvp_public_state_root(
   objective_rule : PvpObjectiveRule?,
   projectile_rule : PvpProjectileRule?,
   projectiles : Array[PvpProjectileState],
+  visibility_rule : PvpVisibilityRule?,
 ) -> @bft.Digest {
   let buffer = StringBuilder()
-  let extended_rules = attack_cooldown_ticks > 0 ||
-    objective_rule is Some(_) ||
-    projectile_rule is Some(_)
-  append_field(
-    buffer,
-    match projectile_rule {
-      Some(_) => "public-pvp-epoch-state-v3"
-      None =>
-        if extended_rules {
-          "public-pvp-epoch-state-v2"
-        } else {
-          "public-pvp-epoch-state-v1"
-        }
-    },
+  let version = pvp_rules_version(
+    attack_cooldown_ticks, objective_rule, projectile_rule, visibility_rule,
   )
+  let extended_rules = version >= 2
+  append_field(buffer, "public-pvp-epoch-state-v" + version.to_string())
   append_field(buffer, session_id)
   append_field(buffer, config.match_id)
   append_int_field(buffer, config.epoch)
@@ -484,6 +465,7 @@ fn pvp_public_state_root(
     if projectile_rule is Some(_) {
       append_projectiles(buffer, canonical_projectiles(projectiles))
     }
+    append_visibility_rule(buffer, visibility_rule)
   }
   hasher.hash_string(buffer.to_string())
 }
@@ -494,7 +476,13 @@ fn pvp_extended_rules_valid(
   attack_cooldown_ticks : Int32,
   objective_rule : PvpObjectiveRule?,
   projectile_rule : PvpProjectileRule?,
+  visibility_rule : PvpVisibilityRule?,
 ) -> Bool {
+  match visibility_rule {
+    Some(rule) if rule.vision_radius < 0 ||
+      rule.vision_radius > max_pvp_coordinate => return false
+    _ => ()
+  }
   if attack_cooldown_ticks < 0 || attack_cooldown_ticks > config.ticks_per_epoch {
     return false
   }
@@ -585,6 +573,7 @@ pub fn prepare_pvp_epoch(
   objective_rule~ : PvpObjectiveRule? = None,
   projectile_rule~ : PvpProjectileRule? = None,
   initial_projectiles~ : Array[PvpProjectileState] = [],
+  visibility_rule~ : PvpVisibilityRule? = None,
 ) -> PvpEpochCandidateResult {
   if session_id == "" ||
     session_id.length() > max_pvp_text_length ||
@@ -592,7 +581,7 @@ pub fn prepare_pvp_epoch(
     referee_key.0.length() > max_pvp_text_length ||
     !pvp_config_valid(config) ||
     !pvp_extended_rules_valid(
-      config, attack_cooldown_ticks, objective_rule, projectile_rule,
+      config, attack_cooldown_ticks, objective_rule, projectile_rule, visibility_rule,
     ) {
     return PvpCandidateRefused(InvalidEpochConfiguration)
   }
@@ -665,6 +654,7 @@ pub fn prepare_pvp_epoch(
     objective_rule~,
     projectile_rule~,
     initial_projectiles~,
+    visibility_rule~,
   )
   if game_manifest.0 == "" {
     return PvpCandidateRefused(EmptyGameManifest)
@@ -740,6 +730,14 @@ pub fn prepare_pvp_epoch(
         }
       }
     }
+    // Vision uses the start-of-tick state: that is what the client could see
+    // when it chose the target, before this tick's simultaneous movement.
+    let start_positions : Map[String, Int32] = Map([])
+    for player in sorted_players {
+      start_positions[player.player_id] = positions
+        .get(player.player_id)
+        .unwrap_or(player.initial_x)
+    }
     // Movement is simultaneous: every accepted destination is derived from
     // the state at the beginning of this tick.
     for player in sorted_players {
@@ -768,6 +766,19 @@ pub fn prepare_pvp_epoch(
               )
               if !cooldown_ready {
                 cooldown_violators[player.player_id] = true
+                continue
+              }
+              // An unseen target is dropped without consuming the cooldown and
+              // without a violation: a lagging client may still aim at an enemy
+              // that just left its team's vision.
+              if !pvp_team_sees_target(
+                  visibility_rule,
+                  sorted_players,
+                  start_positions,
+                  hit_points,
+                  player.team_id,
+                  target_id,
+                ) {
                 continue
               }
               last_attack_ticks[player.player_id] = tick
@@ -949,6 +960,7 @@ pub fn prepare_pvp_epoch(
   let public_state_root = pvp_public_state_root(
     hasher, session_id, config, player_states, team_states, equivocator_ids, cooldown_violator_ids,
     accepted_commands, attack_cooldown_ticks, objective_rule, projectile_rule, projectiles,
+    visibility_rule,
   )
   let asset_delta_root = pvp_no_asset_delta_root(hasher, session_id, config)
   PvpCandidateReady(PvpEpochCandidate::{
@@ -1186,4 +1198,65 @@ fn pvp_initial_projectiles_valid(
     seen[key] = true
   }
   true
+}
+
+///|
+/// Rule-set version for the manifest and state labels. Each step keeps the
+/// earlier versions' bytes unchanged so their checkpoints still verify.
+fn pvp_rules_version(
+  attack_cooldown_ticks : Int32,
+  objective_rule : PvpObjectiveRule?,
+  projectile_rule : PvpProjectileRule?,
+  visibility_rule : PvpVisibilityRule?,
+) -> Int32 {
+  if visibility_rule is Some(_) {
+    4
+  } else if projectile_rule is Some(_) {
+    3
+  } else if attack_cooldown_ticks > 0 || objective_rule is Some(_) {
+    2
+  } else {
+    1
+  }
+}
+
+///|
+fn append_visibility_rule(
+  buffer : StringBuilder,
+  rule : PvpVisibilityRule?,
+) -> Unit {
+  match rule {
+    None => ()
+    Some(rule) => {
+      append_field(buffer, "visibility")
+      append_int_field(buffer, rule.vision_radius)
+    }
+  }
+}
+
+///|
+fn pvp_team_sees_target(
+  visibility_rule : PvpVisibilityRule?,
+  sorted_players : Array[PvpPlayer],
+  start_positions : Map[String, Int32],
+  hit_points : Map[String, Int32],
+  team_id : String,
+  target_id : String,
+) -> Bool {
+  let rule = match visibility_rule {
+    None => return true
+    Some(rule) => rule
+  }
+  let target_x = start_positions.get(target_id).unwrap_or(0)
+  sorted_players
+  .iter()
+  .any(fn(viewer) {
+    @audit.pvp_target_visible(
+      viewer_x=start_positions.get(viewer.player_id).unwrap_or(0),
+      target_x~,
+      vision_radius=rule.vision_radius,
+      viewer_alive=hit_points.get(viewer.player_id).unwrap_or(0) > 0,
+      viewer_is_ally=viewer.team_id == team_id,
+    )
+  })
 }

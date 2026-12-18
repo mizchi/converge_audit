@@ -183,3 +183,13 @@ pub(all) struct PvpProjectileState {
   direction : Int32
   remaining_ticks : Int32
 }
+
+///|
+/// Optional team-vision rule. An attack counts only when a living ally of the
+/// attacker was within `vision_radius` of the target at the start of the
+/// tick, so information the referee would have filtered out cannot be turned
+/// into damage or score.
+#derive(Eq, Debug)
+pub(all) struct PvpVisibilityRule {
+  vision_radius : Int32
+}

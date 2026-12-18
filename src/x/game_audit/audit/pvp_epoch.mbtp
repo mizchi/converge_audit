@@ -355,3 +355,82 @@ pub lemma projectile_never_hits_ally(
   proof_ensure: hit == false,
 } {
 }
+
+///|
+predicate pvp_within_vision(
+  viewer_x : Int,
+  target_x : Int,
+  vision_radius : Int,
+) {
+  if viewer_x <= target_x {
+    target_x - viewer_x <= vision_radius
+  } else {
+    viewer_x - target_x <= vision_radius
+  }
+}
+
+///|
+predicate pvp_target_visible_post(
+  viewer_x : Int,
+  target_x : Int,
+  vision_radius : Int,
+  viewer_alive : Bool,
+  viewer_is_ally : Bool,
+  result : Bool,
+) {
+  if viewer_alive &&
+    viewer_is_ally &&
+    vision_radius >= 0 &&
+    pvp_within_vision(viewer_x, target_x, vision_radius) {
+    result == true
+  } else {
+    result == false
+  }
+}
+
+///|
+pub lemma visible_target_requires_living_ally_in_radius(
+  viewer_x : Int,
+  target_x : Int,
+  vision_radius : Int,
+  viewer_alive : Bool,
+  viewer_is_ally : Bool,
+) where {
+  proof_require: pvp_target_visible_post(
+    viewer_x, target_x, vision_radius, viewer_alive, viewer_is_ally, true,
+  ),
+  proof_ensure: viewer_alive == true,
+  proof_ensure: viewer_is_ally == true,
+  proof_ensure: pvp_within_vision(viewer_x, target_x, vision_radius),
+} {
+}
+
+///|
+pub lemma defeated_viewer_grants_no_vision(
+  viewer_x : Int,
+  target_x : Int,
+  vision_radius : Int,
+  viewer_is_ally : Bool,
+  visible : Bool,
+) where {
+  proof_require: pvp_target_visible_post(
+    viewer_x, target_x, vision_radius, false, viewer_is_ally, visible,
+  ),
+  proof_ensure: visible == false,
+} {
+}
+
+///|
+pub lemma enemy_viewer_grants_no_vision(
+  viewer_x : Int,
+  target_x : Int,
+  vision_radius : Int,
+  viewer_alive : Bool,
+  visible : Bool,
+) where {
+  proof_require: pvp_target_visible_post(
+    viewer_x, target_x, vision_radius, viewer_alive, false, visible,
+  ),
+  proof_ensure: visible == false,
+} {
+}
