@@ -163,6 +163,7 @@ fn pvp_checkpoint(
   public_state_root? : @bft.Digest,
   epoch~ : Int32 = 1,
   previous_checkpoint~ : @bft.Digest = @bft.Digest("genesis"),
+  hidden_state? : @bft.Digest?,
 ) -> @checkpoint.VerifiedCheckpoint raise Error {
   let hasher = @bft.FnvHasher::new()
   let referee = @bft.MockSigner::new("referee")
@@ -176,7 +177,10 @@ fn pvp_checkpoint(
       candidate.public_state_root(),
     ),
     asset_delta_root: candidate.asset_delta_root(),
-    hidden_state_commitment: None,
+    hidden_state_commitment: match hidden_state {
+      Some(value) => value
+      None => candidate.sealed_state_commitment()
+    },
   })
   match
     @checkpoint.open_checkpoint(
@@ -1001,4 +1005,200 @@ test "PvP vision uses the start-of-tick positions the client could see" {
     finalized_bob_hp(prepare_visibility_pvp(transcript, vision_radius=1)),
     10,
   )
+}
+
+///|
+fn sealing_rule() -> @replay.PvpSealingRule {
+  { reveal_delay_epochs: 2, }
+}
+
+///|
+fn prepare_sealed_pvp(
+  transcript : Array[@replay.PvpCommandEvidence],
+  seal_nonce~ : String = "nonce-1",
+  sealing_rule~ : @replay.PvpSealingRule? = Some(sealing_rule()),
+  config~ : @replay.PvpEpochConfig = pvp_config(),
+  players~ : Array[@replay.PvpPlayer] = pvp_players(),
+  initial_seal~ : @replay.PvpInitialSeal? = None,
+) -> @replay.PvpEpochCandidateResult {
+  @replay.prepare_pvp_epoch(
+    @bft.FnvHasher::new(),
+    session_id="pvp-session",
+    referee_key=@bft.PublicKey("referee"),
+    config~,
+    teams=pvp_teams(),
+    players~,
+    transcript~,
+    witnesses=pvp_witnesses(),
+    max_faults=1,
+    sealing_rule~,
+    seal_nonce~,
+    initial_seal~,
+  )
+}
+
+///|
+fn bob_steps_to(x : Int32) -> Array[@replay.PvpCommandEvidence] raise Error {
+  pvp_transcript([
+    { player_id: "bob", counter: 0, tick: 0, to_x: x, target_id: None, },
+  ])
+}
+
+///|
+fn ready(
+  result : @replay.PvpEpochCandidateResult,
+) -> @replay.PvpEpochCandidate raise Error {
+  match result {
+    PvpCandidateReady(candidate) => candidate
+    PvpCandidateRefused(_) => fail("expected a ready PvP candidate")
+  }
+}
+
+///|
+test "sealed PvP public state does not depend on hidden positions" {
+  let to_four = ready(prepare_sealed_pvp(bob_steps_to(4)))
+  let to_five = ready(prepare_sealed_pvp(bob_steps_to(5)))
+  assert_eq(to_four.public_state_root(), to_five.public_state_root())
+  assert_true(
+    to_four.sealed_state_commitment() != to_five.sealed_state_commitment(),
+  )
+  // The same epochs without sealing publish the positions.
+  let open_four = ready(
+    prepare_sealed_pvp(bob_steps_to(4), sealing_rule=None, seal_nonce=""),
+  )
+  let open_five = ready(
+    prepare_sealed_pvp(bob_steps_to(5), sealing_rule=None, seal_nonce=""),
+  )
+  assert_true(open_four.public_state_root() != open_five.public_state_root())
+  assert_eq(open_four.sealed_state_commitment(), None)
+}
+
+///|
+test "sealed PvP commitment is salted by the referee nonce" {
+  let first = ready(prepare_sealed_pvp(bob_steps_to(4), seal_nonce="nonce-1"))
+  let second = ready(prepare_sealed_pvp(bob_steps_to(4), seal_nonce="nonce-2"))
+  assert_eq(first.public_state_root(), second.public_state_root())
+  assert_true(
+    first.sealed_state_commitment() != second.sealed_state_commitment(),
+  )
+}
+
+///|
+test "sealed PvP checkpoint must commit the exact sealed state" {
+  let candidate = ready(prepare_sealed_pvp(bob_steps_to(4)))
+  for forged in [None, Some(@bft.Digest("forged"))] {
+    match
+      @replay.finalize_pvp_epoch(
+        candidate,
+        pvp_checkpoint(candidate, hidden_state=forged),
+      ) {
+      PvpFinalizeRefused(CheckpointHiddenStateMismatch) => ()
+      _ => fail("sealed epoch finalized without its exact commitment")
+    }
+  }
+  match @replay.finalize_pvp_epoch(candidate, pvp_checkpoint(candidate)) {
+    PvpEpochFinalized(resolution) => {
+      assert_eq(
+        resolution.sealed_state_commitment(),
+        candidate.sealed_state_commitment(),
+      )
+      // Epoch 1 with a two-epoch delay is revealed from epoch 3.
+      assert_eq(resolution.reveal_epoch(), Some(3))
+      assert_false(resolution.reveal_allowed(current_epoch=2))
+      assert_true(resolution.reveal_allowed(current_epoch=3))
+    }
+    _ => fail("sealed epoch did not finalize")
+  }
+}
+
+///|
+fn sealed_epoch_one() -> @replay.PvpEpochResolution raise Error {
+  let candidate = ready(prepare_sealed_pvp(bob_steps_to(4)))
+  match @replay.finalize_pvp_epoch(candidate, pvp_checkpoint(candidate)) {
+    PvpEpochFinalized(resolution) => resolution
+    _ => fail("sealed epoch one did not finalize")
+  }
+}
+
+///|
+fn prepare_sealed_epoch_two(
+  first : @replay.PvpEpochResolution,
+  initial_seal~ : @replay.PvpInitialSeal?,
+  bob_x_offset~ : Int32 = 0,
+) -> @replay.PvpEpochCandidateResult {
+  let players = pvp_players().map(fn(player) {
+    let state = first
+      .player_states()
+      .filter(fn(state) { state.player_id == player.player_id })[0]
+    let offset = if player.player_id == "bob" { bob_x_offset } else { 0 }
+    { ..player, initial_x: state.position_x + offset, initial_hp: state.hp, }
+  })
+  prepare_sealed_pvp(
+    [],
+    seal_nonce="nonce-2",
+    config={
+      ..pvp_config(),
+      epoch: 2,
+      previous_checkpoint: first.replay_match().checkpoint_digest(),
+    },
+    players~,
+    initial_seal~,
+  )
+}
+
+///|
+test "next sealed epoch starts only from the committed sealed state" {
+  let first = sealed_epoch_one()
+  let seal = @replay.PvpInitialSeal::{
+    nonce: "nonce-1",
+    commitment: first.sealed_state_commitment().unwrap(),
+  }
+  let honest = ready(prepare_sealed_epoch_two(first, initial_seal=Some(seal)))
+  // Moving bob's hidden start, or opening with the wrong nonce, is refused.
+  for
+    result in [
+      prepare_sealed_epoch_two(first, initial_seal=Some(seal), bob_x_offset=1),
+      prepare_sealed_epoch_two(
+        first,
+        initial_seal=Some({ ..seal, nonce: "nonce-x", }),
+      ),
+    ] {
+    match result {
+      PvpCandidateRefused(InitialSealMismatch) => ()
+      _ => fail("tampered sealed start was accepted")
+    }
+  }
+  // The manifest binds the commitment instead of the plain start positions.
+  let other_seal = { ..seal, commitment: @bft.Digest("other"), }
+  match prepare_sealed_epoch_two(first, initial_seal=Some(other_seal)) {
+    PvpCandidateRefused(InitialSealMismatch) => ()
+    _ => fail("foreign sealed commitment was accepted")
+  }
+  assert_true(honest.sealed_state_commitment() is Some(_))
+}
+
+///|
+test "sealed PvP inputs fail closed" {
+  match prepare_sealed_pvp([], sealing_rule=Some({ reveal_delay_epochs: 0, })) {
+    PvpCandidateRefused(InvalidEpochConfiguration) => ()
+    _ => fail("zero reveal delay was accepted")
+  }
+  match prepare_sealed_pvp([], seal_nonce="") {
+    PvpCandidateRefused(InvalidSealing) => ()
+    _ => fail("empty seal nonce was accepted")
+  }
+  match
+    prepare_sealed_pvp(
+      [],
+      sealing_rule=None,
+      seal_nonce="",
+      initial_seal=Some({ nonce: "nonce-1", commitment: @bft.Digest("x"), }),
+    ) {
+    PvpCandidateRefused(InvalidSealing) => ()
+    _ => fail("initial seal without a sealing rule was accepted")
+  }
+  match prepare_sealed_pvp([], sealing_rule=None, seal_nonce="nonce-1") {
+    PvpCandidateRefused(InvalidSealing) => ()
+    _ => fail("seal nonce without a sealing rule was accepted")
+  }
 }

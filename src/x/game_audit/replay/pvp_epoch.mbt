@@ -234,10 +234,12 @@ pub fn pvp_epoch_game_manifest(
   projectile_rule~ : PvpProjectileRule? = None,
   initial_projectiles~ : Array[PvpProjectileState] = [],
   visibility_rule~ : PvpVisibilityRule? = None,
+  sealing_rule~ : PvpSealingRule? = None,
+  initial_seal~ : PvpInitialSeal? = None,
 ) -> @bft.Digest {
   let buffer = StringBuilder()
   let version = pvp_rules_version(
-    attack_cooldown_ticks, objective_rule, projectile_rule, visibility_rule,
+    attack_cooldown_ticks, objective_rule, projectile_rule, visibility_rule, sealing_rule,
   )
   let extended_rules = version >= 2
   append_field(buffer, "public-pvp-epoch-kernel-v" + version.to_string())
@@ -267,10 +269,12 @@ pub fn pvp_epoch_game_manifest(
       }
     }
     append_projectile_rule(buffer, projectile_rule)
-    if projectile_rule is Some(_) {
+    // A sealed start binds the previous commitment, never the plain state.
+    if projectile_rule is Some(_) && initial_seal is None {
       append_projectiles(buffer, canonical_projectiles(initial_projectiles))
     }
     append_visibility_rule(buffer, visibility_rule)
+    append_sealing_rule(buffer, sealing_rule, initial_seal)
   }
   let sorted_teams = teams.copy()
   sorted_teams.sort_by(fn(left, right) { right.team_id.compare(left.team_id) })
@@ -288,7 +292,9 @@ pub fn pvp_epoch_game_manifest(
     append_field(buffer, player.player_id)
     append_field(buffer, player.public_key.0)
     append_field(buffer, player.team_id)
-    append_int_field(buffer, player.initial_x)
+    if initial_seal is None {
+      append_int_field(buffer, player.initial_x)
+    }
     append_int_field(buffer, player.initial_hp)
   }
   hasher.hash_string(buffer.to_string())
@@ -409,10 +415,11 @@ fn pvp_public_state_root(
   projectile_rule : PvpProjectileRule?,
   projectiles : Array[PvpProjectileState],
   visibility_rule : PvpVisibilityRule?,
+  sealing_rule : PvpSealingRule?,
 ) -> @bft.Digest {
   let buffer = StringBuilder()
   let version = pvp_rules_version(
-    attack_cooldown_ticks, objective_rule, projectile_rule, visibility_rule,
+    attack_cooldown_ticks, objective_rule, projectile_rule, visibility_rule, sealing_rule,
   )
   let extended_rules = version >= 2
   append_field(buffer, "public-pvp-epoch-state-v" + version.to_string())
@@ -428,7 +435,9 @@ fn pvp_public_state_root(
   for player in sorted_players {
     append_field(buffer, player.player_id)
     append_field(buffer, player.team_id)
-    append_int_field(buffer, player.position_x)
+    if sealing_rule is None {
+      append_int_field(buffer, player.position_x)
+    }
     append_int_field(buffer, player.hp)
   }
   let sorted_teams = team_states.copy()
@@ -462,10 +471,11 @@ fn pvp_public_state_root(
       }
     }
     append_projectile_rule(buffer, projectile_rule)
-    if projectile_rule is Some(_) {
+    if projectile_rule is Some(_) && sealing_rule is None {
       append_projectiles(buffer, canonical_projectiles(projectiles))
     }
     append_visibility_rule(buffer, visibility_rule)
+    append_sealing_rule(buffer, sealing_rule, None)
   }
   hasher.hash_string(buffer.to_string())
 }
@@ -477,7 +487,13 @@ fn pvp_extended_rules_valid(
   objective_rule : PvpObjectiveRule?,
   projectile_rule : PvpProjectileRule?,
   visibility_rule : PvpVisibilityRule?,
+  sealing_rule : PvpSealingRule?,
 ) -> Bool {
+  match sealing_rule {
+    Some(rule) if rule.reveal_delay_epochs < 1 ||
+      rule.reveal_delay_epochs > max_pvp_reveal_delay_epochs => return false
+    _ => ()
+  }
   match visibility_rule {
     Some(rule) if rule.vision_radius < 0 ||
       rule.vision_radius > max_pvp_coordinate => return false
@@ -574,6 +590,9 @@ pub fn prepare_pvp_epoch(
   projectile_rule~ : PvpProjectileRule? = None,
   initial_projectiles~ : Array[PvpProjectileState] = [],
   visibility_rule~ : PvpVisibilityRule? = None,
+  sealing_rule~ : PvpSealingRule? = None,
+  seal_nonce~ : String = "",
+  initial_seal~ : PvpInitialSeal? = None,
 ) -> PvpEpochCandidateResult {
   if session_id == "" ||
     session_id.length() > max_pvp_text_length ||
@@ -582,8 +601,12 @@ pub fn prepare_pvp_epoch(
     !pvp_config_valid(config) ||
     !pvp_extended_rules_valid(
       config, attack_cooldown_ticks, objective_rule, projectile_rule, visibility_rule,
+      sealing_rule,
     ) {
     return PvpCandidateRefused(InvalidEpochConfiguration)
+  }
+  if !pvp_sealing_inputs_valid(config, sealing_rule, seal_nonce, initial_seal) {
+    return PvpCandidateRefused(InvalidSealing)
   }
   let teams_by_id = match pvp_team_map(teams) {
     Some(value) => value
@@ -600,6 +623,22 @@ pub fn prepare_pvp_epoch(
       config, players_by_id, projectile_rule, initial_projectiles,
     ) {
     return PvpCandidateRefused(InvalidInitialProjectiles)
+  }
+  match initial_seal {
+    None => ()
+    Some(seal) =>
+      if pvp_sealed_state_commitment(
+          hasher,
+          session_id,
+          config.match_id,
+          config.epoch - 1,
+          players.map(fn(player) { (player.player_id, player.initial_x) }),
+          initial_projectiles,
+          seal.nonce,
+        ) !=
+        seal.commitment {
+        return PvpCandidateRefused(InitialSealMismatch)
+      }
   }
   if transcript.length() > max_pvp_commands {
     return PvpCandidateRefused(TooManyCommands)
@@ -655,6 +694,8 @@ pub fn prepare_pvp_epoch(
     projectile_rule~,
     initial_projectiles~,
     visibility_rule~,
+    sealing_rule~,
+    initial_seal~,
   )
   if game_manifest.0 == "" {
     return PvpCandidateRefused(EmptyGameManifest)
@@ -960,8 +1001,23 @@ pub fn prepare_pvp_epoch(
   let public_state_root = pvp_public_state_root(
     hasher, session_id, config, player_states, team_states, equivocator_ids, cooldown_violator_ids,
     accepted_commands, attack_cooldown_ticks, objective_rule, projectile_rule, projectiles,
-    visibility_rule,
+    visibility_rule, sealing_rule,
   )
+  let sealed_commitment = match sealing_rule {
+    None => None
+    Some(_) =>
+      Some(
+        pvp_sealed_state_commitment(
+          hasher,
+          session_id,
+          config.match_id,
+          config.epoch,
+          player_states.map(fn(state) { (state.player_id, state.position_x) }),
+          projectiles,
+          seal_nonce,
+        ),
+      )
+  }
   let asset_delta_root = pvp_no_asset_delta_root(hasher, session_id, config)
   PvpCandidateReady(PvpEpochCandidate::{
     session: session_id,
@@ -977,6 +1033,8 @@ pub fn prepare_pvp_epoch(
     equivocators: equivocator_ids,
     cooldown_violators: cooldown_violator_ids,
     projectiles: canonical_projectiles(projectiles),
+    sealing_rule,
+    sealed_commitment,
     accepted_commands,
   })
 }
@@ -1044,8 +1102,15 @@ pub fn finalize_pvp_epoch(
   if committed.asset_delta_root != candidate.asset_delta_root {
     return PvpFinalizeRefused(CheckpointAssetDeltaRootMismatch)
   }
-  if committed.hidden_state_commitment is Some(_) {
-    return PvpFinalizeRefused(CheckpointHiddenStatePresent)
+  match candidate.sealed_commitment {
+    Some(_) =>
+      if committed.hidden_state_commitment != candidate.sealed_commitment {
+        return PvpFinalizeRefused(CheckpointHiddenStateMismatch)
+      }
+    None =>
+      if committed.hidden_state_commitment is Some(_) {
+        return PvpFinalizeRefused(CheckpointHiddenStatePresent)
+      }
   }
   PvpEpochFinalized(PvpEpochResolution::{
     candidate,
@@ -1208,8 +1273,11 @@ fn pvp_rules_version(
   objective_rule : PvpObjectiveRule?,
   projectile_rule : PvpProjectileRule?,
   visibility_rule : PvpVisibilityRule?,
+  sealing_rule : PvpSealingRule?,
 ) -> Int32 {
-  if visibility_rule is Some(_) {
+  if sealing_rule is Some(_) {
+    5
+  } else if visibility_rule is Some(_) {
     4
   } else if projectile_rule is Some(_) {
     3
@@ -1259,4 +1327,128 @@ fn pvp_team_sees_target(
       viewer_is_ally=viewer.team_id == team_id,
     )
   })
+}
+
+///|
+let max_pvp_reveal_delay_epochs : Int32 = 1000000
+
+///|
+/// A nonce exists exactly when sealing is on, and a sealed start needs a
+/// previous epoch to have sealed it.
+fn pvp_sealing_inputs_valid(
+  config : PvpEpochConfig,
+  sealing_rule : PvpSealingRule?,
+  seal_nonce : String,
+  initial_seal : PvpInitialSeal?,
+) -> Bool {
+  match sealing_rule {
+    None => seal_nonce == "" && initial_seal is None
+    Some(_) => {
+      if seal_nonce == "" || seal_nonce.length() > max_pvp_text_length {
+        return false
+      }
+      match initial_seal {
+        None => true
+        Some(seal) =>
+          config.epoch >= 1 &&
+          seal.nonce != "" &&
+          seal.nonce.length() <= max_pvp_text_length &&
+          seal.commitment.0 != ""
+      }
+    }
+  }
+}
+
+///|
+fn append_sealing_rule(
+  buffer : StringBuilder,
+  rule : PvpSealingRule?,
+  initial_seal : PvpInitialSeal?,
+) -> Unit {
+  match rule {
+    None => ()
+    Some(rule) => {
+      append_field(buffer, "sealed")
+      append_int_field(buffer, rule.reveal_delay_epochs)
+      // The nonce stays secret until reveal; only the commitment is bound.
+      match initial_seal {
+        None => append_field(buffer, "public-start")
+        Some(seal) => {
+          append_field(buffer, "sealed-start")
+          append_field(buffer, seal.commitment.0)
+        }
+      }
+    }
+  }
+}
+
+///|
+/// Salted commitment to the hidden part of the state at the end of `epoch`.
+/// Positions take few values on a small arena, so without the nonce anyone
+/// holding the digest could recover them by enumeration.
+fn pvp_sealed_state_commitment(
+  hasher : &@bft.Hasher,
+  session_id : String,
+  match_id : String,
+  epoch : Int32,
+  positions : Array[(String, Int32)],
+  projectiles : Array[PvpProjectileState],
+  nonce : String,
+) -> @bft.Digest {
+  let buffer = StringBuilder()
+  append_field(buffer, "pvp-sealed-state-v1")
+  append_field(buffer, session_id)
+  append_field(buffer, match_id)
+  append_int_field(buffer, epoch)
+  append_field(buffer, nonce)
+  let sorted = positions.copy()
+  sorted.sort_by(fn(left, right) { left.0.compare(right.0) })
+  append_int_field(buffer, sorted.length())
+  for entry in sorted {
+    append_field(buffer, entry.0)
+    append_int_field(buffer, entry.1)
+  }
+  append_projectiles(buffer, canonical_projectiles(projectiles))
+  hasher.hash_string(buffer.to_string())
+}
+
+///|
+pub fn PvpEpochCandidate::sealed_state_commitment(
+  self : PvpEpochCandidate,
+) -> @bft.Digest? {
+  self.sealed_commitment
+}
+
+///|
+pub fn PvpEpochResolution::sealed_state_commitment(
+  self : PvpEpochResolution,
+) -> @bft.Digest? {
+  self.candidate.sealed_commitment
+}
+
+///|
+/// First epoch at which the sealed state may be published, or `None` when
+/// the epoch was not sealed and is public already.
+pub fn PvpEpochResolution::reveal_epoch(self : PvpEpochResolution) -> Int32? {
+  self.candidate.sealing_rule.map(fn(rule) {
+    self.candidate.config.epoch + rule.reveal_delay_epochs
+  })
+}
+
+///|
+/// Whether the sealed state may be published at `current_epoch`. An unsealed
+/// epoch has nothing hidden, so it is always publishable.
+pub fn PvpEpochResolution::reveal_allowed(
+  self : PvpEpochResolution,
+  current_epoch~ : Int32,
+) -> Bool {
+  match self.candidate.sealing_rule {
+    None => true
+    Some(rule) =>
+      @audit.pvp_sealed_reveal_allowed(
+        sealed_epoch=self.candidate.config.epoch,
+        current_epoch~,
+        reveal_delay_epochs=rule.reveal_delay_epochs,
+      )
+  }
 }
