@@ -129,7 +129,7 @@ manifest と public state は v5 になる。
 エポック e の sealed state は、エポック e+N（N は `reveal_delay_epochs`）から全員に公開してよい。
 判定は `@audit.pvp_sealed_reveal_allowed` に分離し、N が 1 以上であることと、進行中のエポックは
 公開できないことを proof で固定した。`PvpEpochResolution::reveal_epoch` と `reveal_allowed` で
-公開してよい時期を読める。witness による replay と不可逆な結果の確定は、公開後に行う前提である。
+公開してよい時期を読める。witness による replay と不可逆な結果の確定は、後述の session と worker で公開後にだけ行う。
 N を小さくすると隠す意味が薄れ、大きくすると報酬の保留が延びる。
 
 2 エポック目以降は、manifest に初期位置を平文で入れず、前のエポックの commitment を入れる。kernel は
@@ -155,9 +155,18 @@ sealing を含む bundle は `encode_sealed_pvp_replay_bundle_v2` だけが作�
 `audit_verify_pvp_replay_bundle_v2` を export し、reveal 前の拒否は `complete: false` の
 `sealed_state_not_revealed` として返す。worker の Durable Object は bundle の先頭で v1 と v2 を振り分け、
 v2 の検証には replay job の head epoch を `current_epoch` として渡す。reveal 前の job は拒否として記録する。
-head が reveal 時期に進んでから要求し直すと、idempotency key が変わるので別の job として検証される。peer へ
-transcript を配る gossip はまだない。event root は署名済み event の digest から作るので、署名鍵を持たない peer は digest から command
-の中身を総当たりできない、という前提を置いている。
+head が reveal 時期に進んでから要求し直すと、idempotency key が変わるので別の job として検証される。
+
+reveal 後の配布は worker DO が受け持つ。運営者が `POST sealed-releases` に sealed の v2 bundle を出すと、DO は
+head epoch を `current_epoch` として bundle を全部再生し、witness の `n-f` 証明書まで検証する。reveal 前なら
+409 で拒否し、sealed でない bundle は 422 で拒否する。通った bundle はエポックごとに 1 つだけ保存し、別の
+bundle が来たら衝突として拒否する。保存した bundle は WebSocket の全 peer に `pvp_sealed_release` として流す。
+あとから接続した peer は認可なしの `GET sealed-releases?epoch=N` で取れる。bundle に transcript、nonce、
+witness 署名が入っているので、受け取った peer は `audit_verify_pvp_replay_bundle_v2` で自分で検証できる。
+peer 同士の直接の中継は持たず、配布は DO を起点にする。
+
+event root は署名済み event の digest から作るので、署名鍵を持たない peer は digest から command の中身を
+総当たりできない、という前提を置いている。
 
 ## 計算量と resource bound
 
@@ -214,6 +223,7 @@ source fairnessや全地域SLAは未保証である。
 | sealed epochのwitness署名とtranscript公開はreveal時期より前に作れない | private release type + session regression | Tested |
 | sealed bundleはreleaseのnonceとtranscriptからだけencodeでき、中央再生はreveal時期前に拒否する | wire v2 + central replay regression | Tested |
 | worker DOはheadがreveal時期に達するまでsealed bundleをverifiedにしない | workerd Queue integration | Tested locally |
+| sealed releaseはreveal後だけ保存・配布し、WebSocketの全peerと公開GETへ同じbundleを出す | workerd integration | Tested locally |
 | 同じ transcript 集合の配送順で public state/root が変わらない | replay regression tests | Tested |
 | 同一 player/tick の異なる command は epoch 全体で無効 | replay regression tests | Tested |
 | replay 前に honest witness 署名を作れない | private capability + session tests | Tested boundary |
@@ -221,8 +231,8 @@ source fairnessや全地域SLAは未保証である。
 | bounded bundleの全event、checkpoint、witness署名を中央で再検証する | wire/central replay/real-crypto tests | Tested locally |
 | PvP Queue jobがreplayと`n-f` certificate後だけ`verified`になる | workerd Queue integration | Tested locally |
 | hidden information cheat を peer replay だけで防げる | 対象外 | Not guaranteed |
-| LoL/Splatoon の完全な物理・projectile・visibilityを検証する | cooldown/capture objective/fixed-step projectile、epoch間のprojectile持ち越し、team vision gate、位置のsealed stateと遅延revealのkernelは実装。reveal時期までのwitness拒否と公開用release型はsessionに、sealed epochを運ぶwire v2と中央再生はcentral replayに実装。worker DOはhead epochでreveal時期を判定。gossipは未実装 | Partially met |
+| LoL/Splatoon の完全な物理・projectile・visibilityを検証する | cooldown/capture objective/fixed-step projectile、epoch間のprojectile持ち越し、team vision gate、位置のsealed stateと遅延revealのkernelは実装。reveal時期までのwitness拒否と公開用release型はsessionに、sealed epochを運ぶwire v2と中央再生はcentral replayに実装。worker DOはhead epochでreveal時期を判定し、reveal後のbundleを全peerへ配布する。peer同士の直接中継は未実装 | Partially met |
 | remote peerからwitness署名を収集して失効を管理する | 公開pull、端末ローカル署名submit、durable collection、deadline、per-source rate limit、apac-ne/wnam/weur各20-run benchmark | Tested locally + remote E2E / push・端末retry・global fairnessはPending |
 
-次はsealed transcriptのgossipを入れ、remote witnessへのoutbound push/global fair queue、
+次はremote witnessへのoutbound push/global fair queue、
 appeal windowまでのtranscript保持、監査済み暗号backendを接続する。

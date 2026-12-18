@@ -155,7 +155,7 @@ prototypeのprotocol骨格は通ったが、production完成ではない。優�
    transfer case adapterは未実装。
 4. 汎用inventoryへMerkle lineage pruningを追加し、実装済みmulti-asset checkpointを
    player-local DBへ接続して、risk-adaptive sampling/Queue backpressureを追加する。
-5. PvE raidのwire/loot binding、PvP sealed transcriptのgossipなど実ゲームkernel。
+5. PvE raidのwire/loot binding、peer同士の直接中継など実ゲームkernel。
    phase分離boss HP/player attack/cooldown、確定済みraidのloot kernel、PvP cooldown/capture
    objective/fixed-step projectile/team vision gate/sealed stateの遅延revealのreferenceと、
    sealed epochを運ぶPvP wire v2の中央再生とworker DO経路は実装済み。

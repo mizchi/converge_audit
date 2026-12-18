@@ -16,6 +16,8 @@ pub fn audit_benchmark_make_inventory_lineage_proof_bundle(String, String, Strin
 
 pub fn audit_benchmark_make_inventory_listing_proof_bundle(String, String, String, String, Int32, String, String, String, String, Int32, String, Int32, Int32) -> String
 
+pub fn audit_benchmark_make_open_pvp_replay_bundle_v2(String, String, String) -> String
+
 pub fn audit_benchmark_make_open_world_missing_slot_conflict_bundle(String, String, String, String, String) -> String
 
 pub fn audit_benchmark_make_open_world_missing_slot_proof(Int32, Int32) -> String

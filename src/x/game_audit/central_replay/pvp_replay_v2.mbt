@@ -138,6 +138,7 @@ pub fn verify_pvp_replay_bundle_v2(
         player_states: resolution.player_states(),
         team_states: resolution.team_states(),
         equivocators: resolution.equivocator_ids(),
+        reveal_epoch: resolution.reveal_epoch(),
       })
     WitnessCheckpointMismatch => PvpReplayRefused(PvpWitnessCheckpointMismatch)
     WitnessRefereeMismatch => PvpReplayRefused(PvpWitnessRefereeMismatch)

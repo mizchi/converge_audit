@@ -202,7 +202,7 @@ overlap mechanicは`Pending`。
 
 状態: 公開状態epoch kernel、cooldown、単独capture objective、fixed-step projectile、team vision gate、
 sealed stateの遅延reveal時期、witness gateは`Proven + Tested`。epoch間のprojectile持ち越しとsealed stateの
-commitment照合は`Tested`。reveal時期前のwitness拒否と公開用release型は`Tested`。sealed epochを運ぶPvP wire v2と中央再生は`Tested`。worker DOのhead epochによるreveal判定は`Tested locally`。peerへのgossipは`Pending`。
+commitment照合は`Tested`。reveal時期前のwitness拒否と公開用release型は`Tested`。sealed epochを運ぶPvP wire v2と中央再生は`Tested`。worker DOのhead epochによるreveal判定は`Tested locally`。reveal後のbundleをDOから全peerへ配る経路は`Tested locally`。peer同士の直接中継は`Pending`。
 
 ### 5.3 irregular open world
 

@@ -391,6 +391,7 @@ pub struct PvpCentralReplayVerified {
   player_states : Array[@replay.PvpPlayerState]
   team_states : Array[@replay.PvpTeamState]
   equivocators : Array[String]
+  reveal_epoch : Int32?
 }
 pub fn PvpCentralReplayVerified::accepted_command_count(Self) -> Int32
 pub fn PvpCentralReplayVerified::approval_count(Self) -> Int32
@@ -402,6 +403,7 @@ pub fn PvpCentralReplayVerified::not_equal(Self, Self) -> Bool
 pub fn PvpCentralReplayVerified::player_states(Self) -> Array[@replay.PvpPlayerState]
 pub fn PvpCentralReplayVerified::referee_key(Self) -> @converge_audit.PublicKey
 pub fn PvpCentralReplayVerified::required_approvals(Self) -> Int32
+pub fn PvpCentralReplayVerified::reveal_epoch(Self) -> Int32?
 pub fn PvpCentralReplayVerified::session_id(Self) -> String
 pub fn PvpCentralReplayVerified::team_states(Self) -> Array[@replay.PvpTeamState]
 pub fn PvpCentralReplayVerified::to_repr(Self) -> @debug.Repr

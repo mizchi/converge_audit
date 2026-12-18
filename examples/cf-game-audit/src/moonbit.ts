@@ -301,6 +301,7 @@ export interface VerifiedPvpReplay {
   required_approvals: number;
   equivocators: string[];
   bundle_bytes: number;
+  reveal_epoch?: number | null;
 }
 
 export interface RefusedPvpReplay {
