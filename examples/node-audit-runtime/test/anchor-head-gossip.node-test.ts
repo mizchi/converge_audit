@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
-import type { AddressInfo } from "node:net";
+import { connect, type AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -180,6 +180,7 @@ test("an authority that signs two branches is reported as a fork once partitions
     assert.equal(evidence[0]!.kind, "same_epoch_fork");
     assert.equal(evidence[0]!.observed_epoch, 3);
     assert.equal(evidence[0]!.accepted_digest, honest[2]!.digest);
+    assert.equal(evidence[0]!.accepted_envelope_hex, honest[2]!.envelope_hex);
     assert.equal(evidence[0]!.conflicting_digest, forked[2]!.digest);
     assert.equal(evidence[0]!.conflicting_envelope_hex, forked[2]!.envelope_hex);
   });
@@ -359,9 +360,94 @@ test("a page that advances and then breaks the parent link records the fork and 
       assert.equal(evidence[0]!.kind, "wrong_parent_fork");
       assert.equal(evidence[0]!.accepted_epoch, 3);
       assert.equal(evidence[0]!.accepted_digest, published[2]!.digest);
+      // The accepted side was never committed, so the evidence carries its envelope.
+      assert.equal(evidence[0]!.accepted_envelope_hex, published[2]!.envelope_hex);
       assert.equal(evidence[0]!.conflicting_envelope_hex, detached.envelope_hex);
     } finally {
       await new Promise<void>((resolve) => forker.server.close(() => resolve()));
     }
+  });
+});
+
+test("a replica ahead of a peer on another branch still records the fork from a one-way pull", async () => {
+  await withReplicas(["a", "b"], async ([a, b]) => {
+    const honest = chain(3);
+    const forked = chain(2, { at: 2, observer: "observer-b" });
+    for (const next of honest) await a!.gossip.submit(next.envelope_hex);
+    for (const next of forked) await b!.gossip.submit(next.envelope_hex);
+    const result = await a!.gossip.round(peers(b!));
+    assert.equal(result.peers[0]!.decision, "fork_detected");
+    assert.equal(a!.store.forks()[0]!.observed_epoch, 2);
+    assert.equal(a!.store.head()!.digest, honest[2]!.digest);
+    // A behind peer on the same branch is only reported as behind.
+    await withReplicas(["c"], async ([c]) => {
+      await c!.gossip.submit(honest[0]!.envelope_hex);
+      assert.equal((await a!.gossip.round(peers(c!))).peers[0]!.decision, "peer_behind");
+    });
+  });
+});
+
+test("a peer implementation that throws is treated as unavailable and the round continues", async () => {
+  await withReplicas(["a", "honest"], async ([a, honest]) => {
+    for (const next of chain(2)) await honest!.gossip.submit(next.envelope_hex);
+    const throwing = {
+      peer_id: "throwing",
+      head: async () => {
+        throw new Error("transport bug");
+      },
+      history: async () => {
+        throw new Error("transport bug");
+      },
+    };
+    const result = await a!.gossip.round([throwing, ...peers(honest!)]);
+    assert.equal(result.peers[0]!.decision, "unavailable");
+    assert.equal(result.peers[1]!.decision, "advanced");
+  });
+});
+
+test("a configuration whose page cannot get past the one-epoch overlap is rejected", async () => {
+  await withReplicas(["a"], async ([a]) => {
+    const policy = await MoonBitAnchorHeadPolicy.load();
+    for (const invalid of [
+      { max_page_items: 1 },
+      { max_pages_per_peer: 0 },
+      { max_response_bytes: 0 },
+      { request_timeout_ms: 0 },
+    ]) {
+      assert.throws(
+        () => new AnchorHeadGossip(a!.store, policy, { ...configuration, ...invalid }),
+        RangeError,
+        JSON.stringify(invalid),
+      );
+    }
+  });
+});
+
+test("the history endpoint rejects non-positive page sizes and unparsable request targets", async () => {
+  await withReplicas(["a"], async ([a]) => {
+    for (const next of chain(3)) await a!.gossip.submit(next.envelope_hex);
+    for (const maxItems of ["0", "-2"]) {
+      const response = await fetch(
+        `${a!.url}/anchor-gossip/v1/history?after_epoch=0&max_items=${maxItems}`,
+      );
+      assert.equal(response.status, 400, `max_items=${maxItems}`);
+      await response.body?.cancel();
+    }
+    // Node's parser accepts this target but WHATWG URL parsing throws on it.
+    const raw = await new Promise<string>((resolve, reject) => {
+      const socket = connect(Number(new URL(a!.url).port), "127.0.0.1", () => {
+        socket.write("GET //[ HTTP/1.1\r\nHost: replica\r\nConnection: close\r\n\r\n");
+      });
+      let received = "";
+      socket.on("data", (chunk) => {
+        received += chunk.toString();
+      });
+      socket.on("end", () => resolve(received));
+      socket.on("error", reject);
+    });
+    assert.match(raw, /^HTTP\/1\.1 400/);
+    const head = await fetch(`${a!.url}/anchor-gossip/v1/head`);
+    assert.equal(head.status, 200);
+    await head.body?.cancel();
   });
 });

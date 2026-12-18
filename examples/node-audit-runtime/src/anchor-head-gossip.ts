@@ -85,6 +85,7 @@ export function planAnchorMerge(
   const stored = view.head();
   let plannedEpoch = stored?.epoch ?? boundary.initial_epoch - 1;
   let plannedDigest = stored?.digest ?? boundary.initial_previous_digest;
+  let plannedEnvelope = stored && view.historyAt(stored.epoch)?.envelope_hex;
   const advances: AnchorHistoryRow[] = [];
   const refused = { decision: "refused" as const, advances: [] };
   for (const anchor of incoming) {
@@ -111,10 +112,15 @@ export function planAnchorMerge(
         });
         plannedEpoch = anchor.epoch;
         plannedDigest = anchor.digest;
+        plannedEnvelope = anchor.envelope_hex;
         continue;
       case "same_epoch_fork":
       case "wrong_parent_fork": {
         const sameEpoch = decision === "same_epoch_fork";
+        const acceptedEnvelope = sameEpoch ? known!.envelope_hex : plannedEnvelope;
+        // A wrong parent at the initial epoch has no signed counterpart to
+        // hold against it, so it is refused rather than reported as a fork.
+        if (acceptedEnvelope === undefined) return refused;
         return {
           decision: "fork_detected",
           advances: [],
@@ -122,6 +128,7 @@ export function planAnchorMerge(
             kind: decision,
             accepted_epoch: sameEpoch ? anchor.epoch : plannedEpoch,
             accepted_digest: sameEpoch ? known!.digest : plannedDigest,
+            accepted_envelope_hex: acceptedEnvelope,
             observed_epoch: anchor.epoch,
             conflicting_digest: anchor.digest,
             conflicting_previous_digest: anchor.previous_digest,
@@ -149,6 +156,17 @@ export class AnchorHeadGossip {
     policy: AnchorHeadPolicy,
     configuration: AnchorGossipConfiguration,
   ) {
+    const positive = (value: number) => Number.isSafeInteger(value) && value > 0;
+    // The first page of a pull repeats one known epoch, so a one-item page
+    // could never get past it.
+    if (
+      !positive(configuration.max_page_items) || configuration.max_page_items < 2 ||
+      !positive(configuration.max_pages_per_peer) ||
+      !positive(configuration.max_response_bytes) ||
+      !positive(configuration.request_timeout_ms)
+    ) {
+      throw new RangeError("invalid anchor gossip configuration");
+    }
     this.#store = store;
     this.#policy = policy;
     this.#configuration = configuration;
@@ -166,7 +184,12 @@ export class AnchorHeadGossip {
   async round(peers: AnchorGossipPeer[]): Promise<AnchorGossipRoundResult> {
     const outcomes: AnchorPeerOutcome[] = [];
     for (const peer of peers) {
-      outcomes.push({ peer_id: peer.peer_id, ...await this.#pull(peer) });
+      try {
+        outcomes.push({ peer_id: peer.peer_id, ...await this.#pull(peer) });
+      } catch {
+        // Peers are pluggable; a throwing one counts as unreachable.
+        outcomes.push({ peer_id: peer.peer_id, decision: "unavailable", advanced: 0 });
+      }
     }
     return { peers: outcomes };
   }
@@ -177,7 +200,21 @@ export class AnchorHeadGossip {
     if (!remote) return { decision: "unavailable", advanced: 0 };
     const local = this.#store.head();
     if (local && remote.epoch < local.epoch) {
-      return { decision: "peer_behind", advanced: 0 };
+      if (this.#store.historyAt(remote.epoch)?.digest === remote.digest) {
+        return { decision: "peer_behind", advanced: 0 };
+      }
+      // A behind peer on another branch: its signed envelope for an epoch we
+      // hold is fork evidence even if it never pulls from us.
+      const fetched = await peer.history(remote.epoch - 1, configuration);
+      if (!fetched || fetched.envelopes.length === 0) {
+        return { decision: "unavailable", advanced: 0 };
+      }
+      const outcome = await this.#merge(
+        fetched.envelopes.slice(0, configuration.max_page_items),
+      );
+      return outcome.decision === "unchanged"
+        ? { decision: "peer_behind", advanced: 0 }
+        : outcome;
     }
     if (local && remote.epoch === local.epoch && remote.digest === local.digest) {
       return { decision: "in_sync", advanced: 0 };
@@ -247,7 +284,14 @@ export function anchorGossipRequestHandler(
   configuration: AnchorGossipConfiguration,
 ): (request: IncomingMessage, response: ServerResponse) => void {
   return (request, response) => {
-    const url = new URL(request.url ?? "/", "http://replica");
+    let url: URL;
+    try {
+      url = new URL(request.url ?? "/", "http://replica");
+    } catch {
+      // Node accepts some targets WHATWG URL rejects; a throw here would
+      // escape the listener and stop the process.
+      return reply(response, 400, { error: "invalid_request_target" });
+    }
     if (request.method !== "GET" || !url.pathname.startsWith(GOSSIP_PREFIX)) {
       return reply(response, 404, { error: "not_found" });
     }
@@ -261,7 +305,7 @@ export function anchorGossipRequestHandler(
     if (route === "history") {
       const after = integerParameter(url.searchParams.get("after_epoch"));
       const requested = integerParameter(url.searchParams.get("max_items"));
-      if (after === undefined || requested === undefined || requested === 0) {
+      if (after === undefined || requested === undefined || requested <= 0) {
         return reply(response, 400, { error: "invalid_history_request" });
       }
       const limit = Math.min(requested, configuration.max_page_items);

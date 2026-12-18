@@ -125,8 +125,10 @@ peer head (untrusted hint)
 
 A pull starts one epoch below the local head, so a peer on another branch
 returns its signed envelope for an epoch the replica already holds. Two
-authority-signed digests for one epoch are recorded as fork evidence. A
-replica never switches branch. Unreachable peers, malformed or oversized
+authority-signed digests for one epoch are recorded as fork evidence, with
+both signed envelopes. A peer that is behind is still compared at its own
+head epoch, so a one-way pull also detects a fork. A replica never switches
+branch. Unreachable peers, malformed or oversized
 bodies, and forged envelopes leave the head unchanged, and the round goes on
 to the next peer. A remote head witness quorum and peer discovery are not
 implemented.

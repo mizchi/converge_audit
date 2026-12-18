@@ -24,6 +24,8 @@ export interface AnchorForkEvidence {
   kind: "same_epoch_fork" | "wrong_parent_fork";
   accepted_epoch: number;
   accepted_digest: string;
+  /** Signed envelope of the accepted side; for a wrong-parent fork it may never have been committed. */
+  accepted_envelope_hex: string;
   observed_epoch: number;
   conflicting_digest: string;
   conflicting_previous_digest: string;
@@ -64,7 +66,13 @@ export class AnchorHeadSqliteStore implements AnchorHeadView {
       const store = new AnchorHeadSqliteStore(database);
       store.createSchema();
       store.bindBoundary(boundary);
-      store.assertValidImage(boundary);
+      // One read snapshot, so a concurrent advance cannot look like corruption.
+      database.exec("BEGIN");
+      try {
+        store.assertValidImage(boundary);
+      } finally {
+        database.exec("COMMIT");
+      }
       return store;
     } catch (error) {
       database.close();
@@ -106,7 +114,8 @@ export class AnchorHeadSqliteStore implements AnchorHeadView {
 
   forks(): AnchorForkEvidence[] {
     return this.database.prepare(
-      `SELECT kind, accepted_epoch, accepted_digest, observed_epoch,
+      `SELECT kind, accepted_epoch, accepted_digest, accepted_envelope_hex,
+              observed_epoch,
               conflicting_digest, conflicting_previous_digest,
               conflicting_envelope_hex
        FROM anchor_forks ORDER BY id ASC`,
@@ -122,13 +131,14 @@ export class AnchorHeadSqliteStore implements AnchorHeadView {
         const fork = plan.fork;
         this.run(
           `INSERT OR IGNORE INTO anchor_forks
-           (kind, accepted_epoch, accepted_digest, observed_epoch,
-            conflicting_digest, conflicting_previous_digest,
+           (kind, accepted_epoch, accepted_digest, accepted_envelope_hex,
+            observed_epoch, conflicting_digest, conflicting_previous_digest,
             conflicting_envelope_hex, observed_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           fork.kind,
           fork.accepted_epoch,
           fork.accepted_digest,
+          fork.accepted_envelope_hex,
           fork.observed_epoch,
           fork.conflicting_digest,
           fork.conflicting_previous_digest,
@@ -161,7 +171,9 @@ export class AnchorHeadSqliteStore implements AnchorHeadView {
       this.database.exec("COMMIT");
       return plan;
     } catch (error) {
-      this.database.exec("ROLLBACK");
+      // SQLite may already have rolled back (for example on SQLITE_FULL); a
+      // second ROLLBACK would throw and hide the original error.
+      if (this.database.isTransaction) this.database.exec("ROLLBACK");
       throw error;
     }
   }
@@ -193,6 +205,7 @@ export class AnchorHeadSqliteStore implements AnchorHeadView {
         kind TEXT NOT NULL CHECK (kind IN ('same_epoch_fork', 'wrong_parent_fork')),
         accepted_epoch INTEGER NOT NULL,
         accepted_digest TEXT NOT NULL,
+        accepted_envelope_hex TEXT NOT NULL,
         observed_epoch INTEGER NOT NULL,
         conflicting_digest TEXT NOT NULL,
         conflicting_previous_digest TEXT NOT NULL,
