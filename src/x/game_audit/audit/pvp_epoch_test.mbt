@@ -176,3 +176,50 @@ test "PvP projectile band rejects far targets across the sign boundary" {
     ),
   )
 }
+
+///|
+test "PvP target is visible only within a living ally's vision radius" {
+  fn visible(viewer_x, target_x, alive, ally) {
+    @audit.pvp_target_visible(
+      viewer_x~,
+      target_x~,
+      vision_radius=2,
+      viewer_alive=alive,
+      viewer_is_ally=ally,
+    )
+  }
+
+  assert_true(visible(0, 2, true, true))
+  assert_true(visible(2, 0, true, true))
+  assert_false(visible(0, 3, true, true))
+  assert_false(visible(0, 2, false, true))
+  assert_false(visible(0, 2, true, false))
+  assert_false(
+    @audit.pvp_target_visible(
+      viewer_x=0,
+      target_x=0,
+      vision_radius=-1,
+      viewer_alive=true,
+      viewer_is_ally=true,
+    ),
+  )
+  // Distances across the Int32 range do not wrap into a false sighting.
+  assert_false(
+    @audit.pvp_target_visible(
+      viewer_x=2147483647,
+      target_x=-2147483648,
+      vision_radius=2,
+      viewer_alive=true,
+      viewer_is_ally=true,
+    ),
+  )
+  assert_false(
+    @audit.pvp_target_visible(
+      viewer_x=-2147483648,
+      target_x=2147483647,
+      vision_radius=2,
+      viewer_alive=true,
+      viewer_is_ally=true,
+    ),
+  )
+}

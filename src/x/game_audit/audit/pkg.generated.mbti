@@ -112,6 +112,8 @@ pub fn decide_checkpoint(FixedArray[Bool], Int32, challenged~ : Bool, authority~
 
 pub fn defeated_player_cannot_receive_encounter_loot(Bool, Int32, Bool) -> Unit
 
+pub fn defeated_viewer_grants_no_vision(Int32, Int32, Int32, Bool, Bool) -> Unit
+
 pub fn digest_mismatch_rejects_source(Bool, Bool) -> Unit
 
 pub fn dodge_reaction_window_allowed(Int32, Int32, Int32, Int32) -> Bool
@@ -169,6 +171,8 @@ pub fn encounter_termination_allowed(Bool, Bool, Bool, Bool, Int32, Int32) -> Bo
 pub fn encounter_unverified_replay_cannot_be_consumed(Bool, Bool, Bool) -> Unit
 
 pub fn encounter_wrong_root_cannot_be_consumed(Bool, Bool, Bool) -> Unit
+
+pub fn enemy_viewer_grants_no_vision(Int32, Int32, Int32, Bool, Bool) -> Unit
 
 pub fn excessive_backdate_is_rejected(Int32, Int32, Int32, Bool) -> Unit
 
@@ -378,6 +382,8 @@ pub fn pvp_objective_score_delta(occupying_team_count~ : Int32, team_occupies~ :
 
 pub fn pvp_projectile_hits(start_x~ : Int32, end_x~ : Int32, hit_radius~ : Int32, target_x~ : Int32, target_alive~ : Bool, target_is_enemy~ : Bool) -> Bool
 
+pub fn pvp_target_visible(viewer_x~ : Int32, target_x~ : Int32, vision_radius~ : Int32, viewer_alive~ : Bool, viewer_is_ally~ : Bool) -> Bool
+
 pub fn raid_boss_clear_allowed(defense_phase_cleared~ : Bool, boss_hp~ : Int32) -> Bool
 
 pub fn raid_loot_allowed(raid_cleared~ : Bool, player_hp~ : Int32, cooldown_violator~ : Bool, equivocator~ : Bool) -> Bool
@@ -473,6 +479,8 @@ pub fn verified_central_replay_requires_every_artifact(Bool, Bool, Bool, Bool, B
 pub fn verified_open_world_bundle_requires_every_capability(Bool, Bool, Bool, Bool, Bool, Bool, Bool) -> Unit
 
 pub fn version_mismatch_rejects_transfer(Bool, Bool, Bool, Bool, Bool, Bool) -> Unit
+
+pub fn visible_target_requires_living_ally_in_radius(Int32, Int32, Int32, Bool, Bool) -> Unit
 
 pub fn wrong_parent_never_advances_inventory_head(Bool, Bool, Bool, Bool, Bool) -> Unit
 

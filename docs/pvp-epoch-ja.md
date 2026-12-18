@@ -101,6 +101,23 @@ projectile は public state root に入るので、referee が黙って消すと
 エポックで撃たれたこと、重複がないことを検査し、外れたら `InvalidInitialProjectiles` で拒否する。
 前の checkpoint の飛行中集合と一致するかは、roster の初期位置と同じく呼び出し側が照合する。
 
+## Team vision gate
+
+`PvpVisibilityRule` を指定すると、攻撃は攻撃者の team が target を見ていた場合だけ有効になる。
+見えているとは、tick 開始時点で生存中の味方の誰かが target から `vision_radius` 以内にいることである。
+client が target を選んだときに見えたのは移動前の状態なので、同じ tick の移動後の位置では判定しない。
+半径は game manifest に入り、manifest と public state は v4 になる。v1〜v3 の bytes は変わらない。
+
+見えない target への攻撃は damage を与えず、projectile も発射せず、cooldown も消費しない。違反者には
+記録しない。遅延のある client が直前まで見えていた敵を狙うのは正当な操作だからである。発射済みの
+projectile が見えない敵に当たるのは、公開状態の再生で決まるのでそのまま有効にする。判定は
+`@audit.pvp_target_visible` に分離し、生存中の味方だけが視界を与えることを proof で固定した。
+
+この gate が保証するのは、referee が filter したはずの情報を wallhack で得ても、damage、撃破 score、
+それに続く報酬へ変えられないことである。位置そのものを peer から隠すことは保証しない。public state
+root はエポック終了時の全員の位置を含み、witness は transcript 全体を再生する。位置を sealed state に
+移して team ごとの view と遅延 reveal を入れる作業は残っている。
+
 ## 計算量と resource bound
 
 player 数を `P`、witness 数を `W`、epoch tick 数を `T`、command evidence 数を `A` とすると、
@@ -148,6 +165,8 @@ source fairnessや全地域SLAは未保証である。
 | cooldown内の再攻撃はdamageを発生せず、違反player IDがpublic state rootへ入る | MoonBit proof + replay regression | Proven + Tested |
 | capture objectiveは生存teamが単独占拠したtickだけ加点する | MoonBit proof + replay regression | Proven + Tested |
 | projectileは掃引区間内の生存中の敵にだけ当たり、規則はmanifest、飛行中の弾はpublic stateへ入る | MoonBit proof + replay regression | Proven + Tested |
+| 飛行中の弾は次エポックのmanifestへ束縛して持ち越し、偽造した弾は拒否する | replay regression tests | Tested |
+| 攻撃はtick開始時に生存中の味方が見ていたtargetにだけ有効になり、視界半径はmanifestへ入る | MoonBit proof + replay regression | Proven + Tested |
 | 同じ transcript 集合の配送順で public state/root が変わらない | replay regression tests | Tested |
 | 同一 player/tick の異なる command は epoch 全体で無効 | replay regression tests | Tested |
 | replay 前に honest witness 署名を作れない | private capability + session tests | Tested boundary |
@@ -155,8 +174,8 @@ source fairnessや全地域SLAは未保証である。
 | bounded bundleの全event、checkpoint、witness署名を中央で再検証する | wire/central replay/real-crypto tests | Tested locally |
 | PvP Queue jobがreplayと`n-f` certificate後だけ`verified`になる | workerd Queue integration | Tested locally |
 | hidden information cheat を peer replay だけで防げる | 対象外 | Not guaranteed |
-| LoL/Splatoon の完全な物理・projectile・visibilityを検証する | cooldown/capture objective/fixed-step projectileの公開状態referenceは実装、epoch間のprojectile持ち越しも実装、visibilityは未実装 | Partially met |
+| LoL/Splatoon の完全な物理・projectile・visibilityを検証する | cooldown/capture objective/fixed-step projectile、epoch間のprojectile持ち越し、team vision gateの公開状態referenceは実装。位置のsealed stateと遅延revealは未実装 | Partially met |
 | remote peerからwitness署名を収集して失効を管理する | 公開pull、端末ローカル署名submit、durable collection、deadline、per-source rate limit、apac-ne/wnam/weur各20-run benchmark | Tested locally + remote E2E / push・端末retry・global fairnessはPending |
 
-次は projectile/visibilityとwire manifest v2を拡張し、remote witnessへのoutbound push/global fair queue、
+次は位置のsealed stateとwire manifest v2を拡張し、remote witnessへのoutbound push/global fair queue、
 appeal windowまでのtranscript保持、監査済み暗号backendを接続する。

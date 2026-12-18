@@ -838,3 +838,167 @@ test "forged carried projectiles fail closed" {
     _ => fail("carried projectile without a rule was accepted")
   }
 }
+
+///|
+fn prepare_visibility_pvp(
+  transcript : Array[@replay.PvpCommandEvidence],
+  vision_radius~ : Int32,
+  players~ : Array[@replay.PvpPlayer] = pvp_players(),
+  projectile_rule~ : @replay.PvpProjectileRule? = None,
+) -> @replay.PvpEpochCandidateResult {
+  @replay.prepare_pvp_epoch(
+    @bft.FnvHasher::new(),
+    session_id="pvp-session",
+    referee_key=@bft.PublicKey("referee"),
+    config={ ..pvp_config(), ticks_per_epoch: 2, },
+    teams=pvp_teams(),
+    players~,
+    transcript~,
+    witnesses=pvp_witnesses(),
+    max_faults=1,
+    projectile_rule~,
+    visibility_rule=Some({ vision_radius, }),
+  )
+}
+
+///|
+fn alice_attacks_bob() -> Array[@replay.PvpCommandEvidence] raise Error {
+  // alice at 0 attacks bob at 2; attack range is 3.
+  pvp_transcript([
+    {
+      player_id: "alice",
+      counter: 0,
+      tick: 0,
+      to_x: 0,
+      target_id: Some("bob"),
+    },
+  ])
+}
+
+///|
+fn finalized_bob_hp(
+  result : @replay.PvpEpochCandidateResult,
+) -> Int32 raise Error {
+  match result {
+    PvpCandidateReady(candidate) =>
+      match @replay.finalize_pvp_epoch(candidate, pvp_checkpoint(candidate)) {
+        PvpEpochFinalized(resolution) =>
+          resolution
+          .player_states()
+          .filter(fn(state) { state.player_id == "bob" })[0].hp
+        _ => fail("visibility epoch did not finalize")
+      }
+    _ => fail("visibility epoch did not prepare")
+  }
+}
+
+///|
+test "PvP attack on an unseen target in range deals no damage" {
+  let transcript = alice_attacks_bob()
+  // bob is within attack range 3 but outside vision radius 1.
+  assert_eq(
+    finalized_bob_hp(prepare_visibility_pvp(transcript, vision_radius=1)),
+    10,
+  )
+  assert_eq(
+    finalized_bob_hp(prepare_visibility_pvp(transcript, vision_radius=2)),
+    4,
+  )
+}
+
+///|
+test "PvP visibility is shared by living teammates" {
+  let spotter = @replay.PvpPlayer::{
+    player_id: "carol",
+    public_key: @bft.PublicKey("carol"),
+    team_id: "blue",
+    initial_x: 3,
+    initial_hp: 10,
+  }
+  let transcript = alice_attacks_bob()
+  let with_spotter = [..pvp_players(), spotter]
+  // carol at 3 sees bob at 2, so alice's attack from 0 lands.
+  assert_eq(
+    finalized_bob_hp(
+      prepare_visibility_pvp(transcript, vision_radius=1, players=with_spotter),
+    ),
+    4,
+  )
+  // A defeated spotter provides no vision.
+  let dead_spotter = [..pvp_players(), { ..spotter, initial_hp: 0, }]
+  assert_eq(
+    finalized_bob_hp(
+      prepare_visibility_pvp(transcript, vision_radius=1, players=dead_spotter),
+    ),
+    10,
+  )
+}
+
+///|
+test "PvP projectile is not launched at an unseen target" {
+  let transcript = alice_attacks_bob()
+  let rule = Some(@replay.PvpProjectileRule::{
+    speed: 1,
+    max_travel_ticks: 2,
+    hit_radius: 0,
+  })
+  // With vision the shot is launched and lands on bob at 2 on tick 1; without
+  // it nothing is launched.
+  assert_eq(
+    finalized_bob_hp(
+      prepare_visibility_pvp(transcript, vision_radius=1, projectile_rule=rule),
+    ),
+    10,
+  )
+  assert_eq(
+    finalized_bob_hp(
+      prepare_visibility_pvp(transcript, vision_radius=2, projectile_rule=rule),
+    ),
+    4,
+  )
+}
+
+///|
+test "PvP visibility rule is bound to the manifest so a wider vision is refused" {
+  let transcript = alice_attacks_bob()
+  match
+    (
+      prepare_visibility_pvp(transcript, vision_radius=1),
+      prepare_visibility_pvp(transcript, vision_radius=2),
+    ) {
+    (PvpCandidateReady(honest), PvpCandidateReady(tampered)) => {
+      assert_true(
+        honest.game_manifest_digest() != tampered.game_manifest_digest(),
+      )
+      match @replay.finalize_pvp_epoch(honest, pvp_checkpoint(tampered)) {
+        PvpFinalizeRefused(CheckpointManifestMismatch) => ()
+        _ => fail("tampered visibility manifest was accepted")
+      }
+    }
+    _ => fail("visibility manifests did not prepare")
+  }
+  match prepare_visibility_pvp([], vision_radius=-1) {
+    PvpCandidateRefused(InvalidEpochConfiguration) => ()
+    _ => fail("negative vision radius was accepted")
+  }
+}
+
+///|
+test "PvP vision uses the start-of-tick positions the client could see" {
+  // bob steps from 2 into alice's vision at 1 on the same tick she attacks.
+  // She could not have seen him when choosing the target, so it is dropped.
+  let transcript = pvp_transcript([
+    {
+      player_id: "alice",
+      counter: 0,
+      tick: 0,
+      to_x: 0,
+      target_id: Some("bob"),
+    },
+    { player_id: "bob", counter: 0, tick: 0, to_x: 1, target_id: None, },
+  ])
+  assert_eq(
+    finalized_bob_hp(prepare_visibility_pvp(transcript, vision_radius=1)),
+    10,
+  )
+}

@@ -169,3 +169,38 @@ pub fn pvp_projectile_hits(
   )
   result
 }
+
+///|
+/// Team vision gate. One viewer sees the target when it is a living ally
+/// within the manifest-bound radius. The caller ORs this over the attacker's
+/// team at the start of the tick, the state the client could have seen.
+pub fn pvp_target_visible(
+  viewer_x~ : Int32,
+  target_x~ : Int32,
+  vision_radius~ : Int32,
+  viewer_alive~ : Bool,
+  viewer_is_ally~ : Bool,
+) -> Bool where {
+  proof_ensure: result => {
+    pvp_target_visible_post(
+      viewer_x, target_x, vision_radius, viewer_alive, viewer_is_ally, result,
+    )
+  },
+} {
+  let near = viewer_x <= target_x
+  let low = if near { viewer_x } else { target_x }
+  let high = if near { target_x } else { viewer_x }
+  // high - low can overflow when the signs differ. high - r <= low is the
+  // same comparison and is safe when high >= 0; when high < 0 both values
+  // are negative and their difference fits.
+  let within = if high >= 0 {
+    high - vision_radius <= low
+  } else {
+    high - low <= vision_radius
+  }
+  let result = viewer_alive && viewer_is_ally && vision_radius >= 0 && within
+  proof_assert pvp_target_visible_post(
+    viewer_x, target_x, vision_radius, viewer_alive, viewer_is_ally, result,
+  )
+  result
+}
