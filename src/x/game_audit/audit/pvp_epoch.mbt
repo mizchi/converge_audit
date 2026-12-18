@@ -122,3 +122,50 @@ pub fn pvp_objective_score_delta(
   )
   result
 }
+
+///|
+/// Fixed-step projectile collision. A projectile hits a living enemy whose
+/// public position lies inside this tick's swept segment widened by the
+/// manifest-bound hit radius. Hits are derived from replayed public state, so
+/// no client message can claim one.
+pub fn pvp_projectile_hits(
+  start_x~ : Int32,
+  end_x~ : Int32,
+  hit_radius~ : Int32,
+  target_x~ : Int32,
+  target_alive~ : Bool,
+  target_is_enemy~ : Bool,
+) -> Bool where {
+  proof_ensure: result => {
+    pvp_projectile_hits_post(
+      start_x, end_x, hit_radius, target_x, target_alive, target_is_enemy, result,
+    )
+  },
+} {
+  let low = if start_x <= end_x { start_x } else { end_x }
+  let high = if start_x <= end_x { end_x } else { start_x }
+  // This exported gate has no coordinate precondition, so each comparison is
+  // split by sign to keep every subtraction and addition inside Int32. The
+  // prover does not accept Int64 widening in a contracted body.
+  let within_low = target_x >= low ||
+    (if low >= 0 {
+      low - hit_radius <= target_x
+    } else {
+      low - target_x <= hit_radius
+    })
+  let within_high = target_x <= high ||
+    (if high <= 0 {
+      target_x <= high + hit_radius
+    } else {
+      target_x - high <= hit_radius
+    })
+  let result = target_alive &&
+    target_is_enemy &&
+    hit_radius >= 0 &&
+    within_low &&
+    within_high
+  proof_assert pvp_projectile_hits_post(
+    start_x, end_x, hit_radius, target_x, target_alive, target_is_enemy, result,
+  )
+  result
+}

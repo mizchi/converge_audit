@@ -200,8 +200,8 @@ overlap mechanicは`Pending`。
 - `AUD-PVP-005`（MUST）: peer finalityはcheckpoint、referee、manifestへ拘束された`n-f` witness certificateを要求する。
 - `AUD-PVP-006`（MUST）: challenge、fork、under-quorum、高価値rank結果は中央replayへ昇格する。
 
-状態: 公開状態epoch kernel、cooldown、単独capture objective、witness gateは`Proven + Tested`。
-visibility、projectile、wire/manifest migrationは`Pending`。
+状態: 公開状態epoch kernel、cooldown、単独capture objective、fixed-step projectile、witness gateは
+`Proven + Tested`。visibility、epoch間のprojectile持ち越し、wire/manifest migrationは`Pending`。
 
 ### 5.3 irregular open world
 

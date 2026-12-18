@@ -79,11 +79,32 @@ tie-break がゲーム感覚に影響するためである。必要なら team o
 済み projectile impact tick など、配送順以外の規則を manifest に追加する。hidden state、fog of
 war、未公開 projectile は peer へ配らず、visibility-filtering referee の責務に残す。
 
+## Fixed-step projectile
+
+`PvpProjectileRule` を指定すると、攻撃は `attack_range` 内の即着弾ではなく projectile の発射になる。
+速度、最大飛行 tick 数、当たり半径は game manifest に入り、manifest は `public-pvp-epoch-kernel-v3`
+になる。規則を指定しない v1/v2 の manifest と public state は従来と同じ bytes のままである。
+
+各 tick は「移動、発射、全 projectile の 1 step 前進、damage/score、objective」の順に解決する。
+発射位置は射手の移動後の位置で、target 指定は左右の向きだけを決める。projectile は毎 tick
+`speed` だけ進み、その tick の掃引区間を `hit_radius` だけ広げた範囲に生存中の敵がいれば、
+始点に最も近い 1 人に当たる。距離が同じなら canonical roster 順の先頭を選ぶ。当たり判定は
+tick 開始時の HP で行うため、同じ tick の複数 projectile の処理順は結果を変えない。当たり判定は
+`@audit.pvp_projectile_hits` に分離し、味方と死亡者に当たらないことを proof で固定した。
+
+hit は client のメッセージではなく、署名済み command から再生した公開位置だけで決まる。
+target は掃引区間から出れば回避でき、client が命中を主張する経路はない。エポック終了時に飛行中の
+projectile は public state root に入るので、referee が黙って消すと checkpoint が一致しない。
+次エポックへの持ち越しはまだ実装していない。
+
 ## 計算量と resource bound
 
 player 数を `P`、witness 数を `W`、epoch tick 数を `T`、command evidence 数を `A` とすると、
 現在の replay は概ね `O(A log A + P log P + W log W + T*P)` 時間、
 `O(A + P + W)` メモリである。`A log A` は canonical transcript digest の整列を含む。
+projectile 規則を指定した場合は、飛行中の各 projectile が毎 tick 全 player を走査するので、
+最大飛行 tick 数を `R` として `O(A*R*P)` が加わる。飛行中の projectile は発射された attack
+以下の数なので、メモリの上限は変わらない。下の benchmark は projectile なしの値である。
 kernel 内で `P <= 64`、`W <= 64`、`T <= 256`、`A <= 4096`、識別子256文字、座標・HP・score
 の上限を検査する。arena 外の座標は差分を計算する前に拒否し、整数 overflow を避ける。
 
@@ -122,6 +143,7 @@ source fairnessや全地域SLAは未保証である。
 | 正の score は敵対 damage による alive-to-defeated 遷移を要求する | MoonBit proof contract | Proven |
 | cooldown内の再攻撃はdamageを発生せず、違反player IDがpublic state rootへ入る | MoonBit proof + replay regression | Proven + Tested |
 | capture objectiveは生存teamが単独占拠したtickだけ加点する | MoonBit proof + replay regression | Proven + Tested |
+| projectileは掃引区間内の生存中の敵にだけ当たり、規則はmanifest、飛行中の弾はpublic stateへ入る | MoonBit proof + replay regression | Proven + Tested |
 | 同じ transcript 集合の配送順で public state/root が変わらない | replay regression tests | Tested |
 | 同一 player/tick の異なる command は epoch 全体で無効 | replay regression tests | Tested |
 | replay 前に honest witness 署名を作れない | private capability + session tests | Tested boundary |
@@ -129,7 +151,7 @@ source fairnessや全地域SLAは未保証である。
 | bounded bundleの全event、checkpoint、witness署名を中央で再検証する | wire/central replay/real-crypto tests | Tested locally |
 | PvP Queue jobがreplayと`n-f` certificate後だけ`verified`になる | workerd Queue integration | Tested locally |
 | hidden information cheat を peer replay だけで防げる | 対象外 | Not guaranteed |
-| LoL/Splatoon の完全な物理・projectile・visibilityを検証する | cooldown/capture objectiveの公開状態referenceは実装、projectile/visibilityは未実装 | Partially met |
+| LoL/Splatoon の完全な物理・projectile・visibilityを検証する | cooldown/capture objective/fixed-step projectileの公開状態referenceは実装、visibilityとepoch間のprojectile持ち越しは未実装 | Partially met |
 | remote peerからwitness署名を収集して失効を管理する | 公開pull、端末ローカル署名submit、durable collection、deadline、per-source rate limit、apac-ne/wnam/weur各20-run benchmark | Tested locally + remote E2E / push・端末retry・global fairnessはPending |
 
 次は projectile/visibilityとwire manifest v2を拡張し、remote witnessへのoutbound push/global fair queue、

@@ -44,9 +44,9 @@ pub fn prepare_dungeon_encounter(&@converge_audit.Hasher, session_id~ : String, 
 
 pub fn prepare_dungeon_raid(&@converge_audit.Hasher, session_id~ : String, authority_key~ : @converge_audit.PublicKey, encounter_config~ : DungeonEncounterConfig, raid_rules~ : DungeonRaidRules, players~ : Array[DungeonPlayer], attacks~ : Array[DungeonEncounterAttack], defense_transcripts~ : Array[DungeonAttackTranscript], player_attacks~ : Array[DungeonPlayerAttackEvidence]) -> DungeonRaidCandidateResult
 
-pub fn prepare_pvp_epoch(&@converge_audit.Hasher, session_id~ : String, referee_key~ : @converge_audit.PublicKey, config~ : PvpEpochConfig, teams~ : Array[PvpTeam], players~ : Array[PvpPlayer], transcript~ : Array[PvpCommandEvidence], witnesses~ : Array[@witness_manifest.ReplayWitnessIdentity], max_faults~ : Int32, attack_cooldown_ticks? : Int32, objective_rule? : PvpObjectiveRule?) -> PvpEpochCandidateResult
+pub fn prepare_pvp_epoch(&@converge_audit.Hasher, session_id~ : String, referee_key~ : @converge_audit.PublicKey, config~ : PvpEpochConfig, teams~ : Array[PvpTeam], players~ : Array[PvpPlayer], transcript~ : Array[PvpCommandEvidence], witnesses~ : Array[@witness_manifest.ReplayWitnessIdentity], max_faults~ : Int32, attack_cooldown_ticks? : Int32, objective_rule? : PvpObjectiveRule?, projectile_rule? : PvpProjectileRule?) -> PvpEpochCandidateResult
 
-pub fn pvp_epoch_game_manifest(&@converge_audit.Hasher, String, @converge_audit.PublicKey, PvpEpochConfig, Array[PvpTeam], Array[PvpPlayer], attack_cooldown_ticks? : Int32, objective_rule? : PvpObjectiveRule?) -> @converge_audit.Digest
+pub fn pvp_epoch_game_manifest(&@converge_audit.Hasher, String, @converge_audit.PublicKey, PvpEpochConfig, Array[PvpTeam], Array[PvpPlayer], attack_cooldown_ticks? : Int32, objective_rule? : PvpObjectiveRule?, projectile_rule? : PvpProjectileRule?) -> @converge_audit.Digest
 
 pub fn pvp_epoch_transcript_root(&@converge_audit.Hasher, Array[PvpCommandEvidence]) -> @converge_audit.Digest
 
@@ -530,6 +530,7 @@ pub struct PvpEpochCandidate {
   team_states : Array[PvpTeamState]
   equivocators : Array[String]
   cooldown_violators : Array[String]
+  projectiles : Array[PvpProjectileState]
   accepted_commands : Int32
 }
 pub fn PvpEpochCandidate::asset_delta_root(Self) -> @converge_audit.Digest
@@ -612,6 +613,7 @@ pub fn PvpEpochResolution::cooldown_violator_ids(Self) -> Array[String]
 pub fn PvpEpochResolution::equal(Self, Self) -> Bool
 pub fn PvpEpochResolution::equivocator_ids(Self) -> Array[String]
 pub fn PvpEpochResolution::game_manifest_digest(Self) -> @converge_audit.Digest
+pub fn PvpEpochResolution::in_flight_projectiles(Self) -> Array[PvpProjectileState]
 pub fn PvpEpochResolution::not_equal(Self, Self) -> Bool
 pub fn PvpEpochResolution::player_states(Self) -> Array[PvpPlayerState]
 pub fn PvpEpochResolution::replay_match(Self) -> CheckpointReplayMatch
@@ -650,6 +652,23 @@ pub(all) struct PvpPlayerState {
 pub fn PvpPlayerState::equal(Self, Self) -> Bool
 pub fn PvpPlayerState::not_equal(Self, Self) -> Bool
 pub fn PvpPlayerState::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PvpProjectileRule {
+  speed : Int32
+  max_travel_ticks : Int32
+  hit_radius : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PvpProjectileState {
+  owner_id : String
+  team_id : String
+  fired_tick : Int32
+  position_x : Int32
+  direction : Int32
+  remaining_ticks : Int32
+}
 
 #derive(Eq, @debug.Debug)
 pub(all) struct PvpTeam {

@@ -439,7 +439,7 @@ test "PvP cooldown suppresses only the illegal attack and commits the violator" 
       transcript~,
       witnesses=pvp_witnesses(),
       max_faults=1,
-      attack_cooldown_ticks=2,
+      attack_cooldown_ticks=4,
     ) {
     PvpCandidateReady(candidate) =>
       match @replay.finalize_pvp_epoch(candidate, pvp_checkpoint(candidate)) {
@@ -508,4 +508,186 @@ test "PvP objective scores only uncontested living-team occupation" {
       pvp_players(),
     ),
   )
+}
+
+///|
+fn projectile_rule() -> @replay.PvpProjectileRule {
+  { speed: 2, max_travel_ticks: 4, hit_radius: 0, }
+}
+
+///|
+fn prepare_projectile_pvp(
+  transcript : Array[@replay.PvpCommandEvidence],
+  rule~ : @replay.PvpProjectileRule = projectile_rule(),
+  ticks~ : Int32 = 8,
+) -> @replay.PvpEpochCandidateResult {
+  @replay.prepare_pvp_epoch(
+    @bft.FnvHasher::new(),
+    session_id="pvp-session",
+    referee_key=@bft.PublicKey("referee"),
+    config={ ..pvp_config(), ticks_per_epoch: ticks, },
+    teams=pvp_teams(),
+    players=pvp_players(),
+    transcript~,
+    witnesses=pvp_witnesses(),
+    max_faults=1,
+    projectile_rule=Some(rule),
+  )
+}
+
+///|
+test "PvP projectile travels at a fixed step and lands after the target stays in its path" {
+  // Movement resolves before the shot advances. bob steps to 5 and 7, so the
+  // sweeps [0,2] and [2,4] miss; bob stepping back to 6 is inside [4,6].
+  let transcript = pvp_transcript([
+    {
+      player_id: "alice",
+      counter: 0,
+      tick: 0,
+      to_x: 0,
+      target_id: Some("bob"),
+    },
+    { player_id: "bob", counter: 0, tick: 0, to_x: 5, target_id: None, },
+    { player_id: "bob", counter: 1, tick: 1, to_x: 7, target_id: None, },
+    { player_id: "bob", counter: 2, tick: 2, to_x: 6, target_id: None, },
+  ])
+  let reverse = [transcript[3], transcript[2], transcript[1], transcript[0]]
+  match (prepare_projectile_pvp(transcript), prepare_projectile_pvp(reverse)) {
+    (PvpCandidateReady(left), PvpCandidateReady(right)) => {
+      assert_eq(left.public_state_root(), right.public_state_root())
+      match @replay.finalize_pvp_epoch(left, pvp_checkpoint(left)) {
+        PvpEpochFinalized(resolution) => {
+          assert_eq(resolution.player_states(), [
+            { player_id: "alice", team_id: "blue", position_x: 0, hp: 10, },
+            { player_id: "bob", team_id: "orange", position_x: 6, hp: 4, },
+          ])
+          assert_eq(resolution.in_flight_projectiles(), [])
+        }
+        _ => fail("projectile epoch did not finalize")
+      }
+    }
+    _ => fail("projectile epoch did not prepare")
+  }
+}
+
+///|
+test "PvP projectile is dodged by leaving the swept band and expires after its range" {
+  let transcript = pvp_transcript([
+    {
+      player_id: "alice",
+      counter: 0,
+      tick: 0,
+      to_x: 0,
+      target_id: Some("bob"),
+    },
+    { player_id: "bob", counter: 0, tick: 0, to_x: 5, target_id: None, },
+    { player_id: "bob", counter: 1, tick: 1, to_x: 8, target_id: None, },
+    { player_id: "bob", counter: 2, tick: 2, to_x: 10, target_id: None, },
+  ])
+  match prepare_projectile_pvp(transcript) {
+    PvpCandidateReady(candidate) =>
+      match @replay.finalize_pvp_epoch(candidate, pvp_checkpoint(candidate)) {
+        PvpEpochFinalized(resolution) => {
+          assert_eq(resolution.player_states()[1].hp, 10)
+          assert_eq(resolution.in_flight_projectiles(), [])
+        }
+        _ => fail("dodge epoch did not finalize")
+      }
+    _ => fail("dodge epoch did not prepare")
+  }
+}
+
+///|
+test "PvP projectile still in flight at epoch end is committed in the public state" {
+  let transcript = pvp_transcript([
+    {
+      player_id: "alice",
+      counter: 0,
+      tick: 3,
+      to_x: 0,
+      target_id: Some("bob"),
+    },
+    { player_id: "bob", counter: 0, tick: 3, to_x: 5, target_id: None, },
+  ])
+  match prepare_projectile_pvp(transcript, ticks=4) {
+    PvpCandidateReady(candidate) =>
+      match @replay.finalize_pvp_epoch(candidate, pvp_checkpoint(candidate)) {
+        PvpEpochFinalized(resolution) =>
+          assert_eq(resolution.in_flight_projectiles(), [
+            {
+              owner_id: "alice",
+              team_id: "blue",
+              fired_tick: 3,
+              position_x: 2,
+              direction: 1,
+              remaining_ticks: 3,
+            },
+          ])
+        _ => fail("in-flight epoch did not finalize")
+      }
+    _ => fail("in-flight epoch did not prepare")
+  }
+  // The same commands without the attack leave positions and the accepted
+  // count unchanged, so only the in-flight projectile separates the roots and
+  // a referee cannot silently drop it.
+  let without_attack = pvp_transcript([
+    { player_id: "alice", counter: 0, tick: 3, to_x: 0, target_id: None, },
+    { player_id: "bob", counter: 0, tick: 3, to_x: 5, target_id: None, },
+  ])
+  match
+    (
+      prepare_projectile_pvp(transcript, ticks=4),
+      prepare_projectile_pvp(without_attack, ticks=4),
+    ) {
+    (PvpCandidateReady(with_shot), PvpCandidateReady(without_shot)) =>
+      assert_true(
+        with_shot.public_state_root() != without_shot.public_state_root(),
+      )
+    _ => fail("in-flight comparison did not prepare")
+  }
+}
+
+///|
+test "PvP projectile rule is bound to the manifest so a faster shot is refused" {
+  let transcript = pvp_transcript([
+    {
+      player_id: "alice",
+      counter: 0,
+      tick: 0,
+      to_x: 0,
+      target_id: Some("bob"),
+    },
+  ])
+  match
+    (
+      prepare_projectile_pvp(transcript),
+      prepare_projectile_pvp(transcript, rule={ ..projectile_rule(), speed: 4, }),
+    ) {
+    (PvpCandidateReady(honest), PvpCandidateReady(tampered)) => {
+      assert_true(
+        honest.game_manifest_digest() != tampered.game_manifest_digest(),
+      )
+      match @replay.finalize_pvp_epoch(honest, pvp_checkpoint(tampered)) {
+        PvpFinalizeRefused(CheckpointManifestMismatch) => ()
+        _ => fail("tampered projectile manifest was accepted")
+      }
+    }
+    _ => fail("projectile manifests did not prepare")
+  }
+}
+
+///|
+test "invalid PvP projectile rules fail closed" {
+  for
+    rule in [
+      { ..projectile_rule(), speed: 0, },
+      { ..projectile_rule(), max_travel_ticks: 0, },
+      { ..projectile_rule(), max_travel_ticks: 9, },
+      { ..projectile_rule(), hit_radius: -1, },
+    ] {
+    match prepare_projectile_pvp([], rule~) {
+      PvpCandidateRefused(InvalidEpochConfiguration) => ()
+      _ => fail("invalid projectile rule was accepted")
+    }
+  }
 }

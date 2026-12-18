@@ -93,3 +93,86 @@ test "PvP score requires an enemy-caused alive-to-defeated transition" {
     0,
   )
 }
+
+///|
+test "PvP projectile hits only living enemies inside the swept band" {
+  fn hits(start_x, end_x, target_x, alive, enemy) {
+    @audit.pvp_projectile_hits(
+      start_x~,
+      end_x~,
+      hit_radius=1,
+      target_x~,
+      target_alive=alive,
+      target_is_enemy=enemy,
+    )
+  }
+
+  // Forward and backward sweeps cover the same band.
+  assert_true(hits(0, 4, 5, true, true))
+  assert_true(hits(4, 0, -1, true, true))
+  // A target that moved past the band is a miss, not a client-claimed hit.
+  assert_false(hits(0, 4, 6, true, true))
+  assert_false(hits(4, 0, -2, true, true))
+  assert_false(hits(0, 4, 2, false, true))
+  assert_false(hits(0, 4, 2, true, false))
+  assert_false(
+    @audit.pvp_projectile_hits(
+      start_x=0,
+      end_x=4,
+      hit_radius=-1,
+      target_x=2,
+      target_alive=true,
+      target_is_enemy=true,
+    ),
+  )
+}
+
+///|
+test "PvP projectile band does not wrap at the Int32 limits" {
+  let max = 2147483647
+  let min = -2147483648
+  assert_true(
+    @audit.pvp_projectile_hits(
+      start_x=max,
+      end_x=max,
+      hit_radius=1,
+      target_x=max,
+      target_alive=true,
+      target_is_enemy=true,
+    ),
+  )
+  assert_true(
+    @audit.pvp_projectile_hits(
+      start_x=min,
+      end_x=min,
+      hit_radius=1,
+      target_x=min,
+      target_alive=true,
+      target_is_enemy=true,
+    ),
+  )
+}
+
+///|
+test "PvP projectile band rejects far targets across the sign boundary" {
+  assert_false(
+    @audit.pvp_projectile_hits(
+      start_x=2147483647,
+      end_x=2147483647,
+      hit_radius=1,
+      target_x=-2147483648,
+      target_alive=true,
+      target_is_enemy=true,
+    ),
+  )
+  assert_false(
+    @audit.pvp_projectile_hits(
+      start_x=-2147483648,
+      end_x=-2147483648,
+      hit_radius=1,
+      target_x=2147483647,
+      target_alive=true,
+      target_is_enemy=true,
+    ),
+  )
+}
