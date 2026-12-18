@@ -5107,7 +5107,10 @@ pub fn audit_verify_anchor_head_witnesses(
       for entry in entries {
         guard entry is Object(fields) &&
           worker_json_text(fields, "member_id") is Some(member_id) &&
-          worker_json_text(fields, "member_key") is Some(member_key) else {
+          worker_json_text(fields, "member_key") is Some(member_key) &&
+          // Only the canonical lowercase 32-byte form: the verifier accepts
+          // either hex case, so aliases would let one key fill two slots.
+          worker_sha256_digest_valid(member_key) else {
           return worker_error("invalid_roster")
         }
         roster.push({ member_id, member_key: @bft.PublicKey(member_key), })

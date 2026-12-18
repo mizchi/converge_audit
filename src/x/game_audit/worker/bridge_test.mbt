@@ -1110,4 +1110,33 @@ test "anchor head witness bridge certifies n - f real-crypto cosignatures" {
     malformed.get("error") is Some(String("invalid_roster")) else {
     fail("expected malformed roster refusal")
   }
+  // The verifier accepts either hex case for one key, so an uppercase alias
+  // would let one private key fill two roster slots.
+  guard roster[0] is Object(first) &&
+    first.get("member_key") is Some(String(first_key)) else {
+    fail("expected roster key")
+  }
+  let aliased = Json::array([
+    roster[0],
+    Json::object({
+      "member_id": Json::string("w1-alias"),
+      "member_key": Json::string(first_key.to_upper()),
+    }),
+    roster[2],
+    roster[3],
+  ])
+  guard @json.parse(
+      @worker.audit_verify_anchor_head_witnesses(
+        envelope_hex,
+        authority_key,
+        session,
+        aliased.stringify(),
+        1,
+        Json::array(votes).stringify(),
+      ),
+    )
+    is Object(alias_refusal) &&
+    alias_refusal.get("error") is Some(String("invalid_roster")) else {
+    fail("expected aliased roster refusal")
+  }
 }

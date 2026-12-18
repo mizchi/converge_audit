@@ -317,6 +317,8 @@ envelopeの認証とheadの分類はMoonBitで行い、1ページを1 transactio
 残ることは`Tested locally`（`AUD-OPS-006`）。witnessを兼ねるreplicaは自分のchainがそのepochに持つdigestにだけcosignし、clientは`n > 3f`のrosterから
 `n - f`のcosignを得たheadだけを証明書として保存する。authorityの二重署名でwitnessが分かれた場合と、
 faultyなwitnessが両方に署名した場合でも、同じepochの2つのheadが両方証明されないことを`Tested locally`。
+この保証は、clientが同じlogに対して同じrosterと`f`を使う場合に限る。witness鍵は1本の永続chainとだけ使い、
+別のstoreや巻き戻したDBで再利用しない（再利用したwitnessはfaultyとして`f`に数える）。
 replicaは設定したbootstrap peerに加え、到達できたpeerが配るpeer一覧からpull元を学ぶ。表の大きさは上限付きで、
 選択とbackoffはMoonBitのpeer policyで行い、失敗が続いた発見peerは削除し、bootstrapは消さない（`Tested locally`）。
 学んだpeerはpull元にだけ使い、witnessのrosterには入れない。名前解決後のprivate address検査と、

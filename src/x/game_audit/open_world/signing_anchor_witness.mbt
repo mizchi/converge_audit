@@ -78,7 +78,11 @@ pub fn verify_open_world_anchor_head_witnesses(
     ),
     roster,
   )
-  if !collector.is_roster_valid() ||
+  // Bound f by division first: `3 * max_faults` overflows Int32 for large f
+  // and would turn `n > 3f` and the `n - f` quorum into vacuous checks.
+  if max_faults < 0 ||
+    max_faults > (roster.length() - 1) / 3 ||
+    !collector.is_roster_valid() ||
     !@audit.replay_witness_policy_valid(roster.length(), max_faults) {
     return AnchorHeadWitnessPolicyInvalid
   }

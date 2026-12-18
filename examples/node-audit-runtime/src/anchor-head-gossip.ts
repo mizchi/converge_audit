@@ -343,6 +343,10 @@ export class AnchorHeadGossip {
         roster.max_faults,
         votes,
       );
+    // The MoonBit bridge takes an Int32; refuse anything it would have to coerce.
+    if (!Number.isSafeInteger(roster.max_faults) || roster.max_faults < 0) {
+      return { decision: "policy_invalid", approvals: 0, required: 0 };
+    }
     const policyCheck = verify([]);
     if (policyCheck.decision === "policy_invalid" || policyCheck.decision === "refused") {
       return { decision: policyCheck.decision, approvals: 0, required: 0 };
@@ -596,18 +600,46 @@ export class HttpAnchorGossipPeer implements AnchorWitnessPeer {
   }
 }
 
+/**
+ * Read at most `maxBytes`. Returns "too_large" as soon as the declared or
+ * received size passes the limit, without reading the rest, and "timeout" if
+ * the body does not finish within `timeoutMs`.
+ */
 async function readRequestBody(
   request: IncomingMessage,
   maxBytes: number,
-): Promise<string | undefined> {
-  const chunks: Buffer[] = [];
-  let total = 0;
-  for await (const chunk of request as AsyncIterable<Buffer>) {
-    total += chunk.byteLength;
-    // Keep draining so the client sees the 413 instead of a reset socket.
-    if (total <= maxBytes) chunks.push(chunk);
-  }
-  return total > maxBytes ? undefined : Buffer.concat(chunks).toString("utf8");
+  timeoutMs: number,
+): Promise<string | "too_large" | "timeout"> {
+  if (Number(request.headers["content-length"] ?? "0") > maxBytes) return "too_large";
+  return new Promise((resolve) => {
+    const chunks: Buffer[] = [];
+    let total = 0;
+    const finish = (result: string | "too_large" | "timeout") => {
+      clearTimeout(timer);
+      request.removeAllListeners("data");
+      resolve(result);
+    };
+    const timer = setTimeout(() => finish("timeout"), timeoutMs);
+    request.on("data", (chunk: Buffer) => {
+      total += chunk.byteLength;
+      if (total > maxBytes) return finish("too_large");
+      chunks.push(chunk);
+    });
+    request.on("end", () => finish(Buffer.concat(chunks).toString("utf8")));
+    request.on("error", () => finish("timeout"));
+  });
+}
+
+/** Reply, then close the connection so an unread body cannot keep it busy. */
+function replyAndClose(
+  request: IncomingMessage,
+  response: ServerResponse,
+  status: number,
+  body: unknown,
+): void {
+  response.setHeader("connection", "close");
+  response.on("finish", () => request.destroy());
+  reply(response, status, body);
 }
 
 async function handleCosign(
@@ -616,15 +648,27 @@ async function handleCosign(
   configuration: AnchorGossipConfiguration,
   witness: { gossip: AnchorHeadGossip; signer: AnchorHeadWitnessSigner },
 ): Promise<void> {
-  const text = await readRequestBody(request, configuration.max_response_bytes);
-  if (text === undefined) return reply(response, 413, { error: "request_too_large" });
+  const text = await readRequestBody(
+    request,
+    configuration.max_response_bytes,
+    configuration.request_timeout_ms,
+  );
+  if (text === "too_large") {
+    return replyAndClose(request, response, 413, { error: "request_too_large" });
+  }
+  if (text === "timeout") {
+    return replyAndClose(request, response, 408, { error: "request_timeout" });
+  }
   let body: unknown;
   try {
     body = JSON.parse(text);
   } catch {
     return reply(response, 400, { error: "invalid_json" });
   }
-  const envelopes = (body as { envelopes?: unknown }).envelopes;
+  // `null`, arrays and primitives parse as JSON but carry no `envelopes`.
+  const envelopes = typeof body === "object" && body !== null && !Array.isArray(body)
+    ? (body as { envelopes?: unknown }).envelopes
+    : undefined;
   if (
     !Array.isArray(envelopes) ||
     envelopes.length === 0 ||
