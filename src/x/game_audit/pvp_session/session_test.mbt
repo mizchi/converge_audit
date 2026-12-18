@@ -332,6 +332,10 @@ test "sealed PvP state is released only with its transcript, nonce, and reveal e
     PvpSealedReleased(released) => {
       assert_eq(released.sealed_epoch(), 1)
       assert_eq(released.seal_nonce(), "nonce-1")
+      assert_eq(
+        Some(released.sealed_commitment()),
+        fixture.resolution.sealed_state_commitment(),
+      )
       assert_eq(released.transcript().length(), 1)
     }
     _ => fail("revealable sealed state was not released")

@@ -142,8 +142,19 @@ sealed エポックの witness session と witness 署名は、`current_epoch` �
 ときは `release_pvp_sealed_state` を通す。これは reveal 時期、nonce が commitment を開けること、transcript
 が checkpoint の event root と一致することを検査し、非公開フィールドの `PvpSealedRelease` を返す。sealed
 transcript を運ぶ transport はこの型だけを受け取る前提である。時期の検査を最初に行うので、早すぎる要求は
-ほかの検査結果を知ることができない。peer へ transcript を配る gossip と、sealed エポックを運ぶ wire v2 は
-まだない。event root は署名済み event の digest から作るので、署名鍵を持たない peer は digest から command
+ほかの検査結果を知ることができない。
+
+sealed エポックの dispute replay は PvP wire v2（`PvpReplayBundleV2`）で運ぶ。v2 は v1 の項目に、
+cooldown、objective、projectile、持ち越し弾、visibility の規則と、sealing（遅延、nonce、初期 seal）を足した
+12 項目の CBOR 配列である。v1 の encoder と decoder は変えず、版の違う bundle は互いの decoder で拒否する。
+sealing を含む bundle は `encode_sealed_pvp_replay_bundle_v2` だけが作れる。nonce は `PvpSealedRelease`
+から取り、bundle の署名済み command の digest 組がその release の transcript と一致しないと拒否する。初期 seal
+は前エポックの release（`sealed_epoch` が 1 小さいもの）の nonce と commitment から作る。中央の
+`verify_pvp_replay_bundle_v2` は全規則と sealing で再生し、checkpoint の hidden commitment を nonce で開け、
+`current_epoch` が reveal 時期に達していないと witness session を作らない。worker bridge は
+`audit_verify_pvp_replay_bundle_v2` を export し、reveal 前の拒否は `complete: false` の
+`sealed_state_not_revealed` として返す。worker の Durable Object が v2 の bundle を受け付けて reveal 後に
+再試行する経路と、peer へ transcript を配る gossip はまだない。event root は署名済み event の digest から作るので、署名鍵を持たない peer は digest から command
 の中身を総当たりできない、という前提を置いている。
 
 ## 計算量と resource bound
@@ -199,6 +210,7 @@ source fairnessや全地域SLAは未保証である。
 | sealed stateはreveal遅延N以上経ったエポックからだけ公開でき、進行中のエポックは公開できない | MoonBit proof + regression | Proven + Tested |
 | 次エポックのsealed startは前checkpointのcommitmentと一致しないと拒否する | replay regression tests | Tested |
 | sealed epochのwitness署名とtranscript公開はreveal時期より前に作れない | private release type + session regression | Tested |
+| sealed bundleはreleaseのnonceとtranscriptからだけencodeでき、中央再生はreveal時期前に拒否する | wire v2 + central replay regression | Tested |
 | 同じ transcript 集合の配送順で public state/root が変わらない | replay regression tests | Tested |
 | 同一 player/tick の異なる command は epoch 全体で無効 | replay regression tests | Tested |
 | replay 前に honest witness 署名を作れない | private capability + session tests | Tested boundary |
@@ -206,8 +218,8 @@ source fairnessや全地域SLAは未保証である。
 | bounded bundleの全event、checkpoint、witness署名を中央で再検証する | wire/central replay/real-crypto tests | Tested locally |
 | PvP Queue jobがreplayと`n-f` certificate後だけ`verified`になる | workerd Queue integration | Tested locally |
 | hidden information cheat を peer replay だけで防げる | 対象外 | Not guaranteed |
-| LoL/Splatoon の完全な物理・projectile・visibilityを検証する | cooldown/capture objective/fixed-step projectile、epoch間のprojectile持ち越し、team vision gate、位置のsealed stateと遅延revealのkernelは実装。reveal時期までのwitness拒否と公開用release型はsessionに実装。gossipとwire v2は未実装 | Partially met |
+| LoL/Splatoon の完全な物理・projectile・visibilityを検証する | cooldown/capture objective/fixed-step projectile、epoch間のprojectile持ち越し、team vision gate、位置のsealed stateと遅延revealのkernelは実装。reveal時期までのwitness拒否と公開用release型はsessionに、sealed epochを運ぶwire v2と中央再生はcentral replayに実装。gossipとworker DOのv2経路は未実装 | Partially met |
 | remote peerからwitness署名を収集して失効を管理する | 公開pull、端末ローカル署名submit、durable collection、deadline、per-source rate limit、apac-ne/wnam/weur各20-run benchmark | Tested locally + remote E2E / push・端末retry・global fairnessはPending |
 
-次はsealed stateのsession/wireとwire manifest v2を拡張し、remote witnessへのoutbound push/global fair queue、
+次はworker DOにPvP v2の受付とreveal後の再試行を入れ、remote witnessへのoutbound push/global fair queue、
 appeal windowまでのtranscript保持、監査済み暗号backendを接続する。

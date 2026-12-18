@@ -9,6 +9,7 @@ import {
   "mizchi/converge_audit/x/game_audit/checkpoint",
   "mizchi/converge_audit/x/game_audit/inventory",
   "mizchi/converge_audit/x/game_audit/open_world",
+  "mizchi/converge_audit/x/game_audit/pvp_session",
   "mizchi/converge_audit/x/game_audit/replay",
   "mizchi/converge_audit/x/game_audit/witness_manifest",
   "moonbitlang/core/debug",
@@ -35,6 +36,8 @@ pub fn decode_pve_replay_bundle(Bytes, limits~ : PveReplayWireLimits) -> PveRepl
 
 pub fn decode_pvp_replay_bundle(Bytes, limits~ : PvpReplayWireLimits) -> Result[PvpReplayBundle, PvpReplayWireError]
 
+pub fn decode_pvp_replay_bundle_v2(Bytes, limits~ : PvpReplayWireLimits) -> Result[PvpReplayBundleV2, PvpReplayWireError]
+
 pub fn encode_inventory_checkpoint_proof_bundle(InventoryCheckpointProofBundle) -> Bytes
 
 pub fn encode_inventory_lineage_proof_bundle(InventoryLineageProofBundle) -> Bytes
@@ -54,6 +57,10 @@ pub fn encode_open_world_pve_replay_bundle(OpenWorldPveReplayBundle) -> Bytes
 pub fn encode_pve_replay_bundle(PveReplayBundle) -> Bytes
 
 pub fn encode_pvp_replay_bundle(PvpReplayBundle) -> Bytes
+
+pub fn encode_pvp_replay_bundle_v2(PvpReplayBundleV2) -> Result[Bytes, PvpReplayWireError]
+
+pub fn encode_sealed_pvp_replay_bundle_v2(PvpReplayBundleV2, sealing_rule~ : @replay.PvpSealingRule, release~ : @pvp_session.PvpSealedRelease, previous_release~ : @pvp_session.PvpSealedRelease?) -> Result[Bytes, PvpReplayWireError]
 
 // Errors
 #derive(Eq, @debug.Debug)
@@ -386,11 +393,41 @@ pub(all) struct PvpReplayBundle {
   attestations : Array[@attestation.SignedAttestation]
 }
 
+pub(all) struct PvpReplayBundleV2 {
+  referee_peer_id : String
+  signed_checkpoint : @checkpoint.SignedCheckpoint
+  config : @replay.PvpEpochConfig
+  teams : Array[@replay.PvpTeam]
+  players : Array[@replay.PvpPlayer]
+  witnesses : Array[@witness_manifest.ReplayWitnessIdentity]
+  max_faults : Int32
+  commands : Array[PvpReplayCommandEvidence]
+  attestations : Array[@attestation.SignedAttestation]
+  rules : PvpReplayRules
+  sealing : PvpReplaySealing?
+}
+
 pub(all) struct PvpReplayCommandEvidence {
   input : @converge_audit.SignedEvent
   receipt : @converge_audit.SignedEvent
   intent : @replay.PvpCommandIntent
   observed : @replay.PvpCommandReceipt
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PvpReplayRules {
+  attack_cooldown_ticks : Int32
+  objective_rule : @replay.PvpObjectiveRule?
+  projectile_rule : @replay.PvpProjectileRule?
+  initial_projectiles : Array[@replay.PvpProjectileState]
+  visibility_rule : @replay.PvpVisibilityRule?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PvpReplaySealing {
+  rule : @replay.PvpSealingRule
+  seal_nonce : String
+  initial_seal : @replay.PvpInitialSeal?
 }
 
 #derive(Eq, @debug.Debug)
@@ -405,6 +442,10 @@ pub(all) enum PvpReplayWireError {
   PvpWireNonCanonicalEncoding
   PvpWireMalformedCbor
   PvpWireCodecRefused(PveReplayWireError)
+  PvpWireInitialProjectilesTooMany(Int32, Int32)
+  PvpWireSealedBundleNeedsRelease
+  PvpWireReleaseTranscriptMismatch
+  PvpWireReleaseEpochMismatch
 }
 pub fn PvpReplayWireError::equal(Self, Self) -> Bool
 pub fn PvpReplayWireError::not_equal(Self, Self) -> Bool
