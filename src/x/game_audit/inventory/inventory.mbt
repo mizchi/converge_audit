@@ -103,6 +103,21 @@ pub struct InventoryIndex {
 }
 
 ///|
+#derive(Eq, Debug)
+pub(all) enum InventoryRestoreError {
+  RestoreSessionMismatch
+  DuplicateRestoredAsset(String)
+  InvalidRestoredRecord(String)
+  RestoredRootMismatch
+}
+
+///|
+pub(all) enum InventoryRestoreResult {
+  Restored(InventoryIndex)
+  RestoreRefused(InventoryRestoreError)
+}
+
+///|
 /// Transaction candidate computed before the authority checkpoint is signed.
 pub struct InventoryPlan {
   base_root : @bft.Digest
@@ -668,4 +683,57 @@ pub fn market_accepts_inventory_listing(
     item_included=included,
     rejected_ancestor~,
   )
+}
+
+///|
+/// Every current record in asset-id order, as a player-local store persists
+/// them. Restoring needs only these and the latest finalized checkpoint.
+pub fn InventoryIndex::records(self : InventoryIndex) -> Array[AssetRecord] {
+  let records : Array[AssetRecord] = []
+  for _, record in self.records {
+    records.push(record)
+  }
+  records.sort_by(fn(left, right) { left.asset_id.compare(right.asset_id) })
+  records
+}
+
+///|
+/// Rebuild an inventory after a restart. The authenticated map is recomputed
+/// from the stored records and must equal the public-state root that the
+/// finalized checkpoint signs, so neither a stored root nor a stored map is
+/// trusted. A lost, edited, extra or stale record changes the root and is
+/// refused rather than repaired.
+pub fn InventoryIndex::restore(
+  hasher : &@bft.Hasher,
+  session_id~ : String,
+  finalized~ : @attestation.FinalizedCheckpoint,
+  records~ : Array[AssetRecord],
+) -> InventoryRestoreResult {
+  let checkpoint = finalized.checkpoint()
+  if checkpoint.session_id != session_id {
+    return RestoreRefused(RestoreSessionMismatch)
+  }
+  let indexed : Map[String, AssetRecord] = Map([])
+  let state_map = @authmap.AuthenticatedMap::new(hasher)
+  for record in records {
+    if indexed.contains(record.asset_id) {
+      return RestoreRefused(DuplicateRestoredAsset(record.asset_id))
+    }
+    if !record_is_structurally_valid(record) {
+      return RestoreRefused(InvalidRestoredRecord(record.asset_id))
+    }
+    indexed[record.asset_id] = record
+    ignore(state_map.put(record.asset_id, serialize_asset_record(record)))
+  }
+  if state_map.root() != checkpoint.public_state_root {
+    return RestoreRefused(RestoredRootMismatch)
+  }
+  Restored(InventoryIndex::{
+    hasher,
+    session: session_id,
+    records: indexed,
+    state_map,
+    checkpoint_digest: finalized.digest(),
+    checkpoint_epoch: checkpoint.epoch,
+  })
 }
