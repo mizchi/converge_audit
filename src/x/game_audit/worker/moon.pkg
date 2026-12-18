@@ -12,6 +12,7 @@ import {
   "mizchi/converge_audit/x/game_audit/crypto",
   "mizchi/converge_audit/x/game_audit/inventory",
   "mizchi/converge_audit/audit/merkle",
+  "mizchi/converge_audit/audit/quorum",
   "mizchi/converge_audit/x/game_audit/market",
   "mizchi/converge_audit/x/game_audit/open_world",
   "mizchi/converge_audit/x/game_audit/pvp_session",

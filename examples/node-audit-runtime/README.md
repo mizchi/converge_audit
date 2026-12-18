@@ -130,8 +130,22 @@ both signed envelopes. A peer that is behind is still compared at its own
 head epoch, so a one-way pull also detects a fork. A replica never switches
 branch. Unreachable peers, malformed or oversized
 bodies, and forged envelopes leave the head unchanged, and the round goes on
-to the next peer. A remote head witness quorum and peer discovery are not
-implemented.
+to the next peer. Peer discovery is not implemented.
+
+### Head witnesses
+
+A replica that also holds a witness key serves `POST /anchor-gossip/v1/cosign`.
+It merges the pushed envelopes like any gossip page and cosigns the last one
+only if its own chain now holds that digest for that epoch, so an honest
+witness never approves two heads of one epoch. `certifyHead` pushes the
+history each witness lacks, collects cosignatures, and stores a certificate
+only when MoonBit counts `n - f` approvals from an `n > 3f` roster that comes
+from local configuration. Two `n - f` quorums share more than `f` members, so
+with at most `f` faulty witnesses two heads of one epoch cannot both be
+certified.
+[experimental-anchor-witness-signer.ts](./src/experimental-anchor-witness-signer.ts)
+holds a raw experimental Ed25519 seed and is for tests only; a deployed
+witness needs an external signer credential.
 
 ## Run
 

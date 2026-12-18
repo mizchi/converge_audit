@@ -1026,3 +1026,88 @@ test "worker bridge executes real-crypto raid replay with boss HP and loot" {
     fail("expected raid replay job-boundary refusal")
   }
 }
+
+///|
+test "anchor head witness bridge certifies n - f real-crypto cosignatures" {
+  let authority_seed = "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+  let session = "open-world:anchor-log"
+  guard @json.parse(
+      @worker.audit_benchmark_make_anchor_envelope(
+        authority_seed, session, "observer-a", 1, "anchor-genesis",
+      ),
+    )
+    is Object(fixture) &&
+    fixture.get("envelope_hex") is Some(String(envelope_hex)) &&
+    fixture.get("authority_key") is Some(String(authority_key)) &&
+    fixture.get("digest") is Some(String(digest)) else {
+    fail("expected anchor fixture")
+  }
+  let roster : Array[Json] = []
+  let votes : Array[Json] = []
+  for index, id in ["w1", "w2", "w3", "w4"] {
+    let seed = "0" + index.to_string() + authority_seed[2:].to_owned()
+    guard @json.parse(
+        @worker.audit_experimental_cosign_anchor_head(
+          seed, id, envelope_hex, authority_key, session, digest,
+        ),
+      )
+      is Object(cosigned) &&
+      cosigned.get("vote") is Some(Object(vote) as vote_json) &&
+      vote.get("signer_key") is Some(String(key)) else {
+      fail("expected witness cosignature")
+    }
+    roster.push(
+      Json::object({
+        "member_id": Json::string(id),
+        "member_key": Json::string(key),
+      }),
+    )
+    if index < 3 {
+      votes.push(vote_json)
+    }
+  }
+  let verify = (votes : Array[Json]) => {
+    @json.parse(
+      @worker.audit_verify_anchor_head_witnesses(
+        envelope_hex,
+        authority_key,
+        session,
+        Json::array(roster).stringify(),
+        1,
+        Json::array(votes).stringify(),
+      ),
+    )
+  }
+  guard verify(votes) is Object(witnessed) &&
+    witnessed.get("decision") is Some(String("witnessed")) &&
+    witnessed.get("approvals") is Some(Number(3.0, ..)) &&
+    witnessed.get("epoch") is Some(Number(1.0, ..)) &&
+    witnessed.get("digest") is Some(String(witnessed_digest)) else {
+    fail("expected witnessed head")
+  }
+  assert_eq(witnessed_digest, digest)
+  guard verify(votes[:2].to_owned()) is Object(short) &&
+    short.get("decision") is Some(String("insufficient")) &&
+    short.get("required") is Some(Number(3.0, ..)) else {
+    fail("expected insufficient witnesses")
+  }
+  // A witness whose own chain holds another digest refuses to cosign.
+  guard @json.parse(
+      @worker.audit_experimental_cosign_anchor_head(
+        authority_seed, "w1", envelope_hex, authority_key, session, "other-digest",
+      ),
+    )
+    is Object(refused) &&
+    refused.get("error") is Some(String("not_accepted")) else {
+    fail("expected cosign refusal")
+  }
+  guard @json.parse(
+      @worker.audit_verify_anchor_head_witnesses(
+        envelope_hex, authority_key, session, "not json", 1, "[]",
+      ),
+    )
+    is Object(malformed) &&
+    malformed.get("error") is Some(String("invalid_roster")) else {
+    fail("expected malformed roster refusal")
+  }
+}

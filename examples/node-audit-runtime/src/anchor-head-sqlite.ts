@@ -44,6 +44,12 @@ export interface AnchorMergePlan {
   fork?: AnchorForkEvidence;
 }
 
+export interface AnchorWitnessedHead {
+  epoch: number;
+  digest: string;
+  approvals: number;
+}
+
 export class AnchorHeadStoreCorruptError extends Error {}
 
 function sameBoundary(left: AnchorLogBoundary, right: AnchorLogBoundary): boolean {
@@ -120,6 +126,49 @@ export class AnchorHeadSqliteStore implements AnchorHeadView {
               conflicting_envelope_hex
        FROM anchor_forks ORDER BY id ASC`,
     ).all().map((row) => ({ ...row })) as unknown as AnchorForkEvidence[];
+  }
+
+  /** The highest accepted head that a witness quorum has cosigned. */
+  latestWitnessed(): AnchorWitnessedHead | undefined {
+    return this.get<AnchorWitnessedHead>(
+      `SELECT epoch, digest, approvals FROM anchor_witness_certificates
+       ORDER BY epoch DESC LIMIT 1`,
+    );
+  }
+
+  /**
+   * Keep the verified cosignatures for a head this replica accepted. A
+   * certificate for a digest outside the accepted chain is not stored.
+   */
+  recordWitnessCertificate(
+    head: AnchorWitnessedHead,
+    votesJson: string,
+  ): boolean {
+    this.database.exec("BEGIN IMMEDIATE");
+    try {
+      const accepted = this.historyAt(head.epoch)?.digest === head.digest;
+      if (accepted) {
+        this.run(
+          `INSERT INTO anchor_witness_certificates
+           (epoch, digest, approvals, votes_json, certified_at)
+           VALUES (?, ?, ?, ?, ?)
+           ON CONFLICT(epoch) DO UPDATE SET
+             approvals = MAX(approvals, excluded.approvals),
+             votes_json = CASE WHEN excluded.approvals > approvals
+               THEN excluded.votes_json ELSE votes_json END`,
+          head.epoch,
+          head.digest,
+          head.approvals,
+          votesJson,
+          Date.now(),
+        );
+      }
+      this.database.exec("COMMIT");
+      return accepted;
+    } catch (error) {
+      if (this.database.isTransaction) this.database.exec("ROLLBACK");
+      throw error;
+    }
   }
 
   /** Compute a plan against the current state and write it atomically. */
@@ -213,6 +262,13 @@ export class AnchorHeadSqliteStore implements AnchorHeadView {
         observed_at INTEGER NOT NULL,
         UNIQUE(kind, observed_epoch, conflicting_digest)
       );
+      CREATE TABLE IF NOT EXISTS anchor_witness_certificates (
+        epoch INTEGER PRIMARY KEY,
+        digest TEXT NOT NULL,
+        approvals INTEGER NOT NULL,
+        votes_json TEXT NOT NULL,
+        certified_at INTEGER NOT NULL
+      );
     `);
   }
 
@@ -241,6 +297,14 @@ export class AnchorHeadSqliteStore implements AnchorHeadView {
    * the head. A head row edited outside this store is refused, not repaired.
    */
   private assertValidImage(boundary: AnchorLogBoundary): void {
+    const uncertified = this.get<{ count: number }>(
+      `SELECT COUNT(*) AS count FROM anchor_witness_certificates certificate
+       LEFT JOIN anchor_history history ON history.epoch = certificate.epoch
+       WHERE history.digest IS NULL OR history.digest != certificate.digest`,
+    )!.count;
+    if (uncertified !== 0) {
+      throw new AnchorHeadStoreCorruptError("witness certificate outside the accepted chain");
+    }
     const head = this.head();
     const summary = this.get<{ rows: number; low: number | null; high: number | null }>(
       "SELECT COUNT(*) AS rows, MIN(epoch) AS low, MAX(epoch) AS high FROM anchor_history",

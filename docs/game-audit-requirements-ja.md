@@ -314,7 +314,10 @@ witness quorum収集は公開pull/署名submit型referenceと有限Quint/TLCモ�
 observer anchor headはNode replicaがSQLiteにhead・署名済み履歴・fork証拠を保存し、設定したpeerからHTTPでpullする。
 envelopeの認証とheadの分類はMoonBitで行い、1ページを1 transactionで取り込む。partitionで分かれたreplicaが
 中継peer経由で同じheadへ収束すること、authorityが2つの分岐に署名した場合に分岐が出会った時点でfork証拠が
-残ることは`Tested locally`（`AUD-OPS-006`）。remote head witness quorumとpeer発見は未実装。
+残ることは`Tested locally`（`AUD-OPS-006`）。witnessを兼ねるreplicaは自分のchainがそのepochに持つdigestにだけcosignし、clientは`n > 3f`のrosterから
+`n - f`のcosignを得たheadだけを証明書として保存する。authorityの二重署名でwitnessが分かれた場合と、
+faultyなwitnessが両方に署名した場合でも、同じepochの2つのheadが両方証明されないことを`Tested locally`。
+peer発見と、監査済みのwitness署名credentialは未実装。
 東京clientから全modeの`apac-ne`、PvPの`wnam`/`weur` hintを各20 run測り、単一egressのrate-limit
 回復後に並列3/4 quorumとsealが100/100成立した。
 bounded HTTP outbound referenceは実装済みだが、persistent socket、NAT/botnetを含むglobalな
