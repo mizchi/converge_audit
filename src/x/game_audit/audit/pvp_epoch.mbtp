@@ -284,3 +284,74 @@ pub lemma positive_objective_score_requires_single_occupier(
   proof_ensure: delta == score_per_tick,
 } {
 }
+
+///|
+predicate pvp_projectile_band_contains(
+  start_x : Int,
+  end_x : Int,
+  hit_radius : Int,
+  target_x : Int,
+) {
+  if start_x <= end_x {
+    start_x - hit_radius <= target_x && target_x <= end_x + hit_radius
+  } else {
+    end_x - hit_radius <= target_x && target_x <= start_x + hit_radius
+  }
+}
+
+///|
+predicate pvp_projectile_hits_post(
+  start_x : Int,
+  end_x : Int,
+  hit_radius : Int,
+  target_x : Int,
+  target_alive : Bool,
+  target_is_enemy : Bool,
+  result : Bool,
+) {
+  if target_alive &&
+    target_is_enemy &&
+    hit_radius >= 0 &&
+    pvp_projectile_band_contains(start_x, end_x, hit_radius, target_x) {
+    result == true
+  } else {
+    result == false
+  }
+}
+
+///|
+pub lemma projectile_hit_requires_living_enemy_in_band(
+  start_x : Int,
+  end_x : Int,
+  hit_radius : Int,
+  target_x : Int,
+  target_alive : Bool,
+  target_is_enemy : Bool,
+) where {
+  proof_require: pvp_projectile_hits_post(
+    start_x, end_x, hit_radius, target_x, target_alive, target_is_enemy, true,
+  ),
+  proof_ensure: target_alive == true,
+  proof_ensure: target_is_enemy == true,
+  proof_ensure: hit_radius >= 0,
+  proof_ensure: pvp_projectile_band_contains(
+    start_x, end_x, hit_radius, target_x,
+  ),
+} {
+}
+
+///|
+pub lemma projectile_never_hits_ally(
+  start_x : Int,
+  end_x : Int,
+  hit_radius : Int,
+  target_x : Int,
+  target_alive : Bool,
+  hit : Bool,
+) where {
+  proof_require: pvp_projectile_hits_post(
+    start_x, end_x, hit_radius, target_x, target_alive, false, hit,
+  ),
+  proof_ensure: hit == false,
+} {
+}

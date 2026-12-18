@@ -646,7 +646,7 @@ cryptography.
 | Wire bytes fail closed on every declared syntax/budget condition | MoonBit + codec contract | nine proof goals; round-trip/noncanonical/version/truncation/oversize/path/item/declared-length tests | Proven + Tested |
 | Experimental SHA-256/Ed25519 adapters match standard vectors | adapter interoperability contract | SHA-256 `abc`, RFC 8032 empty-message, real-envelope round trip | Tested; upstream audit/constant-time unmet |
 | All partitioned clients eventually exchange one append-only head | deployment/liveness contract | no production gossip transport or witness quorum | Unmet |
-| Full PvE/PvP game state actually entitles every asset effect | game-mode kernel contract | phase-separated PvE boss HP/player attack/cooldown and public PvP cooldown/capture objective are tested; projectile/visibility, central bundle v2, and raid loot binding remain | Partially met |
+| Full PvE/PvP game state actually entitles every asset effect | game-mode kernel contract | phase-separated PvE boss HP/player attack/cooldown and public PvP cooldown/capture objective/fixed-step projectile are tested; visibility, cross-epoch projectile carry, central bundle v2, and raid loot binding remain | Partially met |
 | Hashes/signatures are production-reviewed and side-channel safe | deployment assumption | FNV/mock plus unaudited experimental SHA-256/Ed25519 adapters | Unmet |
 | Checkpoint replay fallback is derived from a complete replay transcript | replay/attestation capability contract | private `CheckpointReplayMatch`, exact digest/authority gate, foreign-capability regression tests | Tested + Proven boundary |
 | Queue delivery alone cannot claim deterministic replay success | central replay artifact contract | anchor-only awaits transcript; verification requires anchor, transcript, checkpoint link, complete kernel, and matching result | Proven + Tested bridge |
@@ -664,8 +664,8 @@ inventory slices are now present. The remaining integration work is:
 
 1. carry the phase-separated raid boss HP/player attack/cooldown fields through
    canonical wire, central replay, and checkpoint-bound loot;
-2. extend the implemented public-state PvP cooldown/objective kernel with
-   projectile travel and mode-specific visibility rules, then migrate wire/manifest v2;
+2. extend the implemented public-state PvP cooldown/objective/projectile kernel
+   with mode-specific visibility rules and cross-epoch projectile carry, then migrate wire/manifest v2;
 3. anchor the implemented open-world plan/seal digests in an external
    transparency log, and collect the already-verifiable PvP/open-world statements from
    remote peers with retry and appeal-window retention;

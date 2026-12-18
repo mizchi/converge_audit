@@ -358,6 +358,10 @@ pub fn positive_objective_score_requires_single_occupier(Int32, Bool, Int32, Int
 
 pub fn positive_pvp_score_requires_enemy_elimination(Int32, Int32, Bool, Int32, Int32) -> Unit
 
+pub fn projectile_hit_requires_living_enemy_in_band(Int32, Int32, Int32, Int32, Bool, Bool) -> Unit
+
+pub fn projectile_never_hits_ally(Int32, Int32, Int32, Int32, Bool, Bool) -> Unit
+
 pub fn published_open_world_audit_requires_every_capability(Bool, Bool, Bool, Bool, Bool, Bool) -> Unit
 
 pub fn published_signing_anchor_requires_every_trust_condition(Bool, Bool, Bool, Bool, OpenWorldSigningAnchorPublicationDecision) -> Unit
@@ -369,6 +373,8 @@ pub fn pvp_command_allowed(actor_hp~ : Int32, equivocated~ : Bool, tick~ : Int32
 pub fn pvp_elimination_score_delta(target_hp_before~ : Int32, target_hp_after~ : Int32, enemy_damage~ : Bool, score_per_elimination~ : Int32) -> Int32
 
 pub fn pvp_objective_score_delta(occupying_team_count~ : Int32, team_occupies~ : Bool, score_per_tick~ : Int32) -> Int32
+
+pub fn pvp_projectile_hits(start_x~ : Int32, end_x~ : Int32, hit_radius~ : Int32, target_x~ : Int32, target_alive~ : Bool, target_is_enemy~ : Bool) -> Bool
 
 pub fn raid_boss_clear_allowed(defense_phase_cleared~ : Bool, boss_hp~ : Int32) -> Bool
 

@@ -231,15 +231,24 @@ pub fn pvp_epoch_game_manifest(
   players : Array[PvpPlayer],
   attack_cooldown_ticks~ : Int32 = 0,
   objective_rule~ : PvpObjectiveRule? = None,
+  projectile_rule~ : PvpProjectileRule? = None,
 ) -> @bft.Digest {
   let buffer = StringBuilder()
-  let extended_rules = attack_cooldown_ticks > 0 || objective_rule is Some(_)
+  // v1 and v2 manifests keep their exact bytes so existing checkpoints still
+  // verify; only a projectile rule moves the kernel to v3.
+  let extended_rules = attack_cooldown_ticks > 0 ||
+    objective_rule is Some(_) ||
+    projectile_rule is Some(_)
   append_field(
     buffer,
-    if extended_rules {
-      "public-pvp-epoch-kernel-v2"
-    } else {
-      "public-pvp-epoch-kernel-v1"
+    match projectile_rule {
+      Some(_) => "public-pvp-epoch-kernel-v3"
+      None =>
+        if extended_rules {
+          "public-pvp-epoch-kernel-v2"
+        } else {
+          "public-pvp-epoch-kernel-v1"
+        }
     },
   )
   append_field(buffer, session_id)
@@ -267,6 +276,7 @@ pub fn pvp_epoch_game_manifest(
         append_int_field(buffer, rule.score_per_tick)
       }
     }
+    append_projectile_rule(buffer, projectile_rule)
   }
   let sorted_teams = teams.copy()
   sorted_teams.sort_by(fn(left, right) { right.team_id.compare(left.team_id) })
@@ -369,6 +379,23 @@ fn pvp_command_evidence_valid(
 }
 
 ///|
+/// Appends nothing without a rule so v2 manifest and state bytes are unchanged.
+fn append_projectile_rule(
+  buffer : StringBuilder,
+  rule : PvpProjectileRule?,
+) -> Unit {
+  match rule {
+    None => ()
+    Some(rule) => {
+      append_field(buffer, "projectile")
+      append_int_field(buffer, rule.speed)
+      append_int_field(buffer, rule.max_travel_ticks)
+      append_int_field(buffer, rule.hit_radius)
+    }
+  }
+}
+
+///|
 fn pvp_slot_key(intent : PvpCommandIntent) -> String {
   intent.tick.to_string() + ":" + intent.player_id
 }
@@ -385,15 +412,23 @@ fn pvp_public_state_root(
   accepted_commands : Int32,
   attack_cooldown_ticks : Int32,
   objective_rule : PvpObjectiveRule?,
+  projectile_rule : PvpProjectileRule?,
+  projectiles : Array[PvpProjectileState],
 ) -> @bft.Digest {
   let buffer = StringBuilder()
-  let extended_rules = attack_cooldown_ticks > 0 || objective_rule is Some(_)
+  let extended_rules = attack_cooldown_ticks > 0 ||
+    objective_rule is Some(_) ||
+    projectile_rule is Some(_)
   append_field(
     buffer,
-    if extended_rules {
-      "public-pvp-epoch-state-v2"
-    } else {
-      "public-pvp-epoch-state-v1"
+    match projectile_rule {
+      Some(_) => "public-pvp-epoch-state-v3"
+      None =>
+        if extended_rules {
+          "public-pvp-epoch-state-v2"
+        } else {
+          "public-pvp-epoch-state-v1"
+        }
     },
   )
   append_field(buffer, session_id)
@@ -441,6 +476,20 @@ fn pvp_public_state_root(
         append_int_field(buffer, rule.score_per_tick)
       }
     }
+    append_projectile_rule(buffer, projectile_rule)
+    if projectile_rule is Some(_) {
+      // The kernel keeps projectiles in (fired_tick, owner_id) order and an
+      // owner fires at most once per tick, so this order is canonical.
+      append_int_field(buffer, projectiles.length())
+      for projectile in projectiles {
+        append_field(buffer, projectile.owner_id)
+        append_field(buffer, projectile.team_id)
+        append_int_field(buffer, projectile.fired_tick)
+        append_int_field(buffer, projectile.position_x)
+        append_int_field(buffer, projectile.direction)
+        append_int_field(buffer, projectile.remaining_ticks)
+      }
+    }
   }
   hasher.hash_string(buffer.to_string())
 }
@@ -450,9 +499,22 @@ fn pvp_extended_rules_valid(
   config : PvpEpochConfig,
   attack_cooldown_ticks : Int32,
   objective_rule : PvpObjectiveRule?,
+  projectile_rule : PvpProjectileRule?,
 ) -> Bool {
   if attack_cooldown_ticks < 0 || attack_cooldown_ticks > config.ticks_per_epoch {
     return false
+  }
+  match projectile_rule {
+    None => ()
+    Some(rule) =>
+      if rule.speed <= 0 ||
+        rule.speed > max_pvp_coordinate ||
+        rule.max_travel_ticks <= 0 ||
+        rule.max_travel_ticks > config.ticks_per_epoch ||
+        rule.hit_radius < 0 ||
+        rule.hit_radius > max_pvp_coordinate {
+        return false
+      }
   }
   match objective_rule {
     None => true
@@ -481,6 +543,31 @@ fn pvp_no_asset_delta_root(
 }
 
 ///|
+/// Accumulate one hit into this tick's simultaneous damage, capped at the
+/// target's start-of-tick HP.
+fn add_pvp_damage(
+  damage_by_target : Map[String, Int32],
+  enemy_damage : Map[String, Bool],
+  target_id : String,
+  target_hp : Int32,
+  attack_damage : Int32,
+) -> Unit {
+  if target_hp <= 0 {
+    return
+  }
+  let accumulated = damage_by_target.get(target_id).unwrap_or(0)
+  let remaining = target_hp - accumulated
+  if remaining > 0 {
+    damage_by_target[target_id] = if attack_damage >= remaining {
+      target_hp
+    } else {
+      accumulated + attack_damage
+    }
+  }
+  enemy_damage[target_id] = true
+}
+
+///|
 fn pvp_other_team(sorted_teams : Array[PvpTeam], team_id : String) -> String {
   if sorted_teams[0].team_id == team_id {
     sorted_teams[1].team_id
@@ -502,13 +589,16 @@ pub fn prepare_pvp_epoch(
   max_faults~ : Int32,
   attack_cooldown_ticks~ : Int32 = 0,
   objective_rule~ : PvpObjectiveRule? = None,
+  projectile_rule~ : PvpProjectileRule? = None,
 ) -> PvpEpochCandidateResult {
   if session_id == "" ||
     session_id.length() > max_pvp_text_length ||
     referee_key.0 == "" ||
     referee_key.0.length() > max_pvp_text_length ||
     !pvp_config_valid(config) ||
-    !pvp_extended_rules_valid(config, attack_cooldown_ticks, objective_rule) {
+    !pvp_extended_rules_valid(
+      config, attack_cooldown_ticks, objective_rule, projectile_rule,
+    ) {
     return PvpCandidateRefused(InvalidEpochConfiguration)
   }
   let teams_by_id = match pvp_team_map(teams) {
@@ -573,6 +663,7 @@ pub fn prepare_pvp_epoch(
     players,
     attack_cooldown_ticks~,
     objective_rule~,
+    projectile_rule~,
   )
   if game_manifest.0 == "" {
     return PvpCandidateRefused(EmptyGameManifest)
@@ -602,6 +693,7 @@ pub fn prepare_pvp_epoch(
   for team in sorted_teams {
     scores[team.team_id] = team.initial_score
   }
+  let projectiles : Array[PvpProjectileState] = []
   let mut accepted_commands = 0
   for tick in 0..<config.ticks_per_epoch {
     let accepted : Map[String, PvpCommandEvidence] = Map([])
@@ -682,24 +774,97 @@ pub fn prepare_pvp_epoch(
               let target_hp = hit_points.get(target_id).unwrap_or(0)
               let actor_x = positions.get(player.player_id).unwrap_or(0)
               let target_x = positions.get(target_id).unwrap_or(0)
-              if actor_hp > 0 &&
-                target_hp > 0 &&
-                pvp_abs(actor_x - target_x) <= config.attack_range {
-                let accumulated = damage_by_target.get(target_id).unwrap_or(0)
-                let remaining = target_hp - accumulated
-                if remaining > 0 {
-                  damage_by_target[target_id] = if config.attack_damage >=
-                    remaining {
-                    target_hp
-                  } else {
-                    accumulated + config.attack_damage
+              match projectile_rule {
+                Some(rule) =>
+                  if actor_hp > 0 {
+                    // The aim fixes only the side; the projectile then moves
+                    // on its own and the target may still leave its path.
+                    projectiles.push({
+                      owner_id: player.player_id,
+                      team_id: player.team_id,
+                      fired_tick: tick,
+                      position_x: actor_x,
+                      direction: if target_x >= actor_x {
+                        1
+                      } else {
+                        -1
+                      },
+                      remaining_ticks: rule.max_travel_ticks,
+                    })
                   }
-                }
-                enemy_damage[target_id] = true
+                None =>
+                  if actor_hp > 0 &&
+                    target_hp > 0 &&
+                    pvp_abs(actor_x - target_x) <= config.attack_range {
+                    add_pvp_damage(
+                      damage_by_target,
+                      enemy_damage,
+                      target_id,
+                      target_hp,
+                      config.attack_damage,
+                    )
+                  }
               }
             }
           }
         None => ()
+      }
+    }
+    match projectile_rule {
+      None => ()
+      Some(rule) => {
+        // Every projectile, including one launched this tick, advances one
+        // step after movement and is checked against start-of-tick HP, so
+        // simultaneous shots do not depend on their processing order.
+        let still_flying : Array[PvpProjectileState] = []
+        for projectile in projectiles {
+          let end_x = projectile.position_x + projectile.direction * rule.speed
+          let mut hit_target : (String, Int32)? = None
+          for target in sorted_players {
+            let target_x = positions
+              .get(target.player_id)
+              .unwrap_or(target.initial_x)
+            let target_hp = hit_points.get(target.player_id).unwrap_or(0)
+            if @audit.pvp_projectile_hits(
+                start_x=projectile.position_x,
+                end_x~,
+                hit_radius=rule.hit_radius,
+                target_x~,
+                target_alive=target_hp > 0,
+                target_is_enemy=target.team_id != projectile.team_id,
+              ) {
+              let distance = pvp_abs(target_x - projectile.position_x)
+              // The nearest target along the path is hit; ties go to the
+              // first player in canonical roster order.
+              match hit_target {
+                Some((_, best)) if best <= distance => ()
+                _ => hit_target = Some((target.player_id, distance))
+              }
+            }
+          }
+          match hit_target {
+            Some((target_id, _)) =>
+              add_pvp_damage(
+                damage_by_target,
+                enemy_damage,
+                target_id,
+                hit_points.get(target_id).unwrap_or(0),
+                config.attack_damage,
+              )
+            None =>
+              if projectile.remaining_ticks > 1 &&
+                end_x >= config.arena_min_x &&
+                end_x <= config.arena_max_x {
+                still_flying.push({
+                  ..projectile,
+                  position_x: end_x,
+                  remaining_ticks: projectile.remaining_ticks - 1,
+                })
+              }
+          }
+        }
+        projectiles.clear()
+        projectiles.push_iter(still_flying.iter())
       }
     }
     // Damage and scores are also simultaneous. A double KO therefore grants
@@ -781,7 +946,7 @@ pub fn prepare_pvp_epoch(
   let event_root = pvp_epoch_transcript_root(hasher, transcript)
   let public_state_root = pvp_public_state_root(
     hasher, session_id, config, player_states, team_states, equivocator_ids, cooldown_violator_ids,
-    accepted_commands, attack_cooldown_ticks, objective_rule,
+    accepted_commands, attack_cooldown_ticks, objective_rule, projectile_rule, projectiles,
   )
   let asset_delta_root = pvp_no_asset_delta_root(hasher, session_id, config)
   PvpCandidateReady(PvpEpochCandidate::{
@@ -797,6 +962,7 @@ pub fn prepare_pvp_epoch(
     team_states,
     equivocators: equivocator_ids,
     cooldown_violators: cooldown_violator_ids,
+    projectiles: projectiles.copy(),
     accepted_commands,
   })
 }
@@ -923,4 +1089,13 @@ pub fn PvpEpochResolution::game_manifest_digest(
   self : PvpEpochResolution,
 ) -> @bft.Digest {
   self.candidate.game_manifest
+}
+
+///|
+/// Projectiles still in flight when the epoch ended, as committed in the
+/// public state root. This kernel does not yet carry them into the next epoch.
+pub fn PvpEpochResolution::in_flight_projectiles(
+  self : PvpEpochResolution,
+) -> Array[PvpProjectileState] {
+  self.candidate.projectiles.copy()
 }

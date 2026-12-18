@@ -131,6 +131,7 @@ pub struct PvpEpochCandidate {
   team_states : Array[PvpTeamState]
   equivocators : Array[String]
   cooldown_violators : Array[String]
+  projectiles : Array[PvpProjectileState]
   accepted_commands : Int32
 }
 
@@ -153,4 +154,28 @@ pub struct PvpEpochResolution {
 pub(all) enum PvpEpochFinalizeResult {
   PvpEpochFinalized(PvpEpochResolution)
   PvpFinalizeRefused(PvpEpochRefusal)
+}
+
+///|
+/// Optional fixed-step projectile rule. When present, an accepted attack
+/// launches a projectile from the attacker's post-movement position toward the
+/// target's side instead of hitting instantly within `attack_range`.
+#derive(Eq, Debug)
+pub(all) struct PvpProjectileRule {
+  speed : Int32
+  max_travel_ticks : Int32
+  hit_radius : Int32
+}
+
+///|
+/// Public projectile state. `remaining_ticks` counts the steps still allowed;
+/// a projectile is removed when it hits, leaves the arena, or runs out.
+#derive(Eq, Debug)
+pub(all) struct PvpProjectileState {
+  owner_id : String
+  team_id : String
+  fired_tick : Int32
+  position_x : Int32
+  direction : Int32
+  remaining_ticks : Int32
 }
