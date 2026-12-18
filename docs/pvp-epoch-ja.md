@@ -137,9 +137,13 @@ N を小さくすると隠す意味が薄れ、大きくすると報酬の保留
 checkpoint の値と一致しなければ `InitialSealMismatch` で拒否する。nonce は公開まで秘密なので manifest
 には入れない。最初のエポックの初期位置（spawn 地点）は従来どおり平文で manifest に入る。
 
-この kernel が扱うのは commitment と照合までである。エポック中に command と transcript を referee にだけ
-送り、`reveal_allowed` になるまで transcript と nonce を外へ出さない仕組みは、session と wire 側に残って
-いる。event root は署名済み event の digest から作るので、署名鍵を持たない peer は digest から command
+sealed エポックの witness session と witness 署名は、`current_epoch` を渡して reveal 時期に達したときだけ
+作れる。`current_epoch` を渡さない呼び出しは早すぎるものとして拒否する。transcript と nonce を公開する
+ときは `release_pvp_sealed_state` を通す。これは reveal 時期、nonce が commitment を開けること、transcript
+が checkpoint の event root と一致することを検査し、非公開フィールドの `PvpSealedRelease` を返す。sealed
+transcript を運ぶ transport はこの型だけを受け取る前提である。時期の検査を最初に行うので、早すぎる要求は
+ほかの検査結果を知ることができない。peer へ transcript を配る gossip と、sealed エポックを運ぶ wire v2 は
+まだない。event root は署名済み event の digest から作るので、署名鍵を持たない peer は digest から command
 の中身を総当たりできない、という前提を置いている。
 
 ## 計算量と resource bound
@@ -194,6 +198,7 @@ source fairnessや全地域SLAは未保証である。
 | sealed epochの位置と飛行中の弾はpublic rootに入らず、nonceで塩付けしたcommitmentとcheckpointが一致しないとfinalizeしない | replay regression tests | Tested |
 | sealed stateはreveal遅延N以上経ったエポックからだけ公開でき、進行中のエポックは公開できない | MoonBit proof + regression | Proven + Tested |
 | 次エポックのsealed startは前checkpointのcommitmentと一致しないと拒否する | replay regression tests | Tested |
+| sealed epochのwitness署名とtranscript公開はreveal時期より前に作れない | private release type + session regression | Tested |
 | 同じ transcript 集合の配送順で public state/root が変わらない | replay regression tests | Tested |
 | 同一 player/tick の異なる command は epoch 全体で無効 | replay regression tests | Tested |
 | replay 前に honest witness 署名を作れない | private capability + session tests | Tested boundary |
@@ -201,7 +206,7 @@ source fairnessや全地域SLAは未保証である。
 | bounded bundleの全event、checkpoint、witness署名を中央で再検証する | wire/central replay/real-crypto tests | Tested locally |
 | PvP Queue jobがreplayと`n-f` certificate後だけ`verified`になる | workerd Queue integration | Tested locally |
 | hidden information cheat を peer replay だけで防げる | 対象外 | Not guaranteed |
-| LoL/Splatoon の完全な物理・projectile・visibilityを検証する | cooldown/capture objective/fixed-step projectile、epoch間のprojectile持ち越し、team vision gate、位置のsealed stateと遅延revealのkernelは実装。reveal時期までtranscriptを出さないsession/wireは未実装 | Partially met |
+| LoL/Splatoon の完全な物理・projectile・visibilityを検証する | cooldown/capture objective/fixed-step projectile、epoch間のprojectile持ち越し、team vision gate、位置のsealed stateと遅延revealのkernelは実装。reveal時期までのwitness拒否と公開用release型はsessionに実装。gossipとwire v2は未実装 | Partially met |
 | remote peerからwitness署名を収集して失効を管理する | 公開pull、端末ローカル署名submit、durable collection、deadline、per-source rate limit、apac-ne/wnam/weur各20-run benchmark | Tested locally + remote E2E / push・端末retry・global fairnessはPending |
 
 次はsealed stateのsession/wireとwire manifest v2を拡張し、remote witnessへのoutbound push/global fair queue、

@@ -6,12 +6,15 @@ struct PvpSessionFixture {
   prepared : @checkpoint.PreparedCheckpoint
   verified : @checkpoint.VerifiedCheckpoint
   resolution : @replay.PvpEpochResolution
+  transcript : Array[@replay.PvpCommandEvidence]
   signers : Array[@bft.MockSigner]
   participants : Array[@attestation.Participant]
 }
 
 ///|
-fn pvp_session_fixture() -> PvpSessionFixture raise Error {
+fn pvp_session_fixture(
+  with_sealing~ : Bool = false,
+) -> PvpSessionFixture raise Error {
   let hasher = @bft.FnvHasher::new()
   let verifier = @bft.MockVerifier::new()
   let referee = @bft.MockSigner::new("referee")
@@ -116,6 +119,12 @@ fn pvp_session_fixture() -> PvpSessionFixture raise Error {
       transcript=[{ input, receipt, intent, observed, }],
       witnesses=identities,
       max_faults=1,
+      sealing_rule=if with_sealing {
+        Some({ reveal_delay_epochs: 2, })
+      } else {
+        None
+      },
+      seal_nonce=if with_sealing { "nonce-1" } else { "" },
     ) {
     PvpCandidateReady(value) => value
     _ => fail("expected deterministic PvP candidate")
@@ -128,7 +137,7 @@ fn pvp_session_fixture() -> PvpSessionFixture raise Error {
     event_root: candidate.event_root(),
     public_state_root: candidate.public_state_root(),
     asset_delta_root: candidate.asset_delta_root(),
-    hidden_state_commitment: None,
+    hidden_state_commitment: candidate.sealed_state_commitment(),
   })
   let signed = @checkpoint.sign_prepared_checkpoint(referee, prepared)
   let verified = match
@@ -147,6 +156,7 @@ fn pvp_session_fixture() -> PvpSessionFixture raise Error {
     prepared,
     verified,
     resolution,
+    transcript: [{ input, receipt, intent, observed, }],
     signers,
     participants,
   }
@@ -228,4 +238,114 @@ test "PvP replay witness signing cannot cross checkpoint or referee" {
     ),
     @pvp_session.PvpReplayWitnessSigningResult::PvpReplayWitnessRefereeMismatch,
   )
+}
+
+///|
+test "sealed PvP witnesses cannot certify before the reveal epoch" {
+  let fixture = pvp_session_fixture(with_sealing=true)
+  // Epoch 1 with a two-epoch delay is revealed from epoch 3.
+  for current_epoch in [None, Some(2)] {
+    match
+      @pvp_session.prepare_pvp_replay_witness_session(
+        fixture.hasher,
+        fixture.verifier,
+        fixture.prepared,
+        fixture.resolution,
+        referee_key=fixture.referee.public_key(),
+        witnesses=fixture.participants,
+        max_faults=1,
+        current_epoch?,
+      ) {
+      PvpWitnessSessionRefused(SealedStateNotRevealed) => ()
+      _ => fail("sealed witness session opened before reveal")
+    }
+    assert_eq(
+      @pvp_session.sign_pvp_replay_witness(
+        fixture.hasher,
+        fixture.signers[0],
+        fixture.prepared,
+        fixture.resolution,
+        referee_key=fixture.referee.public_key(),
+        witness_id=fixture.participants[0].id,
+        choice=@attestation.AttestationChoice::Approve,
+        current_epoch?,
+      ),
+      @pvp_session.PvpReplayWitnessSigningResult::PvpReplayWitnessSealedStateNotRevealed,
+    )
+  }
+  match
+    @pvp_session.prepare_pvp_replay_witness_session(
+      fixture.hasher,
+      fixture.verifier,
+      fixture.prepared,
+      fixture.resolution,
+      referee_key=fixture.referee.public_key(),
+      witnesses=fixture.participants,
+      max_faults=1,
+      current_epoch=3,
+    ) {
+    PvpWitnessSessionReady(_) => ()
+    _ => fail("sealed witness session did not open after reveal")
+  }
+  match
+    @pvp_session.sign_pvp_replay_witness(
+      fixture.hasher,
+      fixture.signers[0],
+      fixture.prepared,
+      fixture.resolution,
+      referee_key=fixture.referee.public_key(),
+      witness_id=fixture.participants[0].id,
+      choice=@attestation.AttestationChoice::Approve,
+      current_epoch=3,
+    ) {
+    PvpReplayWitnessSigned(_) => ()
+    _ => fail("sealed witness could not sign after reveal")
+  }
+}
+
+///|
+test "sealed PvP state is released only with its transcript, nonce, and reveal epoch" {
+  let fixture = pvp_session_fixture(with_sealing=true)
+  fn release(transcript, seal_nonce, current_epoch) {
+    @pvp_session.release_pvp_sealed_state(
+      fixture.hasher,
+      fixture.resolution,
+      transcript~,
+      seal_nonce~,
+      current_epoch~,
+    )
+  }
+
+  match release(fixture.transcript, "nonce-1", 2) {
+    PvpSealedNotYetRevealable(reveal_epoch) => assert_eq(reveal_epoch, 3)
+    _ => fail("sealed state was released before its reveal epoch")
+  }
+  match release(fixture.transcript, "nonce-x", 3) {
+    PvpSealedNonceMismatch => ()
+    _ => fail("a nonce that does not open the commitment was released")
+  }
+  match release([], "nonce-1", 3) {
+    PvpSealedTranscriptMismatch => ()
+    _ => fail("a transcript outside the checkpoint was released")
+  }
+  match release(fixture.transcript, "nonce-1", 3) {
+    PvpSealedReleased(released) => {
+      assert_eq(released.sealed_epoch(), 1)
+      assert_eq(released.seal_nonce(), "nonce-1")
+      assert_eq(released.transcript().length(), 1)
+    }
+    _ => fail("revealable sealed state was not released")
+  }
+  let open = pvp_session_fixture()
+  match
+    @pvp_session.release_pvp_sealed_state(
+      open.hasher,
+      open.resolution,
+      transcript=open.transcript,
+      seal_nonce="nonce-1",
+      current_epoch=3,
+    ) {
+    PvpNotSealed => ()
+    _ => fail("an unsealed epoch went through the sealed release")
+  }
 }
