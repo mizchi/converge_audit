@@ -34,6 +34,7 @@ pub struct PvpCentralReplayVerified {
   player_states : Array[@replay.PvpPlayerState]
   team_states : Array[@replay.PvpTeamState]
   equivocators : Array[String]
+  reveal_epoch : Int32?
 }
 
 ///|
@@ -111,6 +112,14 @@ pub fn PvpCentralReplayVerified::equivocator_ids(
   self : PvpCentralReplayVerified,
 ) -> Array[String] {
   self.equivocators.copy()
+}
+
+///|
+/// For a sealed epoch, the first epoch from which its state may be revealed.
+pub fn PvpCentralReplayVerified::reveal_epoch(
+  self : PvpCentralReplayVerified,
+) -> Int32? {
+  self.reveal_epoch
 }
 
 ///|
@@ -333,6 +342,7 @@ pub fn verify_pvp_replay_bundle(
         player_states: resolution.player_states(),
         team_states: resolution.team_states(),
         equivocators: resolution.equivocator_ids(),
+        reveal_epoch: None,
       })
     WitnessCheckpointMismatch => PvpReplayRefused(PvpWitnessCheckpointMismatch)
     WitnessRefereeMismatch => PvpReplayRefused(PvpWitnessRefereeMismatch)

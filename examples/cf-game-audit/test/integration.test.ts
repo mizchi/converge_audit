@@ -6,6 +6,7 @@ import {
   createMessageBatch,
   evictDurableObject,
   getQueueResult,
+  runInDurableObject,
 } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import {
@@ -26,6 +27,7 @@ import {
   audit_benchmark_make_open_world_pve_replay_bundle,
   audit_benchmark_make_pve_replay_bundle,
   audit_benchmark_make_pvp_replay_bundle,
+  audit_benchmark_make_open_pvp_replay_bundle_v2,
   audit_benchmark_make_sealed_pvp_replay_bundle,
   audit_experimental_sign_checkpoint_delivery_approval,
 } from "../../../_build/js/release/build/mizchi/converge_audit/x/game_audit/worker_fixture/worker_fixture.js";
@@ -4167,6 +4169,190 @@ describe.sequential("Cloudflare game audit shard", () => {
       verified: 1,
       refused: 1,
     });
+  });
+
+  it("publishes a revealed sealed PvP release to every peer and serves it publicly", async () => {
+    const unit = crypto.randomUUID();
+    const sessionId = `cf:pvp:${unit}`;
+    const sealed = fixture(sessionId, "observer-pvp", 1, "genesis");
+    const replay = JSON.parse(
+      audit_benchmark_make_sealed_pvp_replay_bundle(SEED, PLAYER_SEED, sessionId),
+    ) as { bundle_hex: string; checkpoint_digest: string };
+    await configure(
+      "pvp",
+      unit,
+      sessionId,
+      sealed.authority_key,
+      sealed.epoch,
+      sealed.previous_digest,
+    );
+    expect((await submit("pvp", unit, sealed)).status).toBe(202);
+    const publish = (headers: Record<string, string>) =>
+      SELF.fetch(`https://example.test/v1/pvp/${unit}/sealed-releases`, {
+        method: "POST",
+        headers: { "content-type": "application/json", ...headers },
+        body: JSON.stringify({
+          bundle_hex: replay.bundle_hex,
+          checkpoint_digest: replay.checkpoint_digest,
+        }),
+      });
+    const admin = { authorization: "Bearer test-admin-token" };
+    const read = () =>
+      SELF.fetch(
+        `https://example.test/v1/pvp/${unit}/sealed-releases?epoch=1`,
+      );
+
+    expect((await publish({})).status).toBe(401);
+    // While the head is at the sealed epoch the release is withheld.
+    const early = await publish(admin);
+    expect(early.status).toBe(409);
+    expect(await early.json()).toMatchObject({
+      error: "sealed_state_not_revealed",
+    });
+    expect((await read()).status).toBe(404);
+
+    const webSocketResponse = await SELF.fetch(
+      `https://example.test/v1/pvp/${unit}/ws`,
+      { headers: { upgrade: "websocket" } },
+    );
+    const socket = webSocketResponse.webSocket!;
+    socket.accept();
+    await nextJsonMessage(socket);
+    const revealed = fixture(sessionId, "observer-pvp", 2, sealed.digest);
+    const anchorBroadcast = nextJsonMessage(socket);
+    expect((await submit("pvp", unit, revealed)).status).toBe(202);
+    expect(await anchorBroadcast).toMatchObject({ type: "anchor_head" });
+
+    const releaseBroadcast = nextJsonMessage(socket);
+    const published = await publish(admin);
+    expect(published.status).toBe(201);
+    expect(await releaseBroadcast).toMatchObject({
+      type: "pvp_sealed_release",
+      epoch: 1,
+      reveal_epoch: 2,
+      checkpoint_digest: replay.checkpoint_digest,
+      bundle_hex: replay.bundle_hex,
+    });
+    socket.close(1000, "done");
+    expect((await publish(admin)).status).toBe(200);
+
+    const served = await read();
+    expect(served.status).toBe(200);
+    expect(await served.json()).toMatchObject({
+      epoch: 1,
+      reveal_epoch: 2,
+      checkpoint_digest: replay.checkpoint_digest,
+      bundle_hex: replay.bundle_hex,
+    });
+  });
+
+  it("refuses an unsealed PvP bundle as a sealed release", async () => {
+    const unit = crypto.randomUUID();
+    const sessionId = `cf:pvp:${unit}`;
+    const anchor = fixture(sessionId, "observer-pvp", 1, "genesis");
+    const replay = JSON.parse(
+      audit_benchmark_make_open_pvp_replay_bundle_v2(
+        SEED,
+        PLAYER_SEED,
+        sessionId,
+      ),
+    ) as { bundle_hex: string; checkpoint_digest: string };
+    await configure(
+      "pvp",
+      unit,
+      sessionId,
+      anchor.authority_key,
+      anchor.epoch,
+      anchor.previous_digest,
+    );
+    expect((await submit("pvp", unit, anchor)).status).toBe(202);
+    const refused = await SELF.fetch(
+      `https://example.test/v1/pvp/${unit}/sealed-releases`,
+      {
+        method: "POST",
+        headers: {
+          authorization: "Bearer test-admin-token",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          bundle_hex: replay.bundle_hex,
+          checkpoint_digest: replay.checkpoint_digest,
+        }),
+      },
+    );
+    expect(refused.status).toBe(422);
+    expect(await refused.json()).toMatchObject({ error: "not_a_sealed_epoch" });
+  });
+
+  it("migrates stored replay artifacts so a PvP v2 bundle can be kept", async () => {
+    const unit = crypto.randomUUID();
+    const sessionId = `cf:pvp:${unit}`;
+    const anchor = fixture(sessionId, "observer-pvp", 1, "genesis");
+    const replay = JSON.parse(
+      audit_benchmark_make_open_pvp_replay_bundle_v2(SEED, PLAYER_SEED, sessionId),
+    ) as { bundle_hex: string; checkpoint_digest: string };
+    await configure(
+      "pvp",
+      unit,
+      sessionId,
+      anchor.authority_key,
+      anchor.epoch,
+      anchor.previous_digest,
+    );
+    expect((await submit("pvp", unit, anchor)).status).toBe(202);
+    const auditEnv = env as unknown as AuditEnv;
+    const stub = auditEnv.AUDIT_SHARD.get(
+      auditEnv.AUDIT_SHARD.idFromName(`pvp:${unit}`),
+    );
+    // The table as it was before PvP v2: same columns, no 'pvp-v2' kind.
+    await runInDurableObject(stub, (_instance, state) => {
+      state.storage.sql.exec("DROP TABLE replay_artifacts");
+      state.storage.sql.exec(`
+        CREATE TABLE replay_artifacts (
+          idempotency_key TEXT PRIMARY KEY,
+          kind TEXT NOT NULL CHECK (
+            kind IN ('pve-v1', 'pve-v2', 'pvp-v1', 'open-pve-v1', 'open-pve-v2')
+          ),
+          checkpoint_digest TEXT NOT NULL,
+          target_session_id TEXT NOT NULL,
+          audit_checkpoint_digest TEXT,
+          seal_checkpoint_digest TEXT,
+          transparency_log_session_id TEXT,
+          transparency_publisher_key TEXT,
+          transparency_checkpoint_digest TEXT,
+          bundle_hex TEXT NOT NULL,
+          bundle_bytes INTEGER NOT NULL,
+          created_at INTEGER NOT NULL
+        )
+      `);
+      state.storage.sql.exec(
+        `INSERT INTO replay_artifacts
+         (idempotency_key, kind, checkpoint_digest, target_session_id,
+          bundle_hex, bundle_bytes, created_at)
+         VALUES ('legacy-key', 'pvp-v1', ?, ?, '8a01', 2, 1)`,
+        "a".repeat(64),
+        sessionId,
+      );
+    });
+    // Constructor-time migration, run directly: evicting this shard in
+    // workerd tests waits forever, so restarting the object is not an option.
+    await runInDurableObject(stub, (instance) => {
+      (instance as unknown as { migrateReplayArtifacts(): void })
+        .migrateReplayArtifacts();
+    });
+
+    const queued = await requestReplay("pvp", unit, "dispute", {
+      bundle_hex: replay.bundle_hex,
+      checkpoint_digest: replay.checkpoint_digest,
+    });
+    expect(queued.status).toBe(202);
+    const rows = await runInDurableObject(stub, (_instance, state) =>
+      state.storage.sql.exec<{ idempotency_key: string; kind: string }>(
+        "SELECT idempotency_key, kind FROM replay_artifacts ORDER BY created_at",
+      ).toArray()
+    );
+    expect(rows.map((row) => row.kind)).toStrictEqual(["pvp-v1", "pvp-v2"]);
+    expect(rows[0].idempotency_key).toBe("legacy-key");
   });
 
   it("commits a multi-asset inventory checkpoint atomically", async () => {

@@ -926,7 +926,8 @@ test "worker bridge verifies a sealed PvP bundle only from its reveal epoch" {
   guard @json.parse(verified) is Object(result) &&
     result["ok"] is True &&
     result["accepted_commands"] is Number(1.0, ..) &&
-    result["approval_count"] is Number(3.0, ..) else {
+    result["approval_count"] is Number(3.0, ..) &&
+    result["reveal_epoch"] is Number(2.0, ..) else {
     fail("expected sealed PvP replay at the reveal epoch")
   }
   // Before the reveal epoch the refusal is temporary: the job retries later.
@@ -947,5 +948,30 @@ test "worker bridge verifies a sealed PvP bundle only from its reveal epoch" {
     v1_refusal["ok"] is False &&
     v1_refusal["error"] is String("wire_refused") else {
     fail("v1 export accepted a v2 bundle")
+  }
+}
+
+///|
+test "worker bridge reports no reveal epoch for an unsealed v2 PvP bundle" {
+  let referee_seed = "000102030405060708090a0b0c0d0e0f" +
+    "101112131415161718191a1b1c1d1e1f"
+  let participant_seed = "202122232425262728292a2b2c2d2e2f" +
+    "303132333435363738393a3b3c3d3e3f"
+  let fixture = @worker.audit_benchmark_make_open_pvp_replay_bundle_v2(
+    referee_seed, participant_seed, "cf:pvp:open-v2",
+  )
+  guard @json.parse(fixture) is Object(fields) &&
+    fields["bundle_hex"] is String(bundle_hex) &&
+    fields["referee_key"] is String(referee_key) &&
+    fields["checkpoint_digest"] is String(checkpoint_digest) else {
+    fail("expected open v2 PvP fixture")
+  }
+  let verified = @worker.audit_verify_pvp_replay_bundle_v2(
+    bundle_hex, "cf:pvp:open-v2", referee_key, checkpoint_digest, 1,
+  )
+  guard @json.parse(verified) is Object(result) &&
+    result["ok"] is True &&
+    result["reveal_epoch"] is Null else {
+    fail("expected open v2 PvP verification without a reveal epoch")
   }
 }

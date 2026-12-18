@@ -275,6 +275,7 @@ test "central v2 replays a sealed PvP epoch only after its reveal epoch" {
   match verify_v2(fixture, bytes, current_epoch=3) {
     PvpReplayVerified(verified) => {
       assert_eq(verified.approval_count(), 3)
+      assert_eq(verified.reveal_epoch(), Some(3))
       // The projectile from alice at 0 reaches bob at 2 on the fire tick.
       let bob = verified
         .player_states()
@@ -391,7 +392,7 @@ test "central v2 replays open rule sets and refuses tampered rules" {
     Err(_) => fail("expected open v2 bundle bytes")
   }
   match verify_v2(fixture, open_bytes, current_epoch=1) {
-    PvpReplayVerified(_) => ()
+    PvpReplayVerified(verified) => assert_eq(verified.reveal_epoch(), None)
     _ => fail("open v2 bundle did not verify")
   }
   let tampered = {
