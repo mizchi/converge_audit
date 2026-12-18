@@ -10,6 +10,8 @@ import type {
 } from "./anchor-head-sqlite.ts";
 import type {
   AnchorHeadPolicy,
+  AnchorWitnessMember,
+  AnchorWitnessVote,
   VerifiedAnchorEnvelope,
 } from "./moonbit-anchor-policy.ts";
 
@@ -39,6 +41,35 @@ export interface AnchorGossipPeer {
     afterEpoch: number,
     configuration: AnchorGossipConfiguration,
   ): Promise<AnchorHistoryPage | undefined>;
+}
+
+/** Cosigns a head only when the witness's own store holds that digest for that epoch. */
+export interface AnchorHeadWitnessSigner {
+  readonly member_id: string;
+  readonly public_key: string;
+  cosign(envelopeHex: string, acceptedDigest: string | undefined): AnchorWitnessVote | undefined;
+}
+
+/** A gossip peer that also cosigns heads it accepts. */
+export interface AnchorWitnessPeer extends AnchorGossipPeer {
+  cosign(
+    envelopes: string[],
+    configuration: AnchorGossipConfiguration,
+  ): Promise<{ vote: unknown } | undefined>;
+}
+
+/** Trusted witness configuration; never taken from a peer. */
+export interface AnchorWitnessRoster {
+  members: AnchorWitnessMember[];
+  max_faults: number;
+}
+
+export interface AnchorCertificationResult {
+  decision: "witnessed" | "insufficient" | "no_head" | "policy_invalid" | "refused";
+  approvals: number;
+  required: number;
+  epoch?: number;
+  digest?: string;
 }
 
 export type AnchorMergeDecision =
@@ -265,6 +296,112 @@ export class AnchorHeadGossip {
     });
     return { decision, advanced: plan.advances.length };
   }
+
+  /**
+   * Witness side: merge the pushed envelopes like any gossip page, then
+   * cosign the last one only if this store now holds that digest for its
+   * epoch. A fork or invalid page yields no cosignature.
+   */
+  async cosign(
+    envelopes: string[],
+    signer: AnchorHeadWitnessSigner,
+  ): Promise<{ vote: AnchorWitnessVote } | { refused: string }> {
+    const outcome = await this.#merge(envelopes);
+    if (outcome.decision === "refused" || outcome.decision === "fork_detected") {
+      return { refused: outcome.decision };
+    }
+    const target = envelopes.at(-1)!;
+    const anchor = this.#policy.verify(
+      target,
+      this.#configuration.authority_key,
+      this.#configuration.session_id,
+    );
+    const vote = signer.cosign(
+      target,
+      anchor && this.#store.historyAt(anchor.epoch)?.digest,
+    );
+    return vote ? { vote } : { refused: "not_accepted" };
+  }
+
+  /**
+   * Client side: ask every witness to cosign the local head, pushing the
+   * history it is missing, and keep the certificate when `n - f` roster
+   * members approved this exact head.
+   */
+  async certifyHead(
+    witnesses: AnchorWitnessPeer[],
+    roster: AnchorWitnessRoster,
+  ): Promise<AnchorCertificationResult> {
+    const head = this.#store.head();
+    if (!head) return { decision: "no_head", approvals: 0, required: 0 };
+    const headEnvelope = this.#store.historyAt(head.epoch)!.envelope_hex;
+    const verify = (votes: unknown[]) =>
+      this.#policy.verifyWitnesses(
+        headEnvelope,
+        this.#configuration,
+        roster.members,
+        roster.max_faults,
+        votes,
+      );
+    // The MoonBit bridge takes an Int32; refuse anything it would have to coerce.
+    if (!Number.isSafeInteger(roster.max_faults) || roster.max_faults < 0) {
+      return { decision: "policy_invalid", approvals: 0, required: 0 };
+    }
+    const policyCheck = verify([]);
+    if (policyCheck.decision === "policy_invalid" || policyCheck.decision === "refused") {
+      return { decision: policyCheck.decision, approvals: 0, required: 0 };
+    }
+    const votes: unknown[] = [];
+    for (const witness of witnesses) {
+      try {
+        const vote = await this.#requestCosignature(witness, head.epoch);
+        if (vote !== undefined) votes.push(vote);
+      } catch {
+        // A witness that throws simply contributes no cosignature.
+      }
+    }
+    const result = verify(votes);
+    if (result.decision !== "witnessed" && result.decision !== "insufficient") {
+      return { decision: result.decision, approvals: 0, required: 0 };
+    }
+    if (result.decision === "witnessed") {
+      this.#store.recordWitnessCertificate(
+        { epoch: result.epoch, digest: result.digest, approvals: result.approvals },
+        JSON.stringify(votes),
+      );
+    }
+    return {
+      decision: result.decision,
+      approvals: result.approvals,
+      required: result.required,
+      epoch: result.epoch,
+      digest: result.digest,
+    };
+  }
+
+  async #requestCosignature(witness: AnchorWitnessPeer, headEpoch: number): Promise<unknown> {
+    const configuration = this.#configuration;
+    const remote = await witness.head(configuration);
+    // Overlap one epoch the witness holds, so a witness on another branch
+    // sees the conflict instead of silently lacking history.
+    let after = remote && remote.epoch < headEpoch
+      ? Math.max(remote.epoch - 1, configuration.initial_epoch - 1)
+      : remote
+      ? headEpoch - 1
+      : configuration.initial_epoch - 1;
+    for (let page = 0; page < configuration.max_pages_per_peer; page += 1) {
+      const rows = this.#store
+        .historyAfter(after, configuration.max_page_items)
+        .filter((row) => row.epoch <= headEpoch);
+      if (rows.length === 0) return undefined;
+      const response = await witness.cosign(rows.map((row) => row.envelope_hex), configuration);
+      if (response === undefined) return undefined;
+      const last = rows.at(-1)!;
+      if (last.epoch === headEpoch) return response.vote;
+      after = last.epoch;
+    }
+    return undefined;
+  }
 }
 
 function integerParameter(value: string | null): number | undefined {
@@ -278,10 +415,19 @@ function reply(response: ServerResponse, status: number, body: unknown): void {
   response.end(JSON.stringify(body));
 }
 
-/** Serve this replica's head and signed history to peers that pull from it. */
+/**
+ * Serve this replica's head and signed history to peers that pull from it.
+ * With `witness`, also accept `POST cosign`: merge the pushed envelopes and
+ * cosign the last one if this replica's chain now holds it. With `sharing`,
+ * serve `GET peers`: this replica's own URL and the peers it has reached.
+ */
 export function anchorGossipRequestHandler(
   store: AnchorHeadSqliteStore,
   configuration: AnchorGossipConfiguration,
+  options: {
+    witness?: { gossip: AnchorHeadGossip; signer: AnchorHeadWitnessSigner };
+    sharing?: { max_shared_peers: number; advertised_url?: string };
+  } = {},
 ): (request: IncomingMessage, response: ServerResponse) => void {
   return (request, response) => {
     let url: URL;
@@ -292,6 +438,13 @@ export function anchorGossipRequestHandler(
       // escape the listener and stop the process.
       return reply(response, 400, { error: "invalid_request_target" });
     }
+    const { witness, sharing } = options;
+    if (witness && request.method === "POST" && url.pathname === `${GOSSIP_PREFIX}cosign`) {
+      handleCosign(request, response, configuration, witness).catch(() => {
+        if (!response.headersSent) reply(response, 500, { error: "internal" });
+      });
+      return;
+    }
     if (request.method !== "GET" || !url.pathname.startsWith(GOSSIP_PREFIX)) {
       return reply(response, 404, { error: "not_found" });
     }
@@ -301,6 +454,15 @@ export function anchorGossipRequestHandler(
       return head
         ? reply(response, 200, head)
         : reply(response, 404, { error: "head_not_found" });
+    }
+    if (route === "peers" && sharing) {
+      const shared = [
+        ...(sharing.advertised_url ? [sharing.advertised_url] : []),
+        ...store.sharedAnchorPeers(sharing.max_shared_peers),
+      ];
+      return reply(response, 200, {
+        peers: [...new Set(shared)].slice(0, sharing.max_shared_peers),
+      });
     }
     if (route === "history") {
       const after = integerParameter(url.searchParams.get("after_epoch"));
@@ -359,7 +521,7 @@ function isHistoryPage(value: unknown): value is AnchorHistoryPage {
  * HTTP pull adapter. Timeouts, transport errors, non-200 statuses, oversized
  * bodies and malformed JSON all read as "unavailable" rather than as evidence.
  */
-export class HttpAnchorGossipPeer implements AnchorGossipPeer {
+export class HttpAnchorGossipPeer implements AnchorWitnessPeer {
   readonly peer_id: string;
   readonly #baseUrl: string;
 
@@ -385,6 +547,42 @@ export class HttpAnchorGossipPeer implements AnchorGossipPeer {
     return isHistoryPage(value) ? value : undefined;
   }
 
+  /** Peers this peer advertises; untrusted, normalized by the caller. */
+  async peers(configuration: AnchorGossipConfiguration): Promise<string[] | undefined> {
+    const value = await this.#get(`${GOSSIP_PREFIX}peers`, configuration) as
+      | { peers?: unknown }
+      | undefined;
+    const peers = value?.peers;
+    return Array.isArray(peers) && peers.every((peer) => typeof peer === "string")
+      ? peers
+      : undefined;
+  }
+
+  async cosign(
+    envelopes: string[],
+    configuration: AnchorGossipConfiguration,
+  ): Promise<{ vote: unknown } | undefined> {
+    try {
+      const response = await fetch(`${this.#baseUrl}${GOSSIP_PREFIX}cosign`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ envelopes }),
+        signal: AbortSignal.timeout(configuration.request_timeout_ms),
+      });
+      if (response.status !== 200) {
+        await response.body?.cancel();
+        return undefined;
+      }
+      const text = await readBounded(response, configuration.max_response_bytes);
+      const value = text === undefined ? undefined : JSON.parse(text) as { vote?: unknown };
+      return value && typeof value === "object" && "vote" in value
+        ? { vote: value.vote }
+        : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
   async #get(path: string, configuration: AnchorGossipConfiguration): Promise<unknown> {
     try {
       const response = await fetch(`${this.#baseUrl}${path}`, {
@@ -400,4 +598,87 @@ export class HttpAnchorGossipPeer implements AnchorGossipPeer {
       return undefined;
     }
   }
+}
+
+/**
+ * Read at most `maxBytes`. Returns "too_large" as soon as the declared or
+ * received size passes the limit, without reading the rest, and "timeout" if
+ * the body does not finish within `timeoutMs`.
+ */
+async function readRequestBody(
+  request: IncomingMessage,
+  maxBytes: number,
+  timeoutMs: number,
+): Promise<string | "too_large" | "timeout"> {
+  if (Number(request.headers["content-length"] ?? "0") > maxBytes) return "too_large";
+  return new Promise((resolve) => {
+    const chunks: Buffer[] = [];
+    let total = 0;
+    const finish = (result: string | "too_large" | "timeout") => {
+      clearTimeout(timer);
+      request.removeAllListeners("data");
+      resolve(result);
+    };
+    const timer = setTimeout(() => finish("timeout"), timeoutMs);
+    request.on("data", (chunk: Buffer) => {
+      total += chunk.byteLength;
+      if (total > maxBytes) return finish("too_large");
+      chunks.push(chunk);
+    });
+    request.on("end", () => finish(Buffer.concat(chunks).toString("utf8")));
+    request.on("error", () => finish("timeout"));
+  });
+}
+
+/** Reply, then close the connection so an unread body cannot keep it busy. */
+function replyAndClose(
+  request: IncomingMessage,
+  response: ServerResponse,
+  status: number,
+  body: unknown,
+): void {
+  response.setHeader("connection", "close");
+  response.on("finish", () => request.destroy());
+  reply(response, status, body);
+}
+
+async function handleCosign(
+  request: IncomingMessage,
+  response: ServerResponse,
+  configuration: AnchorGossipConfiguration,
+  witness: { gossip: AnchorHeadGossip; signer: AnchorHeadWitnessSigner },
+): Promise<void> {
+  const text = await readRequestBody(
+    request,
+    configuration.max_response_bytes,
+    configuration.request_timeout_ms,
+  );
+  if (text === "too_large") {
+    return replyAndClose(request, response, 413, { error: "request_too_large" });
+  }
+  if (text === "timeout") {
+    return replyAndClose(request, response, 408, { error: "request_timeout" });
+  }
+  let body: unknown;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    return reply(response, 400, { error: "invalid_json" });
+  }
+  // `null`, arrays and primitives parse as JSON but carry no `envelopes`.
+  const envelopes = typeof body === "object" && body !== null && !Array.isArray(body)
+    ? (body as { envelopes?: unknown }).envelopes
+    : undefined;
+  if (
+    !Array.isArray(envelopes) ||
+    envelopes.length === 0 ||
+    envelopes.length > configuration.max_page_items ||
+    !envelopes.every((envelope) => typeof envelope === "string")
+  ) {
+    return reply(response, 400, { error: "invalid_cosign_request" });
+  }
+  const result = await witness.gossip.cosign(envelopes as string[], witness.signer);
+  return "vote" in result
+    ? reply(response, 200, { vote: result.vote })
+    : reply(response, 409, { error: result.refused });
 }

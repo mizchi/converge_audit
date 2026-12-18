@@ -37,6 +37,13 @@ export interface AnchorHeadPolicy {
     sessionId: string,
   ): VerifiedAnchorEnvelope | undefined;
   classify(input: AnchorHeadClassification): AnchorHeadDecision;
+  verifyWitnesses(
+    envelopeHex: string,
+    boundary: { authority_key: string; session_id: string },
+    members: AnchorWitnessMember[],
+    maxFaults: number,
+    votes: unknown[],
+  ): AnchorWitnessVerification;
 }
 
 let loadedModule: Promise<GameAuditModule> | undefined;
@@ -88,4 +95,54 @@ export class MoonBitAnchorHeadPolicy implements AnchorHeadPolicy {
       input.parentMatches,
     ) as AnchorHeadDecision;
   }
+
+  /** Count roster cosignatures for this exact head against the `n - f` quorum. */
+  verifyWitnesses(
+    envelopeHex: string,
+    boundary: { authority_key: string; session_id: string },
+    members: AnchorWitnessMember[],
+    maxFaults: number,
+    votes: unknown[],
+  ): AnchorWitnessVerification {
+    const result = JSON.parse(
+      this.#module.audit_verify_anchor_head_witnesses(
+        envelopeHex,
+        boundary.authority_key,
+        boundary.session_id,
+        JSON.stringify(members),
+        maxFaults,
+        JSON.stringify(votes),
+      ),
+    ) as { ok: boolean; error?: string } & AnchorWitnessVerification;
+    if (result.ok) return result;
+    return {
+      decision: result.error === "witness_policy_invalid" ? "policy_invalid" : "refused",
+    };
+  }
 }
+
+/** One witness cosignature as the MoonBit bridge serializes it. */
+export interface AnchorWitnessVote {
+  subject_digest: string;
+  member_id: string;
+  domain: string;
+  choice: "approve" | "challenge";
+  digest: string;
+  signature: string;
+  signer_key: string;
+}
+
+export interface AnchorWitnessMember {
+  member_id: string;
+  member_key: string;
+}
+
+export type AnchorWitnessVerification =
+  | {
+    decision: "witnessed" | "insufficient";
+    approvals: number;
+    required: number;
+    epoch: number;
+    digest: string;
+  }
+  | { decision: "policy_invalid" | "refused" };

@@ -64,6 +64,8 @@ pub fn audit_evidence_lineage_case_decision_allowed(Bool, Bool, Bool, Bool) -> B
 
 pub fn audit_evidence_lineage_case_dismissal_allowed(Bool, Bool, Bool, Bool) -> Bool
 
+pub fn audit_experimental_cosign_anchor_head(String, String, String, String, String, String) -> String
+
 pub fn audit_experimental_sign_checkpoint_delivery_approval(String, String, String) -> String
 
 pub fn audit_inventory_head_advance_allowed(Bool, Bool, Bool, Bool, Bool, Bool) -> Bool
@@ -103,6 +105,8 @@ pub fn audit_serialize_checkpoint_delivery_approval(String, String) -> String
 pub fn audit_serialize_checkpoint_delivery_statement(Int32, String, String, String, String, String, Int32, String, String, String) -> String
 
 pub fn audit_verify_anchor_envelope(String, String, String) -> String
+
+pub fn audit_verify_anchor_head_witnesses(String, String, String, String, Int32, String) -> String
 
 pub fn audit_verify_checkpoint_delivery_authentication(Int32, String, String, String, String, String, Int32, String, String, String, String, String, Array[String], Array[String], Int32, String, String, String, String, Array[String], Array[String], Array[String], Array[String], Array[String]) -> String
 

@@ -233,3 +233,21 @@ pub fn audit_benchmark_make_inventory_checkpoint_proof_bundle(
     current_owner_ids, item_type,
   )
 }
+
+///|
+/// Witness-side cosigning with an experimental seed, for the Node reference
+/// witness and tests only.
+#export_name("audit_experimental_cosign_anchor_head")
+pub fn audit_experimental_cosign_anchor_head(
+  witness_seed_hex : String,
+  witness_id : String,
+  envelope_hex : String,
+  expected_authority_key : String,
+  expected_log_session_id : String,
+  accepted_digest : String,
+) -> String {
+  @worker.audit_experimental_cosign_anchor_head(
+    witness_seed_hex, witness_id, envelope_hex, expected_authority_key, expected_log_session_id,
+    accepted_digest,
+  )
+}

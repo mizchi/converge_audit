@@ -5,6 +5,7 @@ import {
   "mizchi/converge_audit",
   "mizchi/converge_audit/audit/authmap",
   "mizchi/converge_audit/audit/merkle",
+  "mizchi/converge_audit/audit/quorum",
   "mizchi/converge_audit/x/game_audit/attestation",
   "mizchi/converge_audit/x/game_audit/audit",
   "mizchi/converge_audit/x/game_audit/checkpoint",
@@ -13,6 +14,8 @@ import {
 }
 
 // Values
+pub fn cosign_open_world_anchor_head(&@converge_audit.Hasher, &@converge_audit.Signer, member_id~ : String, PublishedOpenWorldObserverSigningAnchor, accepted_digest~ : @converge_audit.Digest?) -> @quorum.SignedVote?
+
 pub fn detect_observed_open_world_seal_conflict(&@converge_audit.Hasher, RevealedOpenWorldAuditEpoch, OpenWorldRegistrationCertificate, missing_registration? : @authmap.AuthMapAbsenceProof, sealed_encounter_digest? : @converge_audit.Digest, conflicting_inclusion? : @merkle.MerkleProof) -> OpenWorldSealConflictDetection
 
 pub fn detect_open_world_seal_conflict(&@converge_audit.Hasher, RevealedOpenWorldAuditEpoch, @checkpoint.VerifiedCheckpoint, missing_registration? : @authmap.AuthMapAbsenceProof, sealed_encounter_digest? : @converge_audit.Digest, conflicting_inclusion? : @merkle.MerkleProof) -> OpenWorldSealConflictDetection
@@ -24,6 +27,8 @@ pub fn open_open_world_audit_transparency_envelope(&@converge_audit.Hasher, &@co
 pub fn open_open_world_observer_signing_anchor_envelope(&@converge_audit.Hasher, &@converge_audit.Verifier, @converge_audit.PublicKey, log_session_id~ : String, OpenWorldObserverSigningAnchorEnvelope) -> OpenWorldObserverSigningAnchorEnvelopeOpenResult
 
 pub fn open_published_open_world_observer_signing_anchor(&@converge_audit.Hasher, @checkpoint.VerifiedCheckpoint, log_session_id~ : String, anchor~ : OpenWorldObserverSigningAnchor, membership_proof~ : @authmap.AuthMapProof) -> OpenWorldObserverSigningAnchorPublicationResult
+
+pub fn open_world_anchor_head_witness_domain(String, @converge_audit.PublicKey) -> String
 
 pub fn open_world_anchor_seal_manifest(&@converge_audit.Hasher, audit_manifest_digest~ : @converge_audit.Digest, registered_count~ : Int32) -> @converge_audit.Digest
 
@@ -59,9 +64,18 @@ pub fn reveal_open_world_audit_epoch(&@converge_audit.Hasher, @checkpoint.Verifi
 
 pub fn serialize_open_world_registration_observation(OpenWorldRegistrationObservation) -> String
 
+pub fn verify_open_world_anchor_head_witnesses(&@converge_audit.Hasher, &@converge_audit.Verifier, PublishedOpenWorldObserverSigningAnchor, roster~ : Array[@quorum.QuorumMember], max_faults~ : Int32, Array[@quorum.SignedVote]) -> OpenWorldAnchorHeadWitnessResult
+
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum OpenWorldAnchorHeadWitnessResult {
+  AnchorHeadWitnessed(Int32)
+  AnchorHeadWitnessInsufficient(Int32, Int32)
+  AnchorHeadWitnessPolicyInvalid
+}
+
 #derive(Eq, @debug.Debug)
 pub(all) enum OpenWorldAuditEpochRefusal {
   InvalidAuditPolicy

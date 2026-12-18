@@ -130,8 +130,49 @@ both signed envelopes. A peer that is behind is still compared at its own
 head epoch, so a one-way pull also detects a fork. A replica never switches
 branch. Unreachable peers, malformed or oversized
 bodies, and forged envelopes leave the head unchanged, and the round goes on
-to the next peer. A remote head witness quorum and peer discovery are not
-implemented.
+to the next peer.
+
+### Peer discovery
+
+[anchor-peer-discovery.ts](./src/anchor-peer-discovery.ts) keeps configured
+bootstrap peers and peers learned from `GET /anchor-gossip/v1/peers` in the
+same SQLite database. Each round, the MoonBit peer policy picks the
+least-recently-attempted `fanout` peers that are not backing off. A peer that
+is unreachable or serves forged history backs off exponentially, and a
+learned peer is dropped after `max_peer_failures` consecutive failures.
+Bootstrap peers are never dropped, and learned peers are capped at
+`max_discovered_peers`, so a flooding peer cannot displace them. A replica
+shares only its own advertised URL and peers it has reached. Advertised URLs
+are reduced to an origin; credentials, paths, and private, loopback or
+link-local IP literals are refused unless `allow_private_peers` is set. A
+hostname that resolves to a private address is not caught. Learned peers are
+only pull sources; witness rosters always come from local configuration.
+
+### Head witnesses
+
+A replica that also holds a witness key serves `POST /anchor-gossip/v1/cosign`.
+It merges the pushed envelopes like any gossip page and cosigns the last one
+only if its own chain now holds that digest for that epoch, so an honest
+witness never approves two heads of one epoch. `certifyHead` pushes the
+history each witness lacks, collects cosignatures, and stores a certificate
+only when MoonBit counts `n - f` approvals from an `n > 3f` roster that comes
+from local configuration. Two `n - f` quorums share more than `f` members, so
+with at most `f` faulty witnesses two heads of one epoch cannot both be
+certified. This holds only among clients that use the same trusted roster and
+`max_faults` for the log; clients with disjoint rosters can each certify a
+different fork.
+
+A witness key is safe only while it is used with one durable chain that is
+never rolled back. Running the same key on two independent stores, or
+resuming it on a fresh or restored-from-backup database, lets it approve a
+second head of an epoch it already approved, and the witness then counts
+against `f`. An external signer credential does not prevent this by itself;
+the deployment must bind each witness key to one continuous store, or retire
+the key when that continuity is lost. Roster keys must be lowercase hex, since
+the verifier accepts either case for one key.
+[experimental-anchor-witness-signer.ts](./src/experimental-anchor-witness-signer.ts)
+holds a raw experimental Ed25519 seed and is for tests only; a deployed
+witness needs an external signer credential.
 
 ## Run
 

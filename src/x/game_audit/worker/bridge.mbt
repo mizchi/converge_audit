@@ -4963,3 +4963,200 @@ pub fn audit_verify_inventory_checkpoint_proof_bundle(
       }).stringify()
   }
 }
+
+///|
+fn worker_open_anchor_envelope(
+  envelope_hex : String,
+  expected_authority_key : String,
+  expected_log_session_id : String,
+) -> @open_world.PublishedOpenWorldObserverSigningAnchor? {
+  guard worker_bytes_from_hex(envelope_hex) is Some(input) else { return None }
+  let envelope = @wire.decode_open_world_observer_signing_anchor_envelope(
+    input,
+    limits=@wire.OpenWorldAuditWireLimits::default(),
+  ) catch {
+    _ => return None
+  }
+  match
+    @open_world.open_open_world_observer_signing_anchor_envelope(
+      @crypto.ExperimentalSha256Hasher::new(),
+      @crypto.ExperimentalEd25519Verifier::new(),
+      @bft.PublicKey(expected_authority_key),
+      log_session_id=expected_log_session_id,
+      envelope,
+    ) {
+    ObserverSigningAnchorEnvelopeOpened(published) => Some(published)
+    ObserverSigningAnchorEnvelopeRefused(_) => None
+  }
+}
+
+///|
+fn worker_vote_json(vote : @quorum.SignedVote) -> Json {
+  Json::object({
+    "subject_digest": Json::string(vote.statement.subject_digest.0),
+    "member_id": Json::string(vote.statement.member_id),
+    "domain": Json::string(vote.statement.domain),
+    "choice": Json::string(
+      match vote.statement.choice {
+        ApproveChoice => "approve"
+        ChallengeChoice => "challenge"
+      },
+    ),
+    "digest": Json::string(vote.digest.0),
+    "signature": Json::string(vote.signature.0),
+    "signer_key": Json::string(vote.signer_key.0),
+  })
+}
+
+///|
+fn worker_json_text(fields : Map[String, Json], key : String) -> String? {
+  match fields.get(key) {
+    Some(String(value)) => Some(value)
+    _ => None
+  }
+}
+
+///|
+fn worker_vote_from_json(value : Json) -> @quorum.SignedVote? {
+  guard value is Object(fields) else { return None }
+  let choice : @quorum.VoteChoice = match worker_json_text(fields, "choice") {
+    Some("approve") => ApproveChoice
+    Some("challenge") => ChallengeChoice
+    _ => return None
+  }
+  guard worker_json_text(fields, "subject_digest") is Some(subject_digest) &&
+    worker_json_text(fields, "member_id") is Some(member_id) &&
+    worker_json_text(fields, "domain") is Some(domain) &&
+    worker_json_text(fields, "digest") is Some(digest) &&
+    worker_json_text(fields, "signature") is Some(signature) &&
+    worker_json_text(fields, "signer_key") is Some(signer_key) else {
+    return None
+  }
+  Some({
+    statement: {
+      subject_digest: @bft.Digest(subject_digest),
+      member_id,
+      domain,
+      choice,
+    },
+    digest: @bft.Digest(digest),
+    signature: @bft.Signature(signature),
+    signer_key: @bft.PublicKey(signer_key),
+  })
+}
+
+///|
+/// Witness side, with an experimental private seed: cosign the head only if
+/// `accepted_digest` (what the witness's own store holds for that epoch) is
+/// this envelope's digest. Re-exported only from the fixture bridge.
+pub fn audit_experimental_cosign_anchor_head(
+  witness_seed_hex : String,
+  witness_id : String,
+  envelope_hex : String,
+  expected_authority_key : String,
+  expected_log_session_id : String,
+  accepted_digest : String,
+) -> String {
+  let seed = match worker_bytes_from_hex(witness_seed_hex) {
+    Some(value) => value
+    None => return worker_error("invalid_witness_seed_hex")
+  }
+  let signer = @crypto.ExperimentalEd25519Signer::new(seed) catch {
+    _ => return worker_error("invalid_witness_seed")
+  }
+  let published = match
+    worker_open_anchor_envelope(
+      envelope_hex, expected_authority_key, expected_log_session_id,
+    ) {
+    Some(value) => value
+    None => return worker_error("capability_refused")
+  }
+  match
+    @open_world.cosign_open_world_anchor_head(
+      @crypto.ExperimentalSha256Hasher::new(),
+      signer,
+      member_id=witness_id,
+      published,
+      accepted_digest=if accepted_digest == "" {
+        None
+      } else {
+        Some(@bft.Digest(accepted_digest))
+      },
+    ) {
+    Some(vote) =>
+      Json::object({ "ok": Json::boolean(true), "vote": worker_vote_json(vote) }).stringify()
+    None => worker_error("not_accepted")
+  }
+}
+
+///|
+/// Client side: authenticate the envelope, then count roster cosignatures
+/// for exactly this head against the `n - f` quorum.
+#export_name("audit_verify_anchor_head_witnesses")
+pub fn audit_verify_anchor_head_witnesses(
+  envelope_hex : String,
+  expected_authority_key : String,
+  expected_log_session_id : String,
+  roster_json : String,
+  max_faults : Int32,
+  votes_json : String,
+) -> String {
+  let roster : Array[@quorum.QuorumMember] = []
+  match (Some(@json.parse(roster_json)) catch { _ => None }) {
+    Some(Array(entries)) =>
+      for entry in entries {
+        guard entry is Object(fields) &&
+          worker_json_text(fields, "member_id") is Some(member_id) &&
+          worker_json_text(fields, "member_key") is Some(member_key) &&
+          // Only the canonical lowercase 32-byte form: the verifier accepts
+          // either hex case, so aliases would let one key fill two slots.
+          worker_sha256_digest_valid(member_key) else {
+          return worker_error("invalid_roster")
+        }
+        roster.push({ member_id, member_key: @bft.PublicKey(member_key), })
+      }
+    _ => return worker_error("invalid_roster")
+  }
+  let votes : Array[@quorum.SignedVote] = []
+  match (Some(@json.parse(votes_json)) catch { _ => None }) {
+    Some(Array(entries)) =>
+      for entry in entries {
+        // A malformed vote is just not counted, like a forged one.
+        if worker_vote_from_json(entry) is Some(vote) {
+          votes.push(vote)
+        }
+      }
+    _ => return worker_error("invalid_votes")
+  }
+  let published = match
+    worker_open_anchor_envelope(
+      envelope_hex, expected_authority_key, expected_log_session_id,
+    ) {
+    Some(value) => value
+    None => return worker_error("capability_refused")
+  }
+  let (decision, approvals, required) = match
+    @open_world.verify_open_world_anchor_head_witnesses(
+      @crypto.ExperimentalSha256Hasher::new(),
+      @crypto.ExperimentalEd25519Verifier::new(),
+      published,
+      roster~,
+      max_faults~,
+      votes,
+    ) {
+    AnchorHeadWitnessed(count) =>
+      ("witnessed", count, roster.length() - max_faults)
+    AnchorHeadWitnessInsufficient(count, needed) =>
+      ("insufficient", count, needed)
+    AnchorHeadWitnessPolicyInvalid =>
+      return worker_error("witness_policy_invalid")
+  }
+  Json::object({
+    "ok": Json::boolean(true),
+    "decision": Json::string(decision),
+    "approvals": Json::number(approvals.to_double()),
+    "required": Json::number(required.to_double()),
+    "epoch": Json::number(published.log_epoch().to_double()),
+    "digest": Json::string(published.publication_checkpoint_digest().0),
+  }).stringify()
+}

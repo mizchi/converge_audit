@@ -168,6 +168,7 @@ networkが最終的に安定する公平な実行でauthorityがlatest epochへ�
 一方、任意peer/epoch数、witness quorum、Byzantine送信者、実際のDB/transportへの対応付けは未検証である。
 observer anchor headについては、Node replicaのSQLite保存とHTTP pull gossipで、partition後の収束と
 二重署名のfork証拠をテストで確かめた（`examples/node-audit-runtime`）。
+`n - f`のwitness cosignで、二重署名された2つのheadが両方証明されないこともテストで確かめた。
 
 ## 実行入口
 
