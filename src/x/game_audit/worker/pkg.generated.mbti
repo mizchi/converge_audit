@@ -34,6 +34,8 @@ pub fn audit_benchmark_make_pve_replay_bundle(String, String, String) -> String
 
 pub fn audit_benchmark_make_pvp_replay_bundle(String, String, String) -> String
 
+pub fn audit_benchmark_make_raid_replay_bundle(String, String, String) -> String
+
 pub fn audit_benchmark_make_sealed_pvp_replay_bundle(String, String, String) -> String
 
 pub fn audit_classify_anchor_head(Bool, Bool, Bool, Int32, Int32, Bool) -> String
@@ -127,6 +129,8 @@ pub fn audit_verify_pve_replay_bundle(String, String, String, String) -> String
 pub fn audit_verify_pvp_replay_bundle(String, String, String, String) -> String
 
 pub fn audit_verify_pvp_replay_bundle_v2(String, String, String, String, Int32) -> String
+
+pub fn audit_verify_raid_replay_bundle(String, String, String, String) -> String
 
 // Errors
 

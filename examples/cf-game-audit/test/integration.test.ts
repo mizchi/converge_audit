@@ -27,6 +27,7 @@ import {
   audit_benchmark_make_open_world_pve_replay_bundle,
   audit_benchmark_make_pve_replay_bundle,
   audit_benchmark_make_pvp_replay_bundle,
+  audit_benchmark_make_raid_replay_bundle,
   audit_benchmark_make_open_pvp_replay_bundle_v2,
   audit_benchmark_make_sealed_pvp_replay_bundle,
   audit_experimental_sign_checkpoint_delivery_approval,
@@ -3967,6 +3968,114 @@ describe.sequential("Cloudflare game audit shard", () => {
         refused: 0,
       },
     });
+  });
+
+  it("stores a raid transcript and verifies boss HP and loot in the queue consumer", async () => {
+    const unit = crypto.randomUUID();
+    const sessionId = `cf:pve:${unit}`;
+    const anchor = fixture(sessionId, "observer-pve", 1, "genesis");
+    const replay = JSON.parse(
+      audit_benchmark_make_raid_replay_bundle(SEED, PLAYER_SEED, sessionId),
+    ) as { bundle_hex: string; checkpoint_digest: string };
+    await configure(
+      "pve",
+      unit,
+      sessionId,
+      anchor.authority_key,
+      anchor.epoch,
+      anchor.previous_digest,
+    );
+    expect((await submit("pve", unit, anchor)).status).toBe(202);
+    const queued = await requestReplay("pve", unit, "high_value", {
+      bundle_hex: replay.bundle_hex,
+      checkpoint_digest: replay.checkpoint_digest,
+    });
+    expect(queued.status).toBe(202);
+    const queuedBody = await queued.json() as { idempotency_key: string };
+    const job: ReplayJob = {
+      version: 1,
+      idempotency_key: queuedBody.idempotency_key,
+      mode: "pve",
+      unit,
+      reason: "high_value",
+      epoch: anchor.epoch,
+      digest: anchor.digest,
+      checkpoint_digest: replay.checkpoint_digest,
+      created_at: 1,
+    };
+    const batch = createMessageBatch<ReplayJob>(
+      "converge-game-audit-replay",
+      [{ id: "raid-replay-1", timestamp: new Date(), body: job, attempts: 1 }],
+    );
+    const ctx = createExecutionContext();
+    await worker.queue!(batch, env as unknown as AuditEnv, ctx);
+    const result = await getQueueResult(batch, ctx);
+    expect(result.explicitAcks).toStrictEqual(["raid-replay-1"]);
+    const stats = await SELF.fetch(`https://example.test/v1/pve/${unit}/stats`);
+    expect(await stats.json()).toMatchObject({
+      replay_decisions: { verified: 1, refused: 0 },
+      replay_artifacts: { stored: 1, bytes: replay.bundle_hex.length / 2 },
+    });
+  });
+
+  it("migrates replay artifacts stored before raid bundles existed", async () => {
+    const unit = crypto.randomUUID();
+    const sessionId = `cf:pve:${unit}`;
+    const anchor = fixture(sessionId, "observer-pve", 1, "genesis");
+    const replay = JSON.parse(
+      audit_benchmark_make_raid_replay_bundle(SEED, PLAYER_SEED, sessionId),
+    ) as { bundle_hex: string; checkpoint_digest: string };
+    await (await configure(
+      "pve",
+      unit,
+      sessionId,
+      anchor.authority_key,
+      anchor.epoch,
+      anchor.previous_digest,
+    )).text();
+    const submitted = await submit("pve", unit, anchor);
+    expect(submitted.status).toBe(202);
+    await submitted.text();
+    const auditEnv = env as unknown as AuditEnv;
+    const stub = auditEnv.AUDIT_SHARD.get(
+      auditEnv.AUDIT_SHARD.idFromName(`pve:${unit}`),
+    );
+    // The table as shipped with PvP v2: 'pvp-v2' present, 'raid-v1' absent.
+    await runInDurableObject(stub, (_instance, state) => {
+      state.storage.sql.exec("DROP TABLE replay_artifacts");
+      state.storage.sql.exec(`
+        CREATE TABLE replay_artifacts (
+          idempotency_key TEXT PRIMARY KEY,
+          kind TEXT NOT NULL CHECK (
+            kind IN ('pve-v1', 'pve-v2', 'pvp-v1', 'pvp-v2',
+                     'open-pve-v1', 'open-pve-v2')
+          ),
+          checkpoint_digest TEXT NOT NULL,
+          target_session_id TEXT NOT NULL,
+          audit_checkpoint_digest TEXT,
+          seal_checkpoint_digest TEXT,
+          transparency_log_session_id TEXT,
+          transparency_publisher_key TEXT,
+          transparency_checkpoint_digest TEXT,
+          bundle_hex TEXT NOT NULL,
+          bundle_bytes INTEGER NOT NULL,
+          created_at INTEGER NOT NULL
+        )
+      `);
+    });
+    await evictDurableObject(stub);
+    const queued = await requestReplay("pve", unit, "high_value", {
+      bundle_hex: replay.bundle_hex,
+      checkpoint_digest: replay.checkpoint_digest,
+    });
+    expect(queued.status).toBe(202);
+    await queued.text();
+    const kinds = await runInDurableObject(stub, (_instance, state) =>
+      state.storage.sql.exec<{ kind: string }>(
+        "SELECT kind FROM replay_artifacts",
+      ).toArray().map((row) => row.kind)
+    );
+    expect(kinds).toStrictEqual(["raid-v1"]);
   });
 
   it("stores a PvE transcript and verifies its real checkpoint replay in the queue consumer", async () => {

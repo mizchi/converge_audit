@@ -1069,6 +1069,42 @@ export async function verifyPvpReplayBundle(
   ) as PvpReplayVerification;
 }
 
+export interface VerifiedRaidReplay {
+  ok: true;
+  complete: true;
+  session_id: string;
+  authority_key: string;
+  checkpoint_digest: string;
+  epoch: number;
+  cleared: boolean;
+  boss_hp: number;
+  accepted_player_attacks: number;
+  survivors: string[];
+  loot_eligible: string[];
+  cooldown_violators: string[];
+  replayed_assets: number;
+  bundle_bytes: number;
+}
+
+export type RaidReplayVerification = VerifiedRaidReplay | RefusedPvpReplay;
+
+export async function verifyRaidReplayBundle(
+  bundleHex: string,
+  expectedSessionId: string,
+  expectedAuthorityKey: string,
+  expectedCheckpointDigest: string,
+): Promise<RaidReplayVerification> {
+  const audit = await loadAuditModule();
+  return JSON.parse(
+    audit.audit_verify_raid_replay_bundle(
+      bundleHex,
+      expectedSessionId,
+      expectedAuthorityKey,
+      expectedCheckpointDigest,
+    ),
+  ) as RaidReplayVerification;
+}
+
 export async function verifyPvpReplayBundleV2(
   bundleHex: string,
   expectedSessionId: string,

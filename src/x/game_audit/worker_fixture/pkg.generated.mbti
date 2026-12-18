@@ -30,6 +30,8 @@ pub fn audit_benchmark_make_pve_replay_bundle(String, String, String) -> String
 
 pub fn audit_benchmark_make_pvp_replay_bundle(String, String, String) -> String
 
+pub fn audit_benchmark_make_raid_replay_bundle(String, String, String) -> String
+
 pub fn audit_benchmark_make_sealed_pvp_replay_bundle(String, String, String) -> String
 
 pub fn audit_experimental_sign_checkpoint_delivery_approval(String, String, String) -> String
